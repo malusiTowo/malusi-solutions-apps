@@ -55,6 +55,18 @@ describe("toGraphQLError", () => {
     expect(toGraphQLError("something").extensions.code).toBe("INTERNAL_SERVER_ERROR");
   });
 
+  it("does not classify a reason that only exists on Object.prototype", () => {
+    for (const reason of ["constructor", "toString", "__proto__"]) {
+      const mapped = toGraphQLError(new FakeSmsError({ reason, message: "SELECT * FROM users" }));
+      expect(mapped.extensions.code, reason).toBe("INTERNAL_SERVER_ERROR");
+      expect(mapped.message, reason).toBe("Internal server error");
+    }
+  });
+
+  it("maps a value that cannot be stringified without throwing", () => {
+    expect(toGraphQLError(Object.create(null)).extensions.code).toBe("INTERNAL_SERVER_ERROR");
+  });
+
   it("lets a product mapError hook win", () => {
     const error = new FakeSmsError({ reason: "rate_limited", message: "slow down" });
     const mapped = toGraphQLError(error, {
