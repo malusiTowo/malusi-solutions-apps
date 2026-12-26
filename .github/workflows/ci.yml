@@ -95,8 +95,9 @@ jobs:
       - name: Install
         run: vp install --frozen-lockfile
 
+      # setup-vp puts vp, not pnpm, on PATH.
       - name: Fuzz
-        run: pnpm test:fuzz
+        run: vp run test:fuzz
 
   # The blocking supply-chain gate: fails a PR that *introduces* a dependency with a
   # high or critical advisory, or a copyleft licence. Pre-existing advisories are
@@ -125,10 +126,19 @@ jobs:
           node-version: 22
           cache: true
 
+      - name: Install
+        run: vp install --frozen-lockfile
+
       - name: Audit
         run: |
           status=0
-          pnpm audit --prod --audit-level=high > audit.txt 2>&1 || status=$?
+          vp pm audit --production --level high > audit.txt 2>&1 || status=$?
+          # A non-zero exit is only a finding if the audit actually ran; anything
+          # else (missing tool, registry outage) must fail the job, not pass it.
+          if [ "$status" -ne 0 ] && ! grep -q "vulnerabilities found" audit.txt; then
+            cat audit.txt
+            exit "$status"
+          fi
           {
             echo '## pnpm audit (production dependencies, high and above)'
             echo '```'
