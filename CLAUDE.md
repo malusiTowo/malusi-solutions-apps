@@ -120,6 +120,14 @@
   `test.projects` globs. Packages define **no** test script and no vitest dependency —
   any workspace package with `*.test.ts` files is picked up automatically, so new
   packages are covered from birth.
+- **Property-based / adversarial tests** use `fast-check` (root devDependency) in
+  `*.fuzz.test.ts` files beside the code. `vp test` runs them at 100 cases each;
+  `pnpm test:fuzz` (its own CI job) runs only them at `FUZZ_RUNS` (default 1000).
+  Read the count with `fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) })`
+  and `await` every `fc.assert` — in v5 it returns a promise, and an unawaited
+  failure surfaces as an unhandled rejection instead of a failed test. Any boundary
+  an attacker reaches (webhooks, GraphQL inputs, error masking) gets a fuzz file,
+  and a counterexample it finds is pinned as a plain unit test alongside the fix.
 - **Task running** is `vp run` (Vite Task). Tasks needing `dependsOn`, env cache keys,
   or output restoration are defined in a deployable's `vite.config.ts` `run.tasks`
   (and removed from `package.json` — a name cannot exist in both). Plain scripts
