@@ -11,6 +11,7 @@
     "typecheck": "vp run -r --cache typecheck",
     "test": "vp test",
     "test:fuzz": "FUZZ_RUNS=${FUZZ_RUNS:-1000} vp test run fuzz.test",
+    "test:mutation": "tsx tooling/mutation/src/cli.ts",
     "check": "vp check",
     "annotate:check-bundles": "tsx packages/annotate/scripts/check-production-bundles.ts",
     "codegen": "vp run -r codegen",
@@ -19,6 +20,9 @@
     "factory": "tsx tooling/factory/src/cli.ts"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "9.6.1",
+    "@stryker-mutator/typescript-checker": "9.6.1",
+    "@stryker-mutator/vitest-runner": "9.6.1",
     "@tooling/factory": "workspace:*",
     "fast-check": "5.0.1",
     "tsx": "4.20.6",

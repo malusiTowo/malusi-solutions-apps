@@ -346,6 +346,19 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   Inputs are fingerprinted automatically (actual file reads, across workspace
   packages), so there is no `^topo`-style synthetic task and no manual `inputs` globs.
   Cached tasks run with a **filtered environment** — see Environment below.
+- **Mutation testing** is StrykerJS via `pnpm test:mutation` (`tooling/mutation`), run
+  on PRs by the separate `mutation.yml` workflow for changed production sources in the
+  packages listed in `tooling/mutation/src/targets.ts`. It is report-only
+  (`breakThreshold: null`) during the baseline. Stryker stays on 9.x: 10.x needs Babel 8,
+  which pnpm hoists to the root and resolves as the `@babel/core` peer of Next and
+  React Native. It runs Vitest through its own `vitest.stryker.config.ts`, because the
+  root config's `test.projects` globs resolve against Stryker's sandbox and match nothing.
+  That config merges the target package's own `vite.config.ts`, so put a package's test
+  settings there (as `@repo/api` does for Pothos) and they apply to both runners.
+  Keep `vitest.related: false` and the config's setup file: together they make files no
+  test imports report NoCoverage, where Stryker would otherwise abort or call them
+  Survived. `mutate` entries escape globs with character classes, never backslashes,
+  because Stryker rewrites every `\` to `/`.
 - TypeScript configs are in `tooling/typescript`. `declaration` is off (packages are
   consumed as source, never emitted).
 

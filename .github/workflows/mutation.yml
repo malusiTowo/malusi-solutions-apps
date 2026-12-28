@@ -1,0 +1,55 @@
+name: Mutation
+
+# StrykerJS mutation testing for the packages in tooling/mutation/src/targets.ts,
+# limited to the production sources each PR changes. Report-only during the
+# baseline: every `breakThreshold` is null, so a low score never fails the job, but
+# a Stryker crash or configuration error does. See "Mutation testing" in README.md.
+on:
+  pull_request:
+    branches: [main, develop, staging]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    # A full run of every target (what a harness change triggers) is the worst case.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The three-dot diff needs the merge base with the PR's base branch.
+          fetch-depth: 0
+          # The job runs the PR's code; it needs no token after checkout.
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      # The base SHA reaches the script through the environment rather than being
+      # interpolated into it. Changed file names never touch a shell: the CLI reads
+      # them from `git diff -z` and hands them to Stryker as an array.
+      - name: Mutation test changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: vp run test:mutation --since "$BASE_SHA"
+
+      # Reports embed source code, so they stay private to the repo and short-lived.
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-reports
+          path: reports/mutation/
+          if-no-files-found: ignore
+          retention-days: 14
