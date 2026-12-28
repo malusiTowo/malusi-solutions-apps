@@ -1,6 +1,6 @@
-import { requireUserId } from "@repo/api";
+import { withUserTenant } from "@repo/api";
 import { type SmsBody, SmsChannels, templateById, templateByName, text } from "@repo/sms";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { getSmsMessage, listSmsMessages } from "../db";
 import { sendSms } from "../sms/send";
 import { builder, decodeInput, runEffect } from "./builder";
@@ -102,12 +102,14 @@ builder.mutationField("sendSms", (t) =>
       const input = parseSendSms(args.input);
       return runEffect(
         ctx,
-        sendSms({
-          to: input.to,
-          body: toBody(input.body),
-          channel: input.channel ?? undefined,
-          sandbox: input.sandbox ?? undefined,
-        }),
+        withUserTenant(
+          sendSms({
+            to: input.to,
+            body: toBody(input.body),
+            channel: input.channel ?? undefined,
+            sandbox: input.sandbox ?? undefined,
+          }),
+        ),
       );
     },
   }),
@@ -117,9 +119,10 @@ builder.mutationField("sendSms", (t) =>
  * Reads our own row rather than polling the provider: the webhook already keeps it
  * current, and this spends none of the provider's rate limit.
  *
- * `authenticated` only proves there is a caller; ownership is enforced by scoping
- * the lookup to the session's user id. A message that is not the caller's resolves
- * to `null`, indistinguishable from one that does not exist.
+ * `authenticated` only proves there is a caller; ownership is enforced in the data
+ * layer, where the scoped lookup adds the caller's user id to the predicate. A
+ * message that is not the caller's resolves to `null`, indistinguishable from one
+ * that does not exist.
  */
 builder.queryField("smsMessage", (t) =>
   t.withAuth({ authenticated: true }).field({
@@ -127,20 +130,13 @@ builder.queryField("smsMessage", (t) =>
     nullable: true,
     args: { messageId: t.arg.string({ required: true }) },
     resolve: async (_parent, args, ctx) =>
-      (await runEffect(
-        ctx,
-        Effect.flatMap(requireUserId, (userId) => getSmsMessage(userId, args.messageId)),
-      )) ?? null,
+      (await runEffect(ctx, withUserTenant(getSmsMessage(args.messageId)))) ?? null,
   }),
 );
 
 builder.queryField("smsMessages", (t) =>
   t.withAuth({ authenticated: true }).field({
     type: [SmsMessageType],
-    resolve: (_parent, _args, ctx) =>
-      runEffect(
-        ctx,
-        Effect.flatMap(requireUserId, (userId) => listSmsMessages(userId)),
-      ),
+    resolve: (_parent, _args, ctx) => runEffect(ctx, withUserTenant(listSmsMessages())),
   }),
 );

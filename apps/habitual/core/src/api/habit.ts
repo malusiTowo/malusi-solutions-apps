@@ -1,5 +1,5 @@
-import { requireUserId } from "@repo/api";
-import { Effect, Schema } from "effect";
+import { withUserTenant } from "@repo/api";
+import { Schema } from "effect";
 import { createHabit, listHabits } from "../db";
 import { HabitColors } from "../models/habit";
 import { builder, decodeInput, runEffect } from "./builder";
@@ -41,7 +41,7 @@ const parseCreateHabit = decodeInput(CreateHabitSchema);
 builder.queryField("habits", (t) =>
   t.withAuth({ authenticated: true }).field({
     type: [HabitType],
-    resolve: (_parent, _args, ctx) => runEffect(ctx, Effect.flatMap(requireUserId, listHabits)),
+    resolve: (_parent, _args, ctx) => runEffect(ctx, withUserTenant(listHabits())),
   }),
 );
 
@@ -53,9 +53,8 @@ builder.mutationField("createHabit", (t) =>
       const input = parseCreateHabit(args.input);
       return runEffect(
         ctx,
-        Effect.flatMap(requireUserId, (userId) =>
+        withUserTenant(
           createHabit({
-            userId,
             name: input.name,
             color: input.color,
             repeatDays: [...input.repeatDays],
