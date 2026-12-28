@@ -34,7 +34,7 @@
     "@repo/webhooks": "workspace:*",
     "drizzle-orm": "0.45.2",
     "effect": "3.22.6",
-    "graphql": "16.14.2"
+    "graphql": "17.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
