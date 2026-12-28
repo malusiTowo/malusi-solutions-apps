@@ -42,6 +42,7 @@ apps/
     mobile/   @habitual/mobile — Expo app
 packages/     generic logic bricks — no product-specific code
   api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms  webhooks
+  e2e         shared Playwright harness (config factory, zero-error fixture, artifact collector)
 tooling/
   typescript/  shared tsconfigs
   factory/     the project factory — provisioning drivers + `pnpm factory` CLI
@@ -87,6 +88,7 @@ pnpm lint          # vp lint (oxlint)
 pnpm format        # vp fmt --check   (pnpm format:fix to write)
 pnpm test          # vp test (Vitest, all packages from the root config)
 pnpm test:fuzz     # only *.fuzz.test.ts (fast-check), at FUZZ_RUNS=1000 by default
+pnpm test:e2e      # Playwright, desktop + mobile, video of every test (build first)
 pnpm codegen       # schema.graphql from Pothos, then typed documents for mobile
 pnpm build         # vp run: Next build + Expo export, cached
 ```
@@ -99,6 +101,48 @@ After `pnpm gen product`, run `pnpm codegen` (the new app has no generated types
 and `pnpm format:fix` (oxfmt sorts `package.json` dependencies, and where the
 product's own `@<name>/core` sorts depends on its name, so no template can be
 pre-sorted correctly for every product).
+
+## E2E & visual proof
+
+Web flows are tested with Playwright through `@repo/e2e`. Every test runs twice — as
+`desktop` (1280×800) and `mobile` (390×844, touch, mobile user agent) — and records a
+video. A test fails on any uncaught page error, `console.error` or HTTP 5xx, even if
+its assertions pass.
+
+```bash
+pnpm test:e2e:install            # Chromium + system libraries (once per Playwright version)
+pnpm build                       # E2E runs against `next start`, not `next dev`
+pnpm test:e2e                    # starts @habitual/api on port 3100 (E2E_PORT to change)
+pnpm test:e2e:collect            # copy videos + key screens to /opt/cursor/artifacts/
+pnpm test:e2e:collect --mp4      # …and convert videos to .mp4 (needs ffmpeg)
+E2E_SLOW_MO=300 pnpm test:e2e    # slower actions, for videos meant to be watched
+```
+
+The collector names files `<app>-<flow>-<viewport>.webm` and
+`<app>-<flow>-<viewport>-<name>.png` (e.g. `habitual-landing-mobile.webm`,
+`habitual-landing-mobile-hero.png`) and writes `e2e-manifest.json` listing each file
+with its test, project, status, retries and recorded errors. Outside a Cloud Agent VM
+`/opt/cursor/artifacts/` does not exist, so it skips unless given `--out <dir>` or
+`E2E_ARTIFACTS_DIR`. Raw output stays under `apps/<product>/<app>/e2e/` (`test-results/`,
+`playwright-report/`, `.artifacts/results.json`), all gitignored.
+
+The `E2E` workflow (`.github/workflows/e2e.yml`) runs the suite on every PR and uploads
+`e2e-videos`, `e2e-test-results` and `e2e-playwright-report` for 14 days.
+
+A spec looks like this:
+
+```ts
+import { allowErrors, captureKeyScreen, expect, flow, test } from "@repo/e2e";
+
+test("shows the hero", flow("landing"), async ({ page }, testInfo) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await captureKeyScreen(page, testInfo, "hero"); // habitual-landing-<viewport>-hero.png
+});
+
+// Rare, per test or file, always with a reason. Strings match exactly; RegExps must be ^…$.
+test.use(allowErrors({ kind: "console", pattern: "…", url: "/path", reason: "why" }));
+```
 
 ## New product in 10 minutes
 
