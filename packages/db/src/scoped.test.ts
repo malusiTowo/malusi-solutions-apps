@@ -821,13 +821,12 @@ describe("tenantScope", () => {
         // @ts-expect-error — the tenant predicate cannot be replaced.
         t.select().where(sql`true`),
       );
-      // @ts-expect-error — a scoped query cannot run without a tenant.
-      void Effect.runPromise(
-        Effect.provide(
-          scopedQuery("note.list", noteScope, (t) => t.select()),
-          testDatabaseLayer(TestDb, database),
-        ),
+      const withoutTenant = Effect.provide(
+        scopedQuery("note.list", noteScope, (t) => t.select()),
+        testDatabaseLayer(TestDb, database),
       );
+      // @ts-expect-error — a scoped query cannot run without a tenant.
+      void Effect.runPromise(withoutTenant);
     };
     expect(_typeAssertions).toBeTypeOf("function");
   });
