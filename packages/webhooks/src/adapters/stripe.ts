@@ -8,8 +8,8 @@ import { Either } from "effect";
 import type { WebhookAdapter } from "../define";
 
 /**
- * Stripe deliveries: the `stripe-signature` header, verified by the SDK's
- * `constructEvent` through `@repo/payments`. The ledger key is the event's own
+ * Stripe deliveries: the `stripe-signature` header, parsed strictly and verified
+ * by `@repo/payments`' `verifyStripeWebhook`. The ledger key is the event's own
  * `evt_…` id, which Stripe repeats on every retry.
  *
  * `decode` turns the verified JSON into the event the handler wants and decides

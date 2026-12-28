@@ -112,10 +112,47 @@ describe("stripeWebhook", () => {
     }
   });
 
-  it("refuses a signed empty body: the SDK rejects an empty payload outright", async () => {
+  it("acknowledges a signed empty body as ignored, like any non-JSON body", async () => {
     const { route, handled } = setup();
-    expect((await route(post("stripe", "", { "stripe-signature": header("") }))).status).toBe(401);
+    const response = await route(post("stripe", "", { "stripe-signature": header("") }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, ignored: true });
     expect(handled).toEqual([]);
+  });
+
+  it("refuses a duplicate t= that would pass an old signature off as fresh", async () => {
+    const { route, handled } = setup();
+    const body = subscriptionEvent();
+    const old = nowSeconds() - 30 * 86400;
+    const v1 = header(body, old)
+      .split(",")
+      .find((part) => part.startsWith("v1="));
+    for (const signature of [
+      `t=${nowSeconds()},t=${old},${v1}`,
+      `t=${old},t=${nowSeconds()},${v1}`,
+    ]) {
+      expect((await route(post("stripe", body, { "stripe-signature": signature }))).status).toBe(
+        401,
+      );
+    }
+    expect(handled).toEqual([]);
+  });
+
+  it("refuses an empty or malformed v1, even with a body that is not JSON", async () => {
+    const { route } = setup();
+    for (const body of [subscriptionEvent(), "{not json", ""]) {
+      for (const signature of [
+        `t=${nowSeconds()},v1=`,
+        `t=${nowSeconds()},v1=zz`,
+        `t=${nowSeconds()},v1=${"g".repeat(64)}`,
+        `t=${nowSeconds()},v1=${"a".repeat(63)}`,
+        `t=${nowSeconds()},v0=${"a".repeat(64)}`,
+        `t=${nowSeconds()},,v1=${"a".repeat(64)}`,
+      ]) {
+        const response = await route(post("stripe", body, { "stripe-signature": signature }));
+        expect(response.status).toBe(401);
+      }
+    }
   });
 
   it("accepts any one of several v1 signatures, as during a secret rotation", async () => {

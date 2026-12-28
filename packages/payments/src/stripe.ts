@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { Either } from "effect";
 import Stripe from "stripe";
 
@@ -68,26 +69,67 @@ export interface VerifiedStripeWebhook {
   readonly json: unknown;
 }
 
-/** `t=` of a `stripe-signature` header: digits only, so `t=12abc` is not 12. */
-const signedTimestamp = (header: string): number | null => {
-  const entry = header.split(",").find((part) => part.trim().startsWith("t="));
-  const value = entry?.trim().slice(2);
-  return value !== undefined && /^\d{1,12}$/.test(value) ? Number(value) : null;
+/** Stripe sends `t` once; anything near this many elements is not a Stripe header. */
+const MAX_SIGNATURE_ELEMENTS = 32;
+const SCHEME = /^[a-z][a-z0-9]{0,15}$/;
+const TIMESTAMP = /^\d{1,12}$/;
+/** HMAC-SHA256, hex: 32 bytes. */
+const V1 = /^[0-9a-f]{64}$/i;
+
+export interface StripeSignatureHeader {
+  readonly timestamp: number;
+  /** Every `v1` signature, decoded to 32 bytes each. Several arrive during a rotation. */
+  readonly signatures: ReadonlyArray<Buffer>;
+}
+
+/**
+ * Parse a `stripe-signature` header strictly, once, so freshness and the HMAC
+ * can only ever be checked against the same `t`.
+ *
+ * `t=<digits>,v1=<64 hex>[,v1=…][,v0=…]`: exactly one `t`, at least one `v1`,
+ * every `v1` well-formed. A duplicate `t`, an empty or malformed `v1`, an empty
+ * element or a `key=value` that is not one is `null` — the whole header is
+ * refused rather than the odd part skipped, because an attacker controls it.
+ * Other schemes (`v0`) are ignored, never verified against.
+ */
+export const parseStripeSignature = (header: string): StripeSignatureHeader | null => {
+  const elements = header.split(",");
+  if (elements.length > MAX_SIGNATURE_ELEMENTS) return null;
+  let timestamp: number | null = null;
+  const signatures: Array<Buffer> = [];
+  for (const raw of elements) {
+    const element = raw.trim();
+    const eq = element.indexOf("=");
+    if (eq <= 0) return null;
+    const scheme = element.slice(0, eq);
+    const value = element.slice(eq + 1);
+    if (!SCHEME.test(scheme)) return null;
+    if (scheme === "t") {
+      if (timestamp !== null || !TIMESTAMP.test(value)) return null;
+      timestamp = Number(value);
+    } else if (scheme === "v1") {
+      if (!V1.test(value)) return null;
+      signatures.push(Buffer.from(value, "hex"));
+    }
+  }
+  return timestamp === null || signatures.length === 0 ? null : { timestamp, signatures };
 };
 
 /**
- * `Stripe.webhooks.constructEvent` (the SDK's constant-time HMAC check, any one
- * of several `v1` signatures accepted during a rotation), reshaped so a pipeline
- * can tell its outcomes apart without parsing error messages:
+ * Verify a Stripe webhook as a value, fail-closed:
  *
- * - `invalid_signature`: a malformed header, no matching signature, a timestamp
- *   that is not a plain integer — or an empty body, which the SDK refuses before
- *   checking the signature. Stripe never sends one.
- * - `stale`: signed, but outside `toleranceSeconds` in *either* direction. The
- *   SDK only rejects old timestamps; a future-dated one is just as suspect.
- * - `Right` with `json: undefined`: signed, but not JSON.
+ * - `invalid_signature`: a header `parseStripeSignature` refuses, or no `v1`
+ *   matching HMAC-SHA256(secret, `${t}.${payload}`), compared in constant time.
+ * - `stale`: signed, but `t` is outside `toleranceSeconds` in either direction.
+ *   The `t` checked is the one the HMAC covered — the header has only one.
+ * - `Right`: verified. `json` is the parsed body, or `undefined` when it is not
+ *   JSON; parsing happens only after verification and can never turn a failed
+ *   verification into a success.
  *
- * Needs no API key — verification is the static `Stripe.webhooks` helper.
+ * Implemented with `node:crypto` rather than the SDK's `constructEvent`, whose
+ * header parsing keeps the last of duplicate `t`s and throws untyped errors on
+ * some malformed headers, so its outcomes cannot be told apart safely. Needs no
+ * API key. `constructWebhookEvent` above is unchanged for existing callers.
  */
 export const verifyStripeWebhook = (input: {
   readonly payload: string;
@@ -96,35 +138,32 @@ export const verifyStripeWebhook = (input: {
   readonly toleranceSeconds?: number;
   readonly now?: Date;
 }): Either.Either<VerifiedStripeWebhook, StripeSignatureFailure> => {
+  const header = parseStripeSignature(input.signature);
+  if (header === null || input.secret === "") return Either.left("invalid_signature");
+
+  const expected = createHmac("sha256", input.secret)
+    .update(`${header.timestamp}.${input.payload}`, "utf8")
+    .digest();
+  // Every candidate is checked, so timing does not reveal which one matched.
+  let matched = false;
+  for (const candidate of header.signatures) {
+    if (candidate.length === expected.length && timingSafeEqual(candidate, expected)) {
+      matched = true;
+    }
+  }
+  if (!matched) return Either.left("invalid_signature");
+
   const tolerance = input.toleranceSeconds ?? DEFAULT_STRIPE_TOLERANCE_SECONDS;
-  const nowMs = (input.now ?? new Date()).getTime();
-  const timestamp = signedTimestamp(input.signature);
-  if (timestamp === null) return Either.left("invalid_signature");
+  const nowSeconds = (input.now ?? new Date()).getTime() / 1000;
+  if (Math.abs(nowSeconds - header.timestamp) > tolerance) return Either.left("stale");
 
   let json: unknown;
   try {
-    // Tolerance is checked below, symmetrically. The SDK's one-sided check is
-    // disabled with an unreachable bound — it reads `0` as "use the default" —
-    // so a stale event is reported as stale, not as a bad signature.
-    json = Stripe.webhooks.constructEvent(
-      input.payload,
-      input.signature,
-      input.secret,
-      Number.MAX_SAFE_INTEGER,
-      undefined,
-      nowMs,
-    );
-  } catch (error) {
-    if (error instanceof Stripe.errors.StripeSignatureVerificationError) {
-      return Either.left("invalid_signature");
-    }
-    // Anything else is thrown *after* the signature verified: the body is not
-    // JSON, or is a v2 event notification this endpoint does not accept.
+    json = JSON.parse(input.payload);
+  } catch {
     json = undefined;
   }
-
-  if (Math.abs(nowMs / 1000 - timestamp) > tolerance) return Either.left("stale");
-  return Either.right({ timestamp, json });
+  return Either.right({ timestamp: header.timestamp, json });
 };
 
 export { Stripe };

@@ -120,10 +120,8 @@ describe("webhook boundary", () => {
 
     it(`${provider.name}: answers any signed body with 200 or 413, never 500`, async () => {
       await fc.assert(
-        // Stripe's SDK refuses an empty payload before checking its signature
-        // (pinned in adapters.test.ts), so for Stripe "signed" means non-empty.
         fc.asyncProperty(
-          provider.name === "stripe" ? body.filter((payload) => payload !== "") : body,
+          body,
           fc.stringMatching(/^msg_[A-Za-z0-9]{1,20}$/),
           async (payload, id) => {
             const { status, ran, outcome } = await receive(
@@ -138,6 +136,56 @@ describe("webhook boundary", () => {
       );
     }, 300_000);
   }
+
+  it("stripe: never runs the handler for a duplicate t= or an empty v1", async () => {
+    const provider = providers[0];
+    if (provider === undefined) throw new Error("unreachable");
+    const event = (id: string) =>
+      JSON.stringify({
+        id,
+        object: "event",
+        type: "customer.subscription.updated",
+        created: 1,
+        data: {
+          object: {
+            object: "subscription",
+            id: "sub_1",
+            customer: "cus_1",
+            status: "active",
+            items: { data: [{ price: { id: "price_pro" } }] },
+          },
+        },
+      });
+    await fc.assert(
+      fc.asyncProperty(
+        fc.stringMatching(/^evt_[A-Za-z0-9]{1,12}$/),
+        fc.integer({ min: 1, max: 365 * 86400 }),
+        fc.constantFrom("dup-new-first", "dup-old-first", "empty-v1"),
+        async (id, age, attack) => {
+          const payload = event(id);
+          const now = Math.floor(Date.now() / 1000);
+          const old = now - age;
+          const v1 = Stripe.webhooks
+            .generateTestHeaderString({ payload, secret: STRIPE_SECRET, timestamp: old })
+            .split(",")
+            .find((part) => part.startsWith("v1="));
+          const signature =
+            attack === "empty-v1"
+              ? `t=${now},v1=`
+              : attack === "dup-new-first"
+                ? `t=${now},t=${old},${v1}`
+                : `t=${old},t=${now},${v1}`;
+          const { status, ran, ledger } = await receive(
+            provider,
+            post(provider, payload, { "stripe-signature": signature }),
+          );
+          expect(status).toBe(401);
+          expect(ran).toBe(0);
+          expect(ledger.rows.size).toBe(0);
+        },
+      ),
+    );
+  }, 300_000);
 
   it("runs the handler exactly once for any number of concurrent identical deliveries", async () => {
     const provider = providers[2];

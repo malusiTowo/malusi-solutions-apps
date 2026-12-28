@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { Effect, Either, Layer } from "effect";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,7 @@ import { BillingCatalog, makeBillingCatalog } from "./catalog";
 import { makeBillingConfig, resolveRedirect } from "./config";
 import { decodeBillingEvent, type BillingEvent } from "./events";
 import { type SubscriptionStatus, TerminalStatuses } from "./model";
-import { Stripe, verifyStripeWebhook } from "./stripe";
+import { parseStripeSignature, Stripe, verifyStripeWebhook } from "./stripe";
 import { makeFakePayments, makeMemoryBillingStore } from "./testing";
 
 fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
@@ -75,6 +76,87 @@ describe("billing boundary", () => {
 });
 
 type SubscriptionEvent = Extract<BillingEvent, { readonly _tag: "SubscriptionChanged" }>;
+
+describe("Stripe signature header", () => {
+  const secret = "whsec_fuzz_header";
+  const now = new Date("2026-12-28T12:00:00Z");
+  const nowSeconds = Math.floor(now.getTime() / 1000);
+  const sign = (payload: string, at: number) =>
+    createHmac("sha256", secret).update(`${at}.${payload}`).digest("hex");
+  const verify = (payload: string, signature: string) =>
+    verifyStripeWebhook({ payload, signature, secret, now });
+
+  const timestamp = fc.integer({ min: 0, max: 4_000_000_000 });
+  const payload = fc.oneof(
+    fc.string({ maxLength: 300 }),
+    fc.jsonValue().map((v) => JSON.stringify(v)),
+  );
+  const hex64 = fc.stringMatching(/^[0-9a-f]{64}$/);
+  const junk = fc.string({ maxLength: 80 }).filter((value) => !/^[0-9a-fA-F]{64}$/.test(value));
+
+  it("never verifies a header with more than one t=, whatever it signs", async () => {
+    await fc.assert(
+      fc.property(
+        payload,
+        timestamp,
+        timestamp,
+        fc.boolean(),
+        (body, signedAt, decoy, decoyFirst) => {
+          const v1 = `v1=${sign(body, signedAt)}`;
+          const ts = decoyFirst ? [`t=${decoy}`, `t=${signedAt}`] : [`t=${signedAt}`, `t=${decoy}`];
+          expect(verify(body, [...ts, v1].join(","))).toEqual(Either.left("invalid_signature"));
+        },
+      ),
+    );
+  });
+
+  it("never verifies with an empty or malformed v1, JSON body or not", async () => {
+    await fc.assert(
+      fc.property(payload, junk, fc.option(hex64, { nil: undefined }), (body, bad, other) => {
+        const parts = [
+          `t=${nowSeconds}`,
+          `v1=${bad}`,
+          ...(other === undefined ? [] : [`v1=${other}`]),
+        ];
+        expect(Either.isLeft(verify(body, parts.join(",")))).toBe(true);
+      }),
+    );
+  });
+
+  it("only ever verifies the signed t, and only within the tolerance either way", async () => {
+    await fc.assert(
+      fc.property(
+        payload,
+        fc.integer({ min: -2000, max: 2000 }),
+        fc.array(fc.oneof(hex64, junk, fc.constant("")), { maxLength: 3 }),
+        (body, skew, extras) => {
+          const at = nowSeconds + skew;
+          const header = [`t=${at}`, `v1=${sign(body, at)}`, ...extras.map((x) => `v1=${x}`)].join(
+            ",",
+          );
+          const result = verify(body, header);
+          if (Either.isRight(result)) {
+            expect(result.right.timestamp).toBe(at);
+            expect(Math.abs(skew)).toBeLessThanOrEqual(300);
+          } else if (extras.every((x) => /^[0-9a-f]{64}$/i.test(x))) {
+            // A well-formed header with a valid signature fails only for freshness.
+            expect(result.left).toBe("stale");
+            expect(Math.abs(skew)).toBeGreaterThan(300);
+          }
+        },
+      ),
+    );
+  });
+
+  it("parses any string without throwing", async () => {
+    await fc.assert(
+      fc.property(fc.string({ maxLength: 500 }), (header) => {
+        const parsed = parseStripeSignature(header);
+        if (parsed !== null) expect(parsed.signatures.every((sig) => sig.length === 32)).toBe(true);
+      }),
+    );
+  });
+});
 
 describe("subscription sync under arbitrary delivery order", () => {
   const live: ReadonlyArray<SubscriptionStatus> = [

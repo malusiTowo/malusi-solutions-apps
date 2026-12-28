@@ -16,9 +16,11 @@ export {
   type CheckoutSessionInput,
   createStripeClient,
   DEFAULT_STRIPE_TOLERANCE_SECONDS,
+  parseStripeSignature,
   Stripe,
   STRIPE_SIGNATURE_HEADER,
   type StripeSignatureFailure,
+  type StripeSignatureHeader,
   type VerifiedStripeWebhook,
   verifyStripeWebhook,
 } from "./stripe";
