@@ -238,8 +238,12 @@ export const makeApiKeyService = (
         const name = yield* validateName(input.name);
         const scopes = yield* validateScopes(input.scopes, org.orgPermissions);
         const at = yield* now;
-        if (input.expiresAt !== null && input.expiresAt.getTime() <= at.getTime()) {
-          return yield* invalid("expiry is not in the future");
+        if (input.expiresAt !== null) {
+          // `Invalid Date` compares false with everything, so it must be refused
+          // explicitly or it would pass as "in the future".
+          const expiry = input.expiresAt.getTime();
+          if (!Number.isFinite(expiry)) return yield* invalid("expiry is not a valid date");
+          if (expiry <= at.getTime()) return yield* invalid("expiry is not in the future");
         }
 
         const generated = generateApiKey(input.environment);
