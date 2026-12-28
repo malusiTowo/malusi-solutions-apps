@@ -320,6 +320,12 @@ score. The fuzz tests stay in the test run, at their default `FUZZ_RUNS=100`, be
 they kill mutants the example tests miss; their random seeds mean a score can move by
 a point or two between identical runs.
 
+Stryker runs Vitest from a sandbox copy of each package with
+`tooling/mutation/vitest.stryker.config.ts`, which layers the harness settings over
+the package's own `vite.config.ts` (or `vitest.config.*`). Package-level test settings,
+such as `@repo/api` inlining Pothos so it shares one copy of `graphql` with the tests,
+apply to mutation runs exactly as they do under `vp test`.
+
 Every test in the package runs in Stryker's initial (dry) run, not only tests that
 import a mutated file, so a run over files no test imports reports their mutants as
 _no coverage_ instead of aborting with "No tests were executed". A Vitest setup file
@@ -348,24 +354,23 @@ packages still run, and the summary marks the crashed one as failed.
 
 ### Baseline
 
-Full runs on `develop` at `2d0b367` (no source changes since), 28 December 2026. These
-match the CI run on [#15](https://github.com/malusiTowo/malusi-solutions-apps/pull/15),
-the PR that added mutation testing:
+Full runs on `develop` at `dea037c`, 28 December 2026:
 
 | Package     |  Score | Killed | Timeout | Survived | No coverage | Compile errors | Mutants |
 | ----------- | -----: | -----: | ------: | -------: | ----------: | -------------: | ------: |
-| `@repo/api` | 30.26% |     23 |       0 |        0 |          53 |             58 |     134 |
+| `@repo/api` | 47.19% |     42 |       0 |        4 |          43 |             72 |     161 |
 | `@repo/sms` | 29.92% |     38 |       0 |       25 |          64 |            152 |     279 |
 
-The low totals are mostly untested files, not weak assertions. In `@repo/api`, every
-covered mutant is killed (`errors.ts` scores 95.83%); `builder.ts`, `plugins.ts` and
-`yoga.ts` have no tests. In `@repo/sms`, `webhook.ts` scores 67.31% with 17 survivors,
-and `providers/sent.ts` has no tests.
+The low totals are mostly untested files, not weak assertions. In `@repo/api`,
+`errors.ts` scores 95.83% and `builder.ts` 94.44%; `context.ts` scores 40% with 3
+survivors, and `plugins.ts` and `yoga.ts` have no tests. In `@repo/sms`, `webhook.ts`
+scores 67–71% with 15–17 survivors, and `providers/sent.ts` has no tests.
 
-`@repo/api` scored the same in all four runs. Two of four `@repo/sms` runs scored
-31.50%, with one more mutant killed and one more timed out; that is the fuzz-seed
-variance described above, so the table keeps the lower figure and thresholds should
-sit a couple of points below it.
+`@repo/sms` sources have not changed since mutation testing was added, and its runs
+have scored between 29.92% and 31.50%: a mutant or two moves between killed, timed out
+and survived with the fuzz tests' random seeds. The table keeps the lowest figure, so
+set thresholds a couple of points below it. `@repo/api` was 30.26% before `develop`
+added tests for `builder.ts` and `context.ts`.
 
 ### Enforcing a minimum score
 
