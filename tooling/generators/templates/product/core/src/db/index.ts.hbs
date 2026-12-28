@@ -7,8 +7,11 @@ export {
   Database,
   DatabaseLive,
   type {{titleCase name}}Schema,
-  query,
-  transaction,
-  transactionPromise,
+  scopedQuery,
+  scopedTransaction,
+  unsafeUnscopedQuery,
+  unsafeUnscopedTransaction,
 } from "./client";
+export { createItem, getItem, listItems, ping } from "./items";
 export { type ItemRow, items, type NewItemRow } from "./schema";
+export { itemScope, type NewItem } from "./scopes";
