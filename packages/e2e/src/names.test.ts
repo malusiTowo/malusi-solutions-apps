@@ -44,6 +44,14 @@ describe("artifact names", () => {
     expect(base.length).toBeLessThanOrEqual(BASENAME_MAX);
   });
 
+  // CodeQL flagged the old `/^-+|-+$/` trim as polynomial on long runs of "-".
+  it("trims a huge run of hyphens in linear time", () => {
+    const started = performance.now();
+    expect(slugify(`${"-".repeat(200_000)}a${"-".repeat(200_000)}b`)).toBe("a-b");
+    expect(slugify("-".repeat(200_000))).toBe("untitled");
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it("suffixes collisions numerically", () => {
     const taken = new Set<string>();
     expect(claimUniqueName("habitual-landing-desktop", ".webm", taken)).toBe(

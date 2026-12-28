@@ -9,15 +9,22 @@ export const SEGMENT_MAX = 48;
 export const BASENAME_MAX = 160;
 const FALLBACK = "untitled";
 
+/** Strips leading and trailing hyphens in one linear pass (no backtracking regex). */
+function trimHyphens(s: string): string {
+  let start = 0;
+  let end = s.length;
+  while (start < end && s[start] === "-") start++;
+  while (end > start && s[end - 1] === "-") end--;
+  return s.slice(start, end);
+}
+
 export function slugify(input: string, max = SEGMENT_MAX): string {
-  const slug = String(input)
+  const collapsed = String(input)
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, Math.max(1, max))
-    .replace(/-+$/g, "");
+    .replace(/[^a-z0-9]+/g, "-");
+  const slug = trimHyphens(trimHyphens(collapsed).slice(0, Math.max(1, max)));
   return slug.length > 0 ? slug : FALLBACK;
 }
 

@@ -18,6 +18,17 @@ export const SelfTestMessages = {
   onClose: "e2e-self-test: error while the page closes",
 } as const;
 
+/**
+ * A value as a JavaScript literal that is safe inside an inline `<script>`:
+ * `JSON.stringify` alone leaves `</script>` and U+2028/U+2029 intact.
+ */
+export function jsLiteral(value: unknown): string {
+  return JSON.stringify(value).replace(
+    /[<>/\u2028\u2029]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
 const page = (title: string, script = "", body = "") =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>` +
   `<style>body{font:16px system-ui;padding:24px;background:#111;color:#eee}</style></head>` +
@@ -28,25 +39,22 @@ const pages: Record<string, { status?: number; contentType?: string; body: strin
   "console-error": {
     body: page(
       "Self-test: console.error",
-      `console.error(${JSON.stringify(SelfTestMessages.console)});`,
+      `console.error(${jsLiteral(SelfTestMessages.console)});`,
     ),
   },
   "page-error": {
     body: page(
       "Self-test: uncaught exception",
-      `setTimeout(() => { throw new Error(${JSON.stringify(SelfTestMessages.pageError)}); }, 0);`,
+      `setTimeout(() => { throw new Error(${jsLiteral(SelfTestMessages.pageError)}); }, 0);`,
     ),
   },
   "background-500": {
-    body: page(
-      "Self-test: background 500",
-      `fetch(${JSON.stringify(`${SELF_TEST_BASE}/api/fail`)});`,
-    ),
+    body: page("Self-test: background 500", `fetch(${jsLiteral(`${SELF_TEST_BASE}/api/fail`)});`),
   },
   "graphql-error-200": {
     body: page(
       "Self-test: GraphQL error on HTTP 200",
-      `fetch(${JSON.stringify(`${SELF_TEST_BASE}/api/graphql-error`)}).then(r => r.json()).then(j => { document.body.dataset.errors = String(j.errors.length); });`,
+      `fetch(${jsLiteral(`${SELF_TEST_BASE}/api/graphql-error`)}).then(r => r.json()).then(j => { document.body.dataset.errors = String(j.errors.length); });`,
     ),
   },
   "third-party-script": {
@@ -59,25 +67,25 @@ const pages: Record<string, { status?: number; contentType?: string; body: strin
   "navigates-to-error": {
     body: page(
       "Self-test: navigates away",
-      `setTimeout(() => { location.href = ${JSON.stringify(`${SELF_TEST_BASE}/after-navigation`)}; }, 50);`,
+      `setTimeout(() => { location.href = ${jsLiteral(`${SELF_TEST_BASE}/after-navigation`)}; }, 50);`,
     ),
   },
   "after-navigation": {
     body: page(
       "Self-test: after navigation",
-      `console.error(${JSON.stringify(SelfTestMessages.afterNavigation)});`,
+      `console.error(${jsLiteral(SelfTestMessages.afterNavigation)});`,
     ),
   },
   "error-on-close": {
     body: page(
       "Self-test: error while closing",
-      `addEventListener("pagehide", () => console.error(${JSON.stringify(SelfTestMessages.onClose)}));`,
+      `addEventListener("pagehide", () => console.error(${jsLiteral(SelfTestMessages.onClose)}));`,
     ),
   },
   "request-failed": {
     body: page(
       "Self-test: failed request",
-      `fetch(${JSON.stringify(`${SELF_TEST_BASE}/api/abort`)}).catch(() => { document.body.dataset.failed = "1"; });`,
+      `fetch(${jsLiteral(`${SELF_TEST_BASE}/api/abort`)}).catch(() => { document.body.dataset.failed = "1"; });`,
     ),
   },
   "api/fail": { status: 500, contentType: "application/json", body: `{"error":"injected"}` },
@@ -87,7 +95,7 @@ const pages: Record<string, { status?: number; contentType?: string; body: strin
   },
 };
 
-const thirdPartyWidget = `console.error(${JSON.stringify(SelfTestMessages.thirdParty)});`;
+const thirdPartyWidget = `console.error(${jsLiteral(SelfTestMessages.thirdParty)});`;
 
 export type SelfTestPage = keyof typeof pages;
 
