@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@apollo/client": "4.2.10",
-    "@clerk/clerk-expo": "2.19.31",
+    "@clerk/clerk-expo": "2.20.0",
     "@habitual/core": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@repo/analytics": "workspace:*",
