@@ -1,0 +1,11 @@
+// Passed to Gradle with `--init-script` by .github/workflows/maestro.yml.
+// `assembleRelease` runs Android Lint's "vital" checks across every library
+// module, which runs a hosted runner out of metaspace and is not what the
+// Maestro job tests. The generated android/ project is left untouched.
+gradle.beforeProject { project ->
+  project.tasks.configureEach { task ->
+    if (task.name.startsWith("lintVital")) {
+      task.enabled = false
+    }
+  }
+}

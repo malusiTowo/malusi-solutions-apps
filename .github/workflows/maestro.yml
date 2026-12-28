@@ -116,18 +116,27 @@ jobs:
       # runner. Only the emulator's ABI is compiled, which roughly quarters the
       # native build. No EXPO_PUBLIC_* keys are set: the app runs with the
       # skeleton's relaxed auth gate and no API, which the Flows expect.
+      # A Gradle that dies mid-build can leave its workers holding the step open,
+      # so bound the step rather than letting it eat the whole job.
       - name: Build release APK
         id: build
+        timeout-minutes: 45
         env:
           NODE_ENV: production
         run: |
           cd "$MOBILE_DIR"
           npx --no expo prebuild --platform android --no-install --clean
           cd android
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          ./gradlew assembleRelease \
+            --no-daemon --console=plain \
+            --init-script "$GITHUB_WORKSPACE/tooling/maestro/scripts/skip-lint.init.gradle" \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=2g" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            -PreactNativeArchitectures=x86_64
 
       - name: Run Flows on the emulator
         id: flows
+        timeout-minutes: 25
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           ARTIFACTS_DIR: ${{ runner.temp }}/maestro-artifacts
