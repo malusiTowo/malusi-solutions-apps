@@ -7,7 +7,12 @@
 export const SourceKeys = ["hn", "apple_app_store", "paste"] as const;
 export type SourceKey = (typeof SourceKeys)[number];
 
-export const AccessModes = ["official_api", "public_feed", "licensed_provider", "manual_import"] as const;
+export const AccessModes = [
+  "official_api",
+  "public_feed",
+  "licensed_provider",
+  "manual_import",
+] as const;
 export type AccessMode = (typeof AccessModes)[number];
 
 export const TermsStatuses = ["permitted", "approval_required", "unknown"] as const;

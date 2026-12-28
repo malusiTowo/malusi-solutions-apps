@@ -20,7 +20,9 @@ import { type Database, DatabaseLive } from "../db";
  */
 export type AppEnv = Database | AiEngine;
 
-const AiLive = AiEngineLive.pipe(Layer.provide(Layer.merge(IdeaDiscoveryAiRegistry, AnthropicLive)));
+const AiLive = AiEngineLive.pipe(
+  Layer.provide(Layer.merge(IdeaDiscoveryAiRegistry, AnthropicLive)),
+);
 
 export const AppLive = Layer.merge(DatabaseLive, AiLive);
 

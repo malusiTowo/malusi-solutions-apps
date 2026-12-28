@@ -65,9 +65,12 @@ const saturate = (share: number, full: number) => clamp01(share / full);
 const combine = (parts: ReadonlyArray<readonly [number, number]>) =>
   round1(100 * parts.reduce((acc, [w, v]) => acc + w * clamp01(v), 0));
 
-const PRICE = /\b(pric\w*|expensive|overpriced|subscription|fees?|paywall|cost\w*|refund|charg\w*|money)\b/i;
-const BUSINESS = /\b(business\w*|clients?|customers?|team|staff|employees?|revenue|invoic\w*|compan\w*|restaurants?|shops?|agenc\w*|b2b|owners?|managers?)\b/i;
-const UNMET = /\b(missing|wish|no way to|doesn'?t support|can'?t|lacks?|please add|confusing|clunky|hard to use|should (have|add)|is there (a|any))\b/i;
+const PRICE =
+  /\b(pric\w*|expensive|overpriced|subscription|fees?|paywall|cost\w*|refund|charg\w*|money)\b/i;
+const BUSINESS =
+  /\b(business\w*|clients?|customers?|team|staff|employees?|revenue|invoic\w*|compan\w*|restaurants?|shops?|agenc\w*|b2b|owners?|managers?)\b/i;
+const UNMET =
+  /\b(missing|wish|no way to|doesn'?t support|can'?t|lacks?|please add|confusing|clunky|hard to use|should (have|add)|is there (a|any))\b/i;
 
 const textOf = (m: ScoringMember) => `${m.signal.title ?? ""} ${m.signal.excerpt}`;
 
@@ -75,7 +78,10 @@ const competitorsOf = (m: ScoringMember): ReadonlyArray<string> => [
   ...new Set([...m.extraction.competitors, ...(m.signal.competitor ? [m.signal.competitor] : [])]),
 ];
 
-const toEvidence = (component: ScoreComponent, members: ReadonlyArray<ScoringMember>): EvidenceLink[] =>
+const toEvidence = (
+  component: ScoreComponent,
+  members: ReadonlyArray<ScoringMember>,
+): EvidenceLink[] =>
   members.slice(0, MAX_EVIDENCE_PER_COMPONENT).map((m) => ({
     signalId: m.signal.id,
     component,
@@ -86,7 +92,11 @@ const toEvidence = (component: ScoreComponent, members: ReadonlyArray<ScoringMem
     demo: m.signal.demo,
   }));
 
-const neutral = (component: ScoreComponent, rationale: string, inputs: Record<string, number> = {}): ComponentScore => ({
+const neutral = (
+  component: ScoreComponent,
+  rationale: string,
+  inputs: Record<string, number> = {},
+): ComponentScore => ({
   component,
   value: NEUTRAL_SCORE,
   status: "insufficient_evidence",
@@ -96,11 +106,16 @@ const neutral = (component: ScoreComponent, rationale: string, inputs: Record<st
 });
 
 export const scorePainFrequency = (members: ReadonlyArray<ScoringMember>, ctx: ScoringContext) => {
-  const pain = members.filter((m) =>
-    ["pain", "feature_request", "workaround"].includes(m.extraction.kind) || m.extraction.painIntensity >= 0.4,
+  const pain = members.filter(
+    (m) =>
+      ["pain", "feature_request", "workaround"].includes(m.extraction.kind) ||
+      m.extraction.painIntensity >= 0.4,
   );
   if (pain.length === 0) {
-    return { score: neutral("pain_frequency", "No pain or feature-request signals in this cluster."), evidence: [] };
+    return {
+      score: neutral("pain_frequency", "No pain or feature-request signals in this cluster."),
+      evidence: [],
+    };
   }
   const volume = Math.log1p(pain.length) / Math.log1p(Math.max(ctx.maxClusterSize, pain.length, 1));
   const sources = new Set(pain.map((m) => m.signal.sourceKey)).size;
@@ -112,12 +127,22 @@ export const scorePainFrequency = (members: ReadonlyArray<ScoringMember>, ctx: S
     ? dated.filter((m) => Date.parse(m.signal.publishedAt ?? "") >= cutoff).length / dated.length
     : 0.5;
   const intensity = pain.reduce((acc, m) => acc + m.extraction.painIntensity, 0) / pain.length;
-  const inputs = { volume: round2(volume), breadth: round2(breadth), recency: round2(recency), intensity: round2(intensity) };
+  const inputs = {
+    volume: round2(volume),
+    breadth: round2(breadth),
+    recency: round2(recency),
+    intensity: round2(intensity),
+  };
   const sorted = [...pain].sort((a, b) => b.extraction.painIntensity - a.extraction.painIntensity);
   return {
     score: {
       component: "pain_frequency" as const,
-      value: combine([[0.4, volume], [0.25, breadth], [0.2, recency], [0.15, intensity]]),
+      value: combine([
+        [0.4, volume],
+        [0.25, breadth],
+        [0.2, recency],
+        [0.15, intensity],
+      ]),
       status: "evidence" as const,
       weight: WEIGHTS.pain_frequency,
       inputs,
@@ -132,7 +157,9 @@ export const scorePainFrequency = (members: ReadonlyArray<ScoringMember>, ctx: S
 
 export const scoreWillingnessToPay = (members: ReadonlyArray<ScoringMember>) => {
   const n = members.length || 1;
-  const cues = members.filter((m) => m.extraction.wtpCues.length > 0 || m.extraction.kind === "willingness_to_pay");
+  const cues = members.filter(
+    (m) => m.extraction.wtpCues.length > 0 || m.extraction.kind === "willingness_to_pay",
+  );
   const paid = members.filter((m) => competitorsOf(m).length > 0 && PRICE.test(textOf(m)));
   const business = members.filter((m) => BUSINESS.test(textOf(m)));
   const inputs = {
@@ -142,7 +169,11 @@ export const scoreWillingnessToPay = (members: ReadonlyArray<ScoringMember>) => 
   };
   if (cues.length === 0 && paid.length === 0) {
     return {
-      score: neutral("willingness_to_pay", "No explicit willingness-to-pay cues or paid-competitor complaints.", inputs),
+      score: neutral(
+        "willingness_to_pay",
+        "No explicit willingness-to-pay cues or paid-competitor complaints.",
+        inputs,
+      ),
       evidence: [],
     };
   }
@@ -168,13 +199,18 @@ export const scoreWillingnessToPay = (members: ReadonlyArray<ScoringMember>) => 
 
 export const scoreCompetitionGap = (members: ReadonlyArray<ScoringMember>) => {
   const n = members.length || 1;
-  const unmet = members.filter((m) => m.extraction.kind === "feature_request" || UNMET.test(textOf(m)));
+  const unmet = members.filter(
+    (m) => m.extraction.kind === "feature_request" || UNMET.test(textOf(m)),
+  );
   const mentions = members.flatMap(competitorsOf);
   const withCompetitor = members.filter((m) => competitorsOf(m).length > 0);
   const rated = members.filter((m) => m.signal.rating !== null);
 
   if (unmet.length === 0 && mentions.length === 0) {
-    return { score: neutral("competition_gap", "No unmet-need signals and no competitor mentions."), evidence: [] };
+    return {
+      score: neutral("competition_gap", "No unmet-need signals and no competitor mentions."),
+      evidence: [],
+    };
   }
 
   const dissatisfaction = rated.length
@@ -196,7 +232,11 @@ export const scoreCompetitionGap = (members: ReadonlyArray<ScoringMember>) => {
   return {
     score: {
       component: "competition_gap" as const,
-      value: combine([[0.4, saturate(unmetShare, 0.5)], [0.3, dissatisfaction], [0.3, lowSaturation]]),
+      value: combine([
+        [0.4, saturate(unmetShare, 0.5)],
+        [0.3, dissatisfaction],
+        [0.3, lowSaturation],
+      ]),
       status: "evidence" as const,
       weight: WEIGHTS.competition_gap,
       inputs,
@@ -205,13 +245,19 @@ export const scoreCompetitionGap = (members: ReadonlyArray<ScoringMember>) => {
         (rated.length
           ? `Average competitor review rating ${(rated.reduce((a, m) => a + (m.signal.rating ?? 0), 0) / rated.length).toFixed(1)}★. `
           : "") +
-        (dominant ? `${counts.size} competitor${counts.size === 1 ? "" : "s"} mentioned; ${dominant[0]} has ${Math.round(dominantShare * 100)}% of mentions.` : "No incumbent named."),
+        (dominant
+          ? `${counts.size} competitor${counts.size === 1 ? "" : "s"} mentioned; ${dominant[0]} has ${Math.round(dominantShare * 100)}% of mentions.`
+          : "No incumbent named."),
     },
     evidence: toEvidence("competition_gap", [...new Set([...unmet, ...withCompetitor])]),
   };
 };
 
-export const scoreBuildability = (members: ReadonlyArray<ScoringMember>, proposal: BuildabilityProposal, notes: string) => {
+export const scoreBuildability = (
+  members: ReadonlyArray<ScoringMember>,
+  proposal: BuildabilityProposal,
+  notes: string,
+) => {
   const inputs = {
     stackReuse: round2(clamp01(proposal.stackReuse)),
     integrationSimplicity: round2(clamp01(proposal.integrationSimplicity)),
@@ -237,7 +283,11 @@ export const scoreBuildability = (members: ReadonlyArray<ScoringMember>, proposa
   };
 };
 
-export const confidenceFor = (signalCount: number, distinctSources: number, componentsWithEvidence: number) => {
+export const confidenceFor = (
+  signalCount: number,
+  distinctSources: number,
+  componentsWithEvidence: number,
+) => {
   let level: Confidence;
   if (signalCount >= 15 && distinctSources >= 2 && componentsWithEvidence >= 3) level = "high";
   else if (signalCount >= 8 || (distinctSources === 1 && signalCount >= 15)) level = "medium";

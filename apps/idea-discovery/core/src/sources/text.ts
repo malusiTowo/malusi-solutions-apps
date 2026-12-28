@@ -15,7 +15,8 @@ const ENTITIES: Record<string, string> = {
 export const decodeEntities = (text: string): string =>
   text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
     if (code[0] === "#") {
-      const n = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      const n =
+        code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
       return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
     }
     return ENTITIES[code.toLowerCase()] ?? match;
@@ -23,7 +24,12 @@ export const decodeEntities = (text: string): string =>
 
 /** Strip markup and control characters, collapse whitespace. */
 export const toPlainText = (raw: string): string =>
-  decodeEntities(raw.replace(/<p>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, " "))
+  decodeEntities(
+    raw
+      .replace(/<p>/gi, "\n\n")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]*>/g, " "),
+  )
     // oxlint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .replace(/[ \t]+/g, " ")
@@ -58,7 +64,7 @@ const STOPWORDS = new Set(
     "the their them then there these they this to too up us very was we were what when " +
     "where which who why will with would you your about all also any app because get got " +
     "really much more most one only other over same should such use used using want way " +
-    "even still make made every time thing things need ive im dont cant doesnt isnt its"
+    "even still make made every time thing things need ive im dont cant doesnt isnt its see"
   ).split(" "),
 );
 

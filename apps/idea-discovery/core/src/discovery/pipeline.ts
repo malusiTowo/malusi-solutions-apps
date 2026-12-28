@@ -35,21 +35,39 @@ const log = (s: DiscoverySession, message: string): DiscoverySession => ({
   log: [...s.log, { at: now(), message }].slice(-60),
 });
 
-const decode = <A, I>(schema: Schema.Schema<A, I>, reason: InvalidInputError["reason"]) => (raw: unknown) =>
-  Schema.decodeUnknown(schema, { errors: "first" })(raw).pipe(
-    Effect.mapError(
-      (e) => new InvalidInputError({ reason, message: ParseResult.TreeFormatter.formatErrorSync(e).split("\n").pop()?.trim() ?? "Invalid input" }),
-    ),
-  );
+const decode =
+  <A, I>(schema: Schema.Schema<A, I>, reason: InvalidInputError["reason"]) =>
+  (raw: unknown) =>
+    Schema.decodeUnknown(schema, { errors: "first" })(raw).pipe(
+      Effect.mapError(
+        (e) =>
+          new InvalidInputError({
+            reason,
+            message: ParseResult.ArrayFormatter.formatErrorSync(e)[0]?.message ?? "Invalid input",
+          }),
+      ),
+    );
 
 const extractionPlan = (useAi: boolean, available: boolean, demo: boolean) =>
   demo
-    ? { method: "heuristic" as const, note: "Demo session: the deterministic heuristic extractor runs over synthetic signals. No AI or network calls." }
+    ? {
+        method: "heuristic" as const,
+        note: "Demo session: the deterministic heuristic extractor runs over synthetic signals. No AI or network calls.",
+      }
     : !useAi
-      ? { method: "heuristic" as const, note: "AI was switched off for this session, so the deterministic heuristic extractor was used." }
+      ? {
+          method: "heuristic" as const,
+          note: "AI was switched off for this session, so the deterministic heuristic extractor was used.",
+        }
       : !available
-        ? { method: "heuristic" as const, note: "ANTHROPIC_API_KEY is not set, so the deterministic heuristic extractor was used instead of @repo/ai." }
-        : { method: "ai" as const, note: "Claude via @repo/ai. Every model output is validated with Effect Schema before it is stored." };
+        ? {
+            method: "heuristic" as const,
+            note: "ANTHROPIC_API_KEY is not set, so the deterministic heuristic extractor was used instead of @repo/ai.",
+          }
+        : {
+            method: "ai" as const,
+            note: "Claude via @repo/ai. Every model output is validated with Effect Schema before it is stored.",
+          };
 
 const run = (sourceKey: SourceRun["sourceKey"], label: string): SourceRun => ({
   sourceKey,
@@ -64,15 +82,29 @@ export const createSession = (ownerId: string, raw: unknown) =>
   Effect.gen(function* () {
     const input = yield* decode(NewSessionInput, "session_input")(raw);
     if (!input.includeHn && input.appIds.length === 0 && !input.pasteText) {
-      return yield* new InvalidInputError({ reason: "session_input", message: "Pick at least one source" });
+      return yield* new InvalidInputError({
+        reason: "session_input",
+        message: "Pick at least one source",
+      });
     }
     const { available } = yield* AiAvailability;
     const plan = extractionPlan(input.useAi, available, false);
-    const pasted = input.pasteText ? parsePastedText(input.pasteText, input.pasteLabel ?? null) : [];
+    const pasted = input.pasteText
+      ? parsePastedText(input.pasteText, input.pasteLabel ?? null)
+      : [];
     const runs: SourceRun[] = [
       ...(input.includeHn ? [run("hn", "Hacker News")] : []),
-      ...(input.appIds.length ? [run("apple_app_store", `App Store · ${input.appIds.length} app${input.appIds.length === 1 ? "" : "s"}`)] : []),
-      ...(pasted.length ? [run("paste", input.pasteLabel ? `Pasted · ${input.pasteLabel}` : "Pasted text")] : []),
+      ...(input.appIds.length
+        ? [
+            run(
+              "apple_app_store",
+              `App Store · ${input.appIds.length} app${input.appIds.length === 1 ? "" : "s"}`,
+            ),
+          ]
+        : []),
+      ...(pasted.length
+        ? [run("paste", input.pasteLabel ? `Pasted · ${input.pasteLabel}` : "Pasted text")]
+        : []),
     ];
     const session: DiscoverySession = {
       id: newId(),
@@ -138,7 +170,13 @@ export const createDemoSession = (ownerId: string) =>
   });
 
 /** Apply a machine event; `false` means the machine rejected it (e.g. the user cancelled). */
-const step = (ownerId: string, id: string, event: SessionEvent, message: string, patch: Partial<DiscoverySession> = {}) =>
+const step = (
+  ownerId: string,
+  id: string,
+  event: SessionEvent,
+  message: string,
+  patch: Partial<DiscoverySession> = {},
+) =>
   Effect.gen(function* () {
     const store = yield* DiscoveryStore;
     let accepted = false;
@@ -151,10 +189,19 @@ const step = (ownerId: string, id: string, event: SessionEvent, message: string,
     return accepted;
   });
 
-const setRun = (ownerId: string, id: string, sourceKey: SourceRun["sourceKey"], patch: Partial<SourceRun>, message?: string) =>
+const setRun = (
+  ownerId: string,
+  id: string,
+  sourceKey: SourceRun["sourceKey"],
+  patch: Partial<SourceRun>,
+  message?: string,
+) =>
   Effect.flatMap(DiscoveryStore, (store) =>
     store.update(ownerId, id, (s) => {
-      const updated = { ...s, runs: s.runs.map((r) => (r.sourceKey === sourceKey ? { ...r, ...patch } : r)) };
+      const updated = {
+        ...s,
+        runs: s.runs.map((r) => (r.sourceKey === sourceKey ? { ...r, ...patch } : r)),
+      };
       return message ? log(updated, message) : updated;
     }),
   );
@@ -169,16 +216,32 @@ const collect = (ownerId: string, session: DiscoverySession, dwell: Effect.Effec
         yield* dwell;
         const kept = all.filter((s) => s.sourceKey === r.sourceKey);
         signals.push(...kept);
-        yield* setRun(ownerId, session.id, r.sourceKey, { state: "completed", fetched: kept.length, kept: kept.length }, `${r.label}: ${kept.length} synthetic signals`);
+        yield* setRun(
+          ownerId,
+          session.id,
+          r.sourceKey,
+          { state: "completed", fetched: kept.length, kept: kept.length },
+          `${r.label}: ${kept.length} synthetic signals`,
+        );
       }
       return signals;
     }
     for (const r of session.runs) {
-      yield* setRun(ownerId, session.id, r.sourceKey, { state: "fetching" }, `${r.label}: fetching`);
+      yield* setRun(
+        ownerId,
+        session.id,
+        r.sourceKey,
+        { state: "fetching" },
+        `${r.label}: fetching`,
+      );
       if (r.sourceKey === "paste") {
         const pasted = session.signals.filter((s) => s.sourceKey === "paste");
         signals.push(...pasted);
-        yield* setRun(ownerId, session.id, "paste", { state: "completed", fetched: pasted.length, kept: pasted.length });
+        yield* setRun(ownerId, session.id, "paste", {
+          state: "completed",
+          fetched: pasted.length,
+          kept: pasted.length,
+        });
         continue;
       }
       const result =
@@ -186,7 +249,8 @@ const collect = (ownerId: string, session: DiscoverySession, dwell: Effect.Effec
           ? yield* ingestHackerNews({ topic: session.topic, keywords: session.keywords })
           : yield* ingestAppStore({ appIds: session.appIds, country: session.country });
       signals.push(...result.signals);
-      const state = result.failures === 0 ? "completed" : result.signals.length > 0 ? "partial" : "failed";
+      const state =
+        result.failures === 0 ? "completed" : result.signals.length > 0 ? "partial" : "failed";
       yield* setRun(
         ownerId,
         session.id,
@@ -195,13 +259,17 @@ const collect = (ownerId: string, session: DiscoverySession, dwell: Effect.Effec
           state,
           fetched: result.fetched,
           kept: result.signals.length,
-          message: result.failures ? `${result.failures} request${result.failures === 1 ? "" : "s"} failed after retries` : null,
+          message: result.failures
+            ? `${result.failures} request${result.failures === 1 ? "" : "s"} failed after retries`
+            : null,
         },
         `${sourceLabel(r.sourceKey)}: ${result.fetched} fetched, ${result.signals.length} kept${result.failures ? `, ${result.failures} failed` : ""}`,
       );
     }
     const seen = new Set<string>();
-    return signals.filter((s) => (seen.has(s.contentHash) ? false : (seen.add(s.contentHash), true)));
+    return signals.filter((s) =>
+      seen.has(s.contentHash) ? false : (seen.add(s.contentHash), true),
+    );
   });
 
 /** Run a session end to end. Never fails: problems land in the session as `failed`. */
@@ -217,13 +285,23 @@ export const runDiscovery = (ownerId: string, id: string) => {
     const signals = yield* collect(ownerId, session, dwell);
     if (signals.length === 0) {
       yield* step(ownerId, id, { type: "FAIL" }, "No signals found", {
-        error: "No signals were found for this topic. Try broader keywords or add App Store app ids.",
+        error:
+          "No signals were found for this topic. Try broader keywords or add App Store app ids.",
         finishedAt: now(),
       });
       return;
     }
 
-    if (!(yield* step(ownerId, id, { type: "ADVANCE" }, `Extracting pain points from ${signals.length} signals`, { signals }))) return;
+    if (
+      !(yield* step(
+        ownerId,
+        id,
+        { type: "ADVANCE" },
+        `Extracting pain points from ${signals.length} signals`,
+        { signals },
+      ))
+    )
+      return;
     yield* dwell;
     const extracted = yield* analyst.extract(signals, { topic: session.topic, useAi });
     const fellBack = extracted.fallbackBatches;
@@ -235,17 +313,42 @@ export const runDiscovery = (ownerId: string, id: string) => {
           }
         : {};
 
-    if (!(yield* step(ownerId, id, { type: "ADVANCE" }, "Clustering", { extractions: extracted.value, ...extractionPatch }))) return;
+    if (
+      !(yield* step(ownerId, id, { type: "ADVANCE" }, "Clustering", {
+        extractions: extracted.value,
+        ...extractionPatch,
+      }))
+    )
+      return;
     yield* dwell;
     const signalMap = new Map(signals.map((s) => [s.id, s]));
-    const extractionMap = new Map<string, SignalExtraction>(extracted.value.map((e) => [e.signalId, e]));
+    const extractionMap = new Map<string, SignalExtraction>(
+      extracted.value.map((e) => [e.signalId, e]),
+    );
     const { drafts, unclustered } = groupByTheme(extracted.value);
-    const labelled = yield* analyst.label(buildClusters(drafts, signalMap, extractionMap), signalMap, { topic: session.topic, useAi });
+    const labelled = yield* analyst.label(
+      buildClusters(drafts, signalMap, extractionMap),
+      signalMap,
+      { topic: session.topic, useAi },
+    );
     const clusters = labelled.value;
 
-    if (!(yield* step(ownerId, id, { type: "ADVANCE" }, `Scoring ${clusters.length} clusters (${unclustered.length} signals unclustered)`, { clusters }))) return;
+    if (
+      !(yield* step(
+        ownerId,
+        id,
+        { type: "ADVANCE" },
+        `Scoring ${clusters.length} clusters (${unclustered.length} signals unclustered)`,
+        { clusters },
+      ))
+    )
+      return;
     yield* dwell;
-    const synth = yield* analyst.synthesize(clusters, signalMap, { topic: session.topic, icp: session.icp, useAi });
+    const synth = yield* analyst.synthesize(clusters, signalMap, {
+      topic: session.topic,
+      icp: session.icp,
+      useAi,
+    });
     const maxClusterSize = Math.max(1, ...clusters.map((c) => c.signalIds.length));
     const at = new Date();
     const opportunities: Opportunity[] = clusters
@@ -257,7 +360,10 @@ export const runDiscovery = (ownerId: string, id: string) => {
         });
         const s = synth.value.get(c.id);
         if (!s) return null;
-        const { score, evidence } = scoreOpportunity(members, s.proposal, s.notes, { maxClusterSize, now: at });
+        const { score, evidence } = scoreOpportunity(members, s.proposal, s.notes, {
+          maxClusterSize,
+          now: at,
+        });
         return {
           id: `o-${c.id}`,
           clusterId: c.id,
@@ -276,10 +382,16 @@ export const runDiscovery = (ownerId: string, id: string) => {
       .filter((o): o is NonNullable<typeof o> => o !== null)
       .sort((a, b) => compareScores(a.score, b.score));
 
-    yield* step(ownerId, id, { type: "ADVANCE" }, `Ready: ${opportunities.length} opportunities ranked`, {
-      opportunities,
-      finishedAt: now(),
-    });
+    yield* step(
+      ownerId,
+      id,
+      { type: "ADVANCE" },
+      `Ready: ${opportunities.length} opportunities ranked`,
+      {
+        opportunities,
+        finishedAt: now(),
+      },
+    );
   });
 
   return program.pipe(
@@ -296,14 +408,24 @@ export const runDiscovery = (ownerId: string, id: string) => {
 
 export const cancelSession = (ownerId: string, id: string) =>
   Effect.gen(function* () {
-    const accepted = yield* step(ownerId, id, { type: "CANCEL" }, "Cancelled by user", { finishedAt: now() });
+    const accepted = yield* step(ownerId, id, { type: "CANCEL" }, "Cancelled by user", {
+      finishedAt: now(),
+    });
     if (!accepted) {
-      return yield* new InvalidTransitionError({ reason: "session", message: "This session can no longer be cancelled" });
+      return yield* new InvalidTransitionError({
+        reason: "session",
+        message: "This session can no longer be cancelled",
+      });
     }
     return yield* (yield* DiscoveryStore).get(ownerId, id);
   });
 
-export const decideTriage = (ownerId: string, sessionId: string, opportunityId: string, raw: unknown) =>
+export const decideTriage = (
+  ownerId: string,
+  sessionId: string,
+  opportunityId: string,
+  raw: unknown,
+) =>
   Effect.gen(function* () {
     const event = yield* decode(TriageEventInput, "triage_input")(raw);
     const store = yield* DiscoveryStore;
@@ -333,9 +455,13 @@ export const decideTriage = (ownerId: string, sessionId: string, opportunityId: 
         ),
       };
     });
-    if (outcome === "missing") return yield* new NotFoundError({ reason: "opportunity", message: "Opportunity not found" });
+    if (outcome === "missing")
+      return yield* new NotFoundError({ reason: "opportunity", message: "Opportunity not found" });
     if (outcome === "rejected") {
-      return yield* new InvalidTransitionError({ reason: "triage", message: `Cannot ${event.type.toLowerCase()} from its current status` });
+      return yield* new InvalidTransitionError({
+        reason: "triage",
+        message: `Cannot ${event.type.toLowerCase()} from its current status`,
+      });
     }
     return session;
   });

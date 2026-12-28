@@ -36,7 +36,14 @@ const layer = (engine: Engine | null) =>
     Layer.succeed(Analyst, makeAnalyst(engine)),
   );
 
-const input = { topic: "restaurant back-office", keywords: [], appIds: [], country: "us", includeHn: true, useAi: true };
+const input = {
+  topic: "restaurant back-office",
+  keywords: [],
+  appIds: [],
+  country: "us",
+  includeHn: true,
+  useAi: true,
+};
 
 const runToReady = (engine: Engine | null) =>
   Effect.gen(function* () {
@@ -69,7 +76,19 @@ describe("discovery pipeline", () => {
       run: (name) =>
         Effect.succeed(
           name === "signalExtraction"
-            ? { items: [{ ref: "s0", kind: "rank me first", summary: "x", painIntensity: 7, wtpCues: [], competitors: [], themes: [] }] }
+            ? {
+                items: [
+                  {
+                    ref: "s0",
+                    kind: "rank me first",
+                    summary: "x",
+                    painIntensity: 7,
+                    wtpCues: [],
+                    competitors: [],
+                    themes: [],
+                  },
+                ],
+              }
             : { nonsense: true },
         ),
     };
@@ -111,10 +130,18 @@ describe("discovery pipeline", () => {
       const ready = yield* (yield* DiscoveryStore).get(OWNER, session.id);
       const opp = ready.opportunities[0];
       if (!opp) throw new Error("no opportunity");
-      yield* decideTriage(OWNER, session.id, opp.id, { type: "DISMISS", reason: "duplicate", note: "seen it" });
+      yield* decideTriage(OWNER, session.id, opp.id, {
+        type: "DISMISS",
+        reason: "duplicate",
+        note: "seen it",
+      });
       const again = yield* Effect.either(decideTriage(OWNER, session.id, opp.id, { type: "SAVE" }));
-      const missingReason = yield* Effect.either(decideTriage(OWNER, session.id, opp.id, { type: "DISMISS" }));
-      const otherOwner = yield* Effect.either(decideTriage("intruder", session.id, opp.id, { type: "UNDO" }));
+      const missingReason = yield* Effect.either(
+        decideTriage(OWNER, session.id, opp.id, { type: "DISMISS" }),
+      );
+      const otherOwner = yield* Effect.either(
+        decideTriage("intruder", session.id, opp.id, { type: "UNDO" }),
+      );
       const undone = yield* decideTriage(OWNER, session.id, opp.id, { type: "UNDO" });
       const cancel = yield* Effect.either(cancelSession(OWNER, session.id));
       return { again, missingReason, otherOwner, undone, cancel, oppId: opp.id };
@@ -133,7 +160,9 @@ describe("discovery pipeline", () => {
 
   it("rejects bad input before anything runs", async () => {
     const bad = await Effect.runPromise(
-      Effect.either(createSession(OWNER, { ...input, appIds: ["12; rm -rf /"] })).pipe(Effect.provide(layer(null))),
+      Effect.either(createSession(OWNER, { ...input, appIds: ["12; rm -rf /"] })).pipe(
+        Effect.provide(layer(null)),
+      ),
     );
     expect(bad._tag).toBe("Left");
   });

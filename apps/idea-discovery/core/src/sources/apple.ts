@@ -13,7 +13,8 @@ import { contentHash, excerpt } from "./text";
  */
 
 const PAGES = 3;
-const FEATURE_REQUEST = /\b(wish|please add|would be (nice|great)|missing|needs? (a|an|to)|feature request|should (have|add)|no way to|can'?t even)\b/i;
+const FEATURE_REQUEST =
+  /\b(wish|please add|would be (nice|great)|missing|needs? (a|an|to)|feature request|should (have|add)|no way to|can'?t even)\b/i;
 
 const isAppId = Schema.is(AppId);
 const isStorefront = Schema.is(Storefront);
@@ -48,7 +49,9 @@ export interface AppInfo {
 
 export const parseLookup = (body: unknown, appId: string): AppInfo => {
   const result = (body as { results?: unknown })?.results;
-  const first = Array.isArray(result) ? (result[0] as Record<string, unknown> | undefined) : undefined;
+  const first = Array.isArray(result)
+    ? (result[0] as Record<string, unknown> | undefined)
+    : undefined;
   return {
     name: typeof first?.trackName === "string" ? first.trackName.slice(0, 80) : `App ${appId}`,
     averageRating: typeof first?.averageUserRating === "number" ? first.averageUserRating : null,
@@ -82,25 +85,26 @@ export const parseReviewFeed = (
     const text = `${title ?? ""} ${content}`;
     if (!(rating >= 1 && rating <= 5)) continue;
     if (rating > 3 && !FEATURE_REQUEST.test(text)) continue;
-    const body = excerpt(content);
-    if (body.length < 15) continue;
+    const reviewText = excerpt(content);
+    if (reviewText.length < 15) continue;
     const updated = label((entry as Record<string, unknown>).updated);
-    const published = updated && !Number.isNaN(Date.parse(updated)) ? new Date(updated).toISOString() : null;
+    const published =
+      updated && !Number.isNaN(Date.parse(updated)) ? new Date(updated).toISOString() : null;
     signals.push({
       id: `apple:${ctx.appId}:${id}`,
       sourceKey: "apple_app_store",
       externalId: `${ctx.appId}:${id}`,
       url: appListingUrl(ctx.country, ctx.appId),
-      urlLabel: `${ctx.app.name} on the App Store (reviews have no permalink)`,
+      urlLabel: `${ctx.app.name} · App Store listing`,
       title: title ? excerpt(title, 160) : null,
-      excerpt: body,
+      excerpt: reviewText,
       rating,
       publishedAt: published,
       points: null,
       comments: null,
       threadId: `app:${ctx.appId}`,
       competitor: ctx.app.name,
-      contentHash: contentHash(`${title ?? ""} ${body}`),
+      contentHash: contentHash(`${title ?? ""} ${reviewText}`),
       demo: false,
     });
   }
@@ -110,7 +114,11 @@ export const parseReviewFeed = (
 export const ingestAppStore = (params: {
   readonly appIds: ReadonlyArray<string>;
   readonly country: string;
-}): Effect.Effect<IngestResult & { readonly apps: ReadonlyArray<AppInfo & { id: string }> }, never, SourceHttp> =>
+}): Effect.Effect<
+  IngestResult & { readonly apps: ReadonlyArray<AppInfo & { id: string }> },
+  never,
+  SourceHttp
+> =>
   Effect.gen(function* () {
     const http = yield* SourceHttp;
     let failures = 0;

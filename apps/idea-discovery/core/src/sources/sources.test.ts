@@ -31,8 +31,12 @@ describe("outbound allow-list", () => {
   });
 
   it("rejects an HTML error page served with 200", async () => {
-    const http = makeSourceHttp((async () => new Response("<html>oops</html>", { status: 200 })) as unknown as typeof fetch);
-    const exit = await Effect.runPromiseExit(http.getJson(new URL("https://hn.algolia.com/api/v1/search?query=y")));
+    const http = makeSourceHttp(
+      (async () => new Response("<html>oops</html>", { status: 200 })) as unknown as typeof fetch,
+    );
+    const exit = await Effect.runPromiseExit(
+      http.getJson(new URL("https://hn.algolia.com/api/v1/search?query=y")),
+    );
     expect(Exit.isFailure(exit)).toBe(true);
   });
 });
@@ -49,7 +53,8 @@ describe("Hacker News normalisation", () => {
     const s = normalizeAlgoliaHit({
       objectID: "123",
       author: "someone",
-      comment_text: "<p>I wish there was a tool for <i>inventory</i> &amp; ordering</p><script>x</script>",
+      comment_text:
+        "<p>I wish there was a tool for <i>inventory</i> &amp; ordering</p><script>x</script>",
       created_at_i: 1_700_000_000,
       story_id: 99,
     });
@@ -62,10 +67,14 @@ describe("Hacker News normalisation", () => {
   });
 
   it("skips dead, deleted and malformed items", () => {
-    expect(normalizeFirebaseItem({ id: 1, dead: true, title: "A long enough title for a signal" })).toBeNull();
+    expect(
+      normalizeFirebaseItem({ id: 1, dead: true, title: "A long enough title for a signal" }),
+    ).toBeNull();
     expect(normalizeFirebaseItem({ id: 2, deleted: true })).toBeNull();
     expect(normalizeFirebaseItem("nope")).toBeNull();
-    expect(normalizeAlgoliaHit({ objectID: "../etc", comment_text: "long enough text here for sure" })).toBeNull();
+    expect(
+      normalizeAlgoliaHit({ objectID: "../etc", comment_text: "long enough text here for sure" }),
+    ).toBeNull();
   });
 });
 
@@ -83,10 +92,32 @@ describe("App Store normalisation", () => {
     const feed = {
       feed: {
         entry: [
-          { id: { label: "1" }, author: { name: { label: "Jane Doe" } }, "im:rating": { label: "1" }, title: { label: "Crashes" }, content: { label: "Crashes every time I count the walk-in." } },
-          { id: { label: "2" }, author: { name: { label: "Bob" } }, "im:rating": { label: "5" }, title: { label: "Great" }, content: { label: "Works perfectly for our team every day." } },
-          { id: { label: "3" }, author: { name: { label: "Al" } }, "im:rating": { label: "5" }, title: { label: "Love it" }, content: { label: "I wish it had par levels per weekday though." } },
-          { id: { label: "4" }, "im:rating": { label: "two" }, content: { label: "Rating is not a number at all here." } },
+          {
+            id: { label: "1" },
+            author: { name: { label: "Jane Doe" } },
+            "im:rating": { label: "1" },
+            title: { label: "Crashes" },
+            content: { label: "Crashes every time I count the walk-in." },
+          },
+          {
+            id: { label: "2" },
+            author: { name: { label: "Bob" } },
+            "im:rating": { label: "5" },
+            title: { label: "Great" },
+            content: { label: "Works perfectly for our team every day." },
+          },
+          {
+            id: { label: "3" },
+            author: { name: { label: "Al" } },
+            "im:rating": { label: "5" },
+            title: { label: "Love it" },
+            content: { label: "I wish it had par levels per weekday though." },
+          },
+          {
+            id: { label: "4" },
+            "im:rating": { label: "two" },
+            content: { label: "Rating is not a number at all here." },
+          },
         ],
       },
     };
@@ -98,7 +129,15 @@ describe("App Store normalisation", () => {
   });
 
   it("handles a single-entry object and empty feeds", () => {
-    const one = { feed: { entry: { id: { label: "9" }, "im:rating": { label: "2" }, content: { label: "Sync keeps failing on my iPad." } } } };
+    const one = {
+      feed: {
+        entry: {
+          id: { label: "9" },
+          "im:rating": { label: "2" },
+          content: { label: "Sync keeps failing on my iPad." },
+        },
+      },
+    };
     expect(parseReviewFeed(one, { appId: "12345", country: "us", app }).signals).toHaveLength(1);
     expect(parseReviewFeed({}, { appId: "12345", country: "us", app }).reviews).toBe(0);
     expect(parseLookup({ results: [] }, "12345").name).toBe("App 12345");
@@ -107,7 +146,10 @@ describe("App Store normalisation", () => {
 
 describe("paste import and text", () => {
   it("splits paragraphs and dedupes", () => {
-    const signals = parsePastedText("First complaint about ordering.\n\nFirst complaint about ordering.\n\nSecond one about rotas and swaps.", "Interviews");
+    const signals = parsePastedText(
+      "First complaint about ordering.\n\nFirst complaint about ordering.\n\nSecond one about rotas and swaps.",
+      "Interviews",
+    );
     expect(signals).toHaveLength(2);
     expect(signals[0]?.urlLabel).toContain("Interviews");
   });

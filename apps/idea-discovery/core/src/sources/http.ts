@@ -45,7 +45,9 @@ export class SourceHttp extends Context.Tag("@idea-discovery/core/SourceHttp")<
 >() {}
 
 const retryable = (e: SourceFetchError) =>
-  e.reason === "rate_limited" || e.reason === "timeout" || e.reason === "network" ||
+  e.reason === "rate_limited" ||
+  e.reason === "timeout" ||
+  e.reason === "network" ||
   (e.reason === "http" && (e.status ?? 0) >= 500);
 
 export const makeSourceHttp = (fetchImpl: typeof fetch = fetch) => {
@@ -69,12 +71,24 @@ export const makeSourceHttp = (fetchImpl: typeof fetch = fetch) => {
           redirect: "error",
           signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
         });
-        if (response.status === 429) throw new SourceFetchError({ reason: "rate_limited", message: "Rate limited", status: 429 });
-        if (!response.ok) throw new SourceFetchError({ reason: "http", message: `HTTP ${response.status}`, status: response.status });
+        if (response.status === 429)
+          throw new SourceFetchError({
+            reason: "rate_limited",
+            message: "Rate limited",
+            status: 429,
+          });
+        if (!response.ok)
+          throw new SourceFetchError({
+            reason: "http",
+            message: `HTTP ${response.status}`,
+            status: response.status,
+          });
         const declared = Number(response.headers.get("content-length") ?? 0);
-        if (declared > MAX_BYTES) throw new SourceFetchError({ reason: "too_large", message: "Response too large" });
+        if (declared > MAX_BYTES)
+          throw new SourceFetchError({ reason: "too_large", message: "Response too large" });
         const text = await response.text();
-        if (text.length > MAX_BYTES) throw new SourceFetchError({ reason: "too_large", message: "Response too large" });
+        if (text.length > MAX_BYTES)
+          throw new SourceFetchError({ reason: "too_large", message: "Response too large" });
         try {
           return JSON.parse(text) as unknown;
         } catch {
@@ -93,7 +107,10 @@ export const makeSourceHttp = (fetchImpl: typeof fetch = fetch) => {
   const getJson = (url: URL): Effect.Effect<unknown, SourceFetchError> => {
     if (!isAllowedUrl(url)) {
       return Effect.fail(
-        new SourceFetchError({ reason: "host_not_allowed", message: `Refused to call ${url.hostname}` }),
+        new SourceFetchError({
+          reason: "host_not_allowed",
+          message: `Refused to call ${url.hostname}`,
+        }),
       );
     }
     const key = url.toString();
@@ -103,7 +120,9 @@ export const makeSourceHttp = (fetchImpl: typeof fetch = fetch) => {
       Effect.zipRight(once(url)),
       Effect.retry({
         while: retryable,
-        schedule: Schedule.exponential(Duration.millis(800)).pipe(Schedule.intersect(Schedule.recurs(2))),
+        schedule: Schedule.exponential(Duration.millis(800)).pipe(
+          Schedule.intersect(Schedule.recurs(2)),
+        ),
       }),
       Effect.tap((body) => Effect.sync(() => cache.set(key, { at: Date.now(), body }))),
     );
@@ -112,4 +131,6 @@ export const makeSourceHttp = (fetchImpl: typeof fetch = fetch) => {
   return { getJson };
 };
 
-export const SourceHttpLive: Layer.Layer<SourceHttp> = Layer.sync(SourceHttp, () => makeSourceHttp());
+export const SourceHttpLive: Layer.Layer<SourceHttp> = Layer.sync(SourceHttp, () =>
+  makeSourceHttp(),
+);

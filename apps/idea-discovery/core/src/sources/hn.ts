@@ -139,7 +139,9 @@ export const ingestHackerNews = (params: {
 
     const topicTokens = new Set(terms.flatMap((t) => tokenize(t)));
     const askIds = yield* http.getJson(firebaseUrl("askstories")).pipe(
-      Effect.map((ids) => (Array.isArray(ids) ? ids.filter((x): x is number => typeof x === "number") : [])),
+      Effect.map((ids) =>
+        Array.isArray(ids) ? ids.filter((x): x is number => typeof x === "number") : [],
+      ),
       Effect.catchAll(() => Effect.sync(() => (failures++, [] as number[]))),
     );
     const askItems = yield* Effect.forEach(
@@ -153,7 +155,8 @@ export const ingestHackerNews = (params: {
     );
     fetched += askItems.length;
     const relevantAsk = askItems.filter(
-      (s) => s !== null && tokenize(`${s.title ?? ""} ${s.excerpt}`).some((t) => topicTokens.has(t)),
+      (s) =>
+        s !== null && tokenize(`${s.title ?? ""} ${s.excerpt}`).some((t) => topicTokens.has(t)),
     );
 
     const seen = new Set<string>();

@@ -78,7 +78,9 @@ const chunk = <A>(xs: ReadonlyArray<A>, size: number): A[][] => {
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null): Context.Tag.Service<typeof Analyst> => {
+export const makeAnalyst = (
+  engine: Context.Tag.Service<typeof AiEngine> | null,
+): Context.Tag.Service<typeof Analyst> => {
   const ai = engine;
 
   const extract: Context.Tag.Service<typeof Analyst>["extract"] = (signals, opts) =>
@@ -94,7 +96,10 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
           ai
             .run("signalExtraction", {
               topic: opts.topic,
-              signals: batch.map((s, i) => ({ ref: `s${i}`, text: truncate(`${s.title ?? ""}\n${s.excerpt}`, 900) })),
+              signals: batch.map((s, i) => ({
+                ref: `s${i}`,
+                text: truncate(`${s.title ?? ""}\n${s.excerpt}`, 900),
+              })),
             })
             .pipe(
               Effect.flatMap(Schema.decodeUnknown(SignalExtractionOutput)),
@@ -110,7 +115,9 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
                     summary: it.summary,
                     painIntensity: clamp01(it.painIntensity),
                     wtpCues: it.wtpCues,
-                    competitors: [...new Set([...it.competitors, ...(s.competitor ? [s.competitor] : [])])].slice(0, 5),
+                    competitors: [
+                      ...new Set([...it.competitors, ...(s.competitor ? [s.competitor] : [])]),
+                    ].slice(0, 5),
                     themes: it.themes,
                     method: "ai",
                     model: AI_MODEL.model,
@@ -119,7 +126,9 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
                 });
               }),
               Effect.timeout("60 seconds"),
-              Effect.catchAll(() => Effect.sync(() => (fallbackBatches++, batch.map(extractHeuristic)))),
+              Effect.catchAll(() =>
+                Effect.sync(() => (fallbackBatches++, batch.map(extractHeuristic))),
+              ),
             ),
         { concurrency: 3 },
       );
@@ -128,14 +137,17 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
 
   const label: Context.Tag.Service<typeof Analyst>["label"] = (clusters, signals, opts) =>
     Effect.gen(function* () {
-      if (!ai || !opts.useAi || clusters.length === 0) return { value: [...clusters], aiBatches: 0, fallbackBatches: 0 };
+      if (!ai || !opts.useAi || clusters.length === 0)
+        return { value: [...clusters], aiBatches: 0, fallbackBatches: 0 };
       const result = yield* ai
         .run("clusterLabel", {
           topic: opts.topic,
           clusters: clusters.map((c) => ({
             ref: c.id,
             keywords: [...c.keywords],
-            excerpts: c.signalIds.slice(0, EXCERPTS_PER_CLUSTER).map((id) => truncate(signals.get(id)?.excerpt ?? "", 400)),
+            excerpts: c.signalIds
+              .slice(0, EXCERPTS_PER_CLUSTER)
+              .map((id) => truncate(signals.get(id)?.excerpt ?? "", 400)),
           })),
         })
         .pipe(
@@ -148,7 +160,9 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
       return {
         value: clusters.map((c) => {
           const l = byRef.get(c.id);
-          return l ? { ...c, label: l.label, description: l.description, labelMethod: "ai" as const } : c;
+          return l
+            ? { ...c, label: l.label, description: l.description, labelMethod: "ai" as const }
+            : c;
         }),
         aiBatches: 1,
         fallbackBatches: 0,
@@ -163,9 +177,15 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
       for (const c of clusters) {
         const members = membersOf(c);
         const { proposal, notes } = heuristicBuildability(c, members, opts.topic);
-        out.set(c.id, { ...heuristicSynthesis(c, members, opts), proposal, notes, method: "heuristic" });
+        out.set(c.id, {
+          ...heuristicSynthesis(c, members, opts),
+          proposal,
+          notes,
+          method: "heuristic",
+        });
       }
-      if (!ai || !opts.useAi || clusters.length === 0) return { value: out, aiBatches: 0, fallbackBatches: 0 };
+      if (!ai || !opts.useAi || clusters.length === 0)
+        return { value: out, aiBatches: 0, fallbackBatches: 0 };
 
       const result = yield* ai
         .run("opportunitySynthesis", {
@@ -175,7 +195,9 @@ export const makeAnalyst = (engine: Context.Tag.Service<typeof AiEngine> | null)
             ref: c.id,
             label: c.label,
             description: c.description,
-            excerpts: c.signalIds.slice(0, EXCERPTS_PER_CLUSTER).map((id) => truncate(signals.get(id)?.excerpt ?? "", 400)),
+            excerpts: c.signalIds
+              .slice(0, EXCERPTS_PER_CLUSTER)
+              .map((id) => truncate(signals.get(id)?.excerpt ?? "", 400)),
           })),
         })
         .pipe(

@@ -6,7 +6,9 @@ import { SourceHttpLive } from "../sources/http";
 import { AiAvailabilityLive, AnalystLive } from "./analyst";
 import { MemoryStoreLive } from "./store";
 
-const AiLive = AiEngineLive.pipe(Layer.provide(Layer.merge(IdeaDiscoveryAiRegistry, AnthropicLive)));
+const AiLive = AiEngineLive.pipe(
+  Layer.provide(Layer.merge(IdeaDiscoveryAiRegistry, AnthropicLive)),
+);
 
 /** Everything the discovery pipeline needs. Constructing it reads env but dials nothing. */
 export const DiscoveryLive = Layer.mergeAll(
@@ -16,8 +18,12 @@ export const DiscoveryLive = Layer.mergeAll(
   AnalystLive.pipe(Layer.provide(Layer.merge(AiLive, AiAvailabilityLive))),
 );
 
-type DiscoveryRuntime = ManagedRuntime.ManagedRuntime<Layer.Layer.Success<typeof DiscoveryLive>, never>;
+type DiscoveryRuntime = ManagedRuntime.ManagedRuntime<
+  Layer.Layer.Success<typeof DiscoveryLive>,
+  never
+>;
 
 // One runtime per process, surviving Next's dev-mode module reloads like the store does.
-export const discoveryRuntime: DiscoveryRuntime = ((globalThis as { __ideaDiscoveryRuntime?: DiscoveryRuntime })
-  .__ideaDiscoveryRuntime ??= ManagedRuntime.make(DiscoveryLive));
+export const discoveryRuntime: DiscoveryRuntime = ((
+  globalThis as { __ideaDiscoveryRuntime?: DiscoveryRuntime }
+).__ideaDiscoveryRuntime ??= ManagedRuntime.make(DiscoveryLive));

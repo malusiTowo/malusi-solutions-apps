@@ -8,7 +8,9 @@ import { DismissReasons } from "./discovery";
  */
 
 export const AppId = Schema.String.pipe(
-  Schema.pattern(/^\d{5,12}$/, { message: () => "App ids are 5–12 digits (from the App Store URL)" }),
+  Schema.pattern(/^\d{5,12}$/, {
+    message: () => "App ids are 5–12 digits (from the App Store URL)",
+  }),
 );
 
 export const Storefront = Schema.String.pipe(
@@ -16,9 +18,7 @@ export const Storefront = Schema.String.pipe(
 );
 
 const BoundedText = (max: number) =>
-  Schema.Trim.pipe(
-    Schema.maxLength(max, { message: () => `Keep this under ${max} characters` }),
-  );
+  Schema.Trim.pipe(Schema.maxLength(max, { message: () => `Keep this under ${max} characters` }));
 
 export const NewSessionInput = Schema.Struct({
   topic: Schema.Trim.pipe(

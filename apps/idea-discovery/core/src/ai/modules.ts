@@ -40,7 +40,8 @@ const EXTRACTION_SYSTEM =
 
 export const signalExtractionModule = defineModule({
   name: "signalExtraction",
-  description: "Extract pain points, feature requests, willingness-to-pay cues and competitors from signals",
+  description:
+    "Extract pain points, feature requests, willingness-to-pay cues and competitors from signals",
   model: AI_MODEL,
   systemPrompt: EXTRACTION_SYSTEM,
   input: SignalExtractionInput,
@@ -58,12 +59,18 @@ export const signalExtractionModule = defineModule({
 export const ClusterLabelInput = Schema.Struct({
   topic: Schema.String,
   clusters: Schema.Array(
-    Schema.Struct({ ref: Schema.String, keywords: Schema.Array(Schema.String), excerpts: Schema.Array(Schema.String) }),
+    Schema.Struct({
+      ref: Schema.String,
+      keywords: Schema.Array(Schema.String),
+      excerpts: Schema.Array(Schema.String),
+    }),
   ),
 });
 
 export const ClusterLabelOutput = Schema.Struct({
-  labels: Schema.Array(Schema.Struct({ ref: Schema.String, label: Text(60), description: Text(280) })),
+  labels: Schema.Array(
+    Schema.Struct({ ref: Schema.String, label: Text(60), description: Text(280) }),
+  ),
 });
 export type ClusterLabelOutput = typeof ClusterLabelOutput.Type;
 

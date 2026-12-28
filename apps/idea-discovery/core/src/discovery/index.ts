@@ -29,9 +29,12 @@ const toOutcome = async <A, E extends { _tag: string; message: string }>(
   const exit = await discoveryRuntime.runPromiseExit(effect);
   if (Exit.isSuccess(exit)) return { ok: true, value: exit.value };
   const failure = Option.getOrNull(Cause.failureOption(exit.cause));
-  if (failure?._tag === "NotFoundError") return { ok: false, status: 404, message: failure.message };
-  if (failure?._tag === "InvalidInputError") return { ok: false, status: 400, message: failure.message };
-  if (failure?._tag === "InvalidTransitionError") return { ok: false, status: 409, message: failure.message };
+  if (failure?._tag === "NotFoundError")
+    return { ok: false, status: 404, message: failure.message };
+  if (failure?._tag === "InvalidInputError")
+    return { ok: false, status: 400, message: failure.message };
+  if (failure?._tag === "InvalidTransitionError")
+    return { ok: false, status: 409, message: failure.message };
   console.error("[idea-discovery]", Cause.pretty(exit.cause));
   return { ok: false, status: 500, message: "Something went wrong" };
 };
@@ -41,11 +44,13 @@ const start = (ownerId: string, id: string) => {
 };
 
 export const discovery = {
-  status: () => discoveryRuntime.runPromise(Effect.map(AiAvailability, (a) => ({ aiAvailable: a.available }))),
+  status: () =>
+    discoveryRuntime.runPromise(Effect.map(AiAvailability, (a) => ({ aiAvailable: a.available }))),
 
   list: (ownerId: string) => toOutcome(Effect.flatMap(DiscoveryStore, (s) => s.list(ownerId))),
 
-  get: (ownerId: string, id: string) => toOutcome(Effect.flatMap(DiscoveryStore, (s) => s.get(ownerId, id))),
+  get: (ownerId: string, id: string) =>
+    toOutcome(Effect.flatMap(DiscoveryStore, (s) => s.get(ownerId, id))),
 
   /** Create a session and start its run in the background. */
   create: async (ownerId: string, input: unknown) => {

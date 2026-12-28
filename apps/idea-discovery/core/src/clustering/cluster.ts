@@ -22,11 +22,14 @@ const jaccard = (a: ReadonlySet<string>, b: ReadonlySet<string>) => {
   return inter / (a.size + b.size - inter);
 };
 
-const titleCase = (s: string) => s.replace(/(^|\s)(\w)/g, (_m, sp: string, c: string) => sp + c.toUpperCase());
+const titleCase = (s: string) =>
+  s.replace(/(^|\s)(\w)/g, (_m, sp: string, c: string) => sp + c.toUpperCase());
 
 const topKeywords = (texts: ReadonlyArray<string>, exclude: ReadonlySet<string>, n = 6) => {
   const counts = new Map<string, number>();
-  for (const t of texts) for (const w of new Set(tokenize(t))) if (!exclude.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
+  for (const t of texts)
+    for (const w of new Set(tokenize(t)))
+      if (!exclude.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
   return [...counts.entries()]
     .filter(([, c]) => c > 1)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -59,17 +62,23 @@ export const groupByTheme = (
     const tokens = new Set(d.key.split(" "));
     const into = merged.find((m) => {
       const other = new Set(m.key.split(" "));
-      return jaccard(tokens, other) >= MERGE_JACCARD || m.key.includes(d.key) || d.key.includes(m.key);
+      return (
+        jaccard(tokens, other) >= MERGE_JACCARD || m.key.includes(d.key) || d.key.includes(m.key)
+      );
     });
     if (into) into.signalIds.push(...d.signalIds);
     else merged.push({ ...d, signalIds: [...d.signalIds] });
   }
 
-  const kept = merged.filter((m) => m.signalIds.length >= MIN_CLUSTER && m.key !== "other").slice(0, MAX_CLUSTERS);
+  const kept = merged
+    .filter((m) => m.signalIds.length >= MIN_CLUSTER && m.key !== "other")
+    .slice(0, MAX_CLUSTERS);
   const keptIds = new Set(kept.flatMap((k) => k.signalIds));
   return {
-    drafts: kept.sort((a, b) => b.signalIds.length - a.signalIds.length),
-    unclustered: extractions.filter((e) => e.kind !== "praise" && !keptIds.has(e.signalId)).map((e) => e.signalId),
+    drafts: [...kept].sort((a, b) => b.signalIds.length - a.signalIds.length),
+    unclustered: extractions
+      .filter((e) => e.kind !== "praise" && !keptIds.has(e.signalId))
+      .map((e) => e.signalId),
   };
 };
 
@@ -82,7 +91,10 @@ export const buildClusters = (
 ): PainCluster[] =>
   drafts.map((d, i) => {
     const members = d.signalIds.map((id) => signals.get(id)).filter((s): s is RawSignal => !!s);
-    const dates = members.map((m) => m.publishedAt).filter((x): x is string => !!x).sort();
+    const dates = members
+      .map((m) => m.publishedAt)
+      .filter((x): x is string => !!x)
+      .sort();
     const keywords = topKeywords(
       members.map((m) => `${m.title ?? ""} ${m.excerpt}`),
       new Set(tokenize(d.label)),

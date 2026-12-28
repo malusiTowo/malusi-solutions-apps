@@ -39,11 +39,13 @@ export const generateValidated = <A, I>(
     });
     const parsed = yield* Effect.try({
       try: () => extractJsonObject(response.text),
-      catch: (cause) => new AiError({ reason: "decode", message: "Model output was not JSON", cause }),
+      catch: (cause) =>
+        new AiError({ reason: "decode", message: "Model output was not JSON", cause }),
     });
     return yield* Schema.decodeUnknown(schema, { onExcessProperty: "ignore" })(parsed).pipe(
       Effect.mapError(
-        (cause) => new AiError({ reason: "decode", message: "Model output failed validation", cause }),
+        (cause) =>
+          new AiError({ reason: "decode", message: "Model output failed validation", cause }),
       ),
     );
   });

@@ -25,7 +25,9 @@ export class DiscoveryStore extends Context.Tag("@idea-discovery/core/DiscoveryS
   }
 >() {}
 
-export const makeMemoryStore = (sessions = new Map<string, DiscoverySession>()): Context.Tag.Service<typeof DiscoveryStore> => {
+export const makeMemoryStore = (
+  sessions = new Map<string, DiscoverySession>(),
+): Context.Tag.Service<typeof DiscoveryStore> => {
   const find = (ownerId: string, id: string) => {
     const s = sessions.get(id);
     return s && s.ownerId === ownerId
@@ -54,8 +56,9 @@ export const makeMemoryStore = (sessions = new Map<string, DiscoverySession>()):
 };
 
 // Pinned on globalThis so Next's dev-mode module reloads don't wipe the sessions.
-const globalSessions = ((globalThis as { __ideaDiscoverySessions?: Map<string, DiscoverySession> })
-  .__ideaDiscoverySessions ??= new Map());
+const globalSessions = ((
+  globalThis as { __ideaDiscoverySessions?: Map<string, DiscoverySession> }
+).__ideaDiscoverySessions ??= new Map());
 
 export const MemoryStoreLive: Layer.Layer<DiscoveryStore> = Layer.sync(DiscoveryStore, () =>
   makeMemoryStore(globalSessions),
