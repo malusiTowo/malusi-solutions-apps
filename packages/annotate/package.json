@@ -25,7 +25,7 @@
     "@repo/design": "workspace:*",
     "@repo/ui": "workspace:*",
     "@xstate/react": "6.1.0",
-    "effect": "3.22.6",
+    "effect": "4.2.2",
     "html-to-image": "1.11.13",
     "lucide-react": "1.23.0",
     "xstate": "5.33.5"
