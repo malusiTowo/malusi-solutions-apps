@@ -1,5 +1,5 @@
 import { type ScopeInsert, tenantScope } from "@repo/db";
-import { habits, smsMessages } from "./schema";
+import { apiKeys, habits, organizationMembers, organizations, smsMessages } from "./schema";
 
 /**
  * Habitual's tenant-owned tables. Both predate the `tenant_id` convention and are
@@ -20,3 +20,15 @@ export const smsMessageScope = tenantScope(smsMessages, { column: "userId", kind
 
 export type NewHabit = ScopeInsert<typeof habitScope>;
 export type NewSmsMessage = ScopeInsert<typeof smsMessageScope>;
+
+/**
+ * Organization-owned tables. Each is keyed by the Clerk org id, so a scoped query
+ * run as `{ kind: "org" }` sees only the active organization's rows — and a user
+ * tenant can never read them at all.
+ */
+export const organizationScope = tenantScope(organizations, { column: "clerkOrgId", kind: "org" });
+export const organizationMemberScope = tenantScope(organizationMembers, {
+  column: "tenantId",
+  kind: "org",
+});
+export const apiKeyScope = tenantScope(apiKeys, { column: "tenantId", kind: "org" });
