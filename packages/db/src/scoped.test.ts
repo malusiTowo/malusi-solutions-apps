@@ -1,10 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { Cause, Context, Effect, Exit, Option } from "effect";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DbError, requireRow } from "./errors";
 import type { DatabaseHandle } from "./handle";
 import { makeOps } from "./query";
+import type { TenantTable } from "./scoped";
 import { tenantColumn, tenantKindColumn, tenantScope } from "./scope";
 import { CurrentTenant, provideTenant, type Tenant, TenantError } from "./tenant";
 import { makeTestDatabase, type TestDatabase, testDatabaseLayer } from "./testing";
@@ -482,6 +483,81 @@ describe("scoped upsert", () => {
       expect(rows).toEqual([]);
     });
 
+    describe("narrowed with { where }", () => {
+      beforeEach(async () => {
+        await database.orm
+          .insert(deliveries)
+          .values({ externalId: "ext_received", ownerId: null, status: "received" });
+      });
+
+      const claimDelivered = (externalId: string) =>
+        scopedQuery("delivery.record", deliveryScope, (t) =>
+          t
+            .insert({ externalId, status: "queued" })
+            .onConflictDoUpdate({
+              target: deliveries.externalId,
+              set: {},
+              claimUnowned: { where: eq(deliveries.status, "delivered") },
+            })
+            .returning(),
+        );
+
+      it("claims an unowned row the filter admits", async () => {
+        const rows = await succeed(as(ALICE, claimDelivered("ext_unowned")));
+        expect(rows).toEqual([expect.objectContaining({ ownerId: ALICE.tenantId })]);
+      });
+
+      it("leaves an unowned row the filter excludes unowned", async () => {
+        const rows = await succeed(as(ALICE, claimDelivered("ext_received")));
+        expect(rows).toEqual([]);
+        const [row] = await database.orm
+          .select()
+          .from(deliveries)
+          .where(eq(deliveries.externalId, "ext_received"));
+        expect(row).toMatchObject({ ownerId: null, status: "received" });
+      });
+
+      it("still never takes another tenant's row, whatever the filter", async () => {
+        const rows = await succeed(
+          as(
+            ALICE,
+            scopedQuery("delivery.record", deliveryScope, (t) =>
+              t
+                .insert({ externalId: "ext_bob", status: "queued" })
+                .onConflictDoUpdate({
+                  target: deliveries.externalId,
+                  set: {},
+                  claimUnowned: { where: sql`true` },
+                })
+                .returning(),
+            ),
+          ),
+        );
+        expect(rows).toEqual([]);
+      });
+
+      it("refuses a claim filter that is not SQL", async () => {
+        const error = await failure(
+          as(
+            ALICE,
+            scopedQuery("delivery.record", deliveryScope, (t) =>
+              t.insert({ externalId: "ext_unowned", status: "queued" }).onConflictDoUpdate({
+                target: deliveries.externalId,
+                set: {},
+                claimUnowned: { where: undefined as unknown as ReturnType<typeof sql> },
+              }),
+            ),
+          ),
+        );
+        expect(error).toBeInstanceOf(DbError);
+        const [row] = await database.orm
+          .select()
+          .from(deliveries)
+          .where(eq(deliveries.externalId, "ext_unowned"));
+        expect(row?.ownerId).toBeNull();
+      });
+    });
+
     it("never selects unowned rows", async () => {
       const rows = await succeed(
         as(
@@ -491,6 +567,224 @@ describe("scoped upsert", () => {
       );
       expect(rows).toEqual([]);
     });
+  });
+});
+
+/**
+ * Regression for a builder leak: `returning()` used to hand back drizzle's own
+ * builder, so a cast could call `.where()` (replacing the tenant guard) or
+ * `.onConflictDoUpdate()` on it. Every way of running a statement must now yield
+ * an object with nothing but `then`.
+ */
+describe("sealed execution", () => {
+  const BUILDER_MEMBERS = [
+    "where",
+    "set",
+    "values",
+    "returning",
+    "onConflictDoUpdate",
+    "onConflictDoNothing",
+    "from",
+    "$dynamic",
+    "getSQL",
+    "toSQL",
+    "prepare",
+    "execute",
+  ];
+
+  type Loose = Record<string, unknown>;
+
+  const expectSealed = (value: PromiseLike<unknown>, label: string) => {
+    expect(Object.keys(value), label).toEqual(["then"]);
+    expect(Object.isFrozen(value), label).toBe(true);
+    for (const member of BUILDER_MEMBERS) {
+      expect((value as unknown as Loose)[member], `${label}.${member}`).toBeUndefined();
+    }
+  };
+
+  it("seals returning() on every write surface", async () => {
+    await succeed(
+      as(
+        ALICE,
+        scopedQuery("note.surfaces", noteScope, async (t) => {
+          const surfaces: ReadonlyArray<readonly [string, PromiseLike<unknown>]> = [
+            ["insert", t.insert({ slug: "s1", body: "x" }).returning()],
+            [
+              "onConflictDoNothing",
+              t.insert({ slug: "s2", body: "x" }).onConflictDoNothing().returning(),
+            ],
+            [
+              "onConflictDoUpdate",
+              t
+                .insert({ slug: "s3", body: "x" })
+                .onConflictDoUpdate({ target: notes.slug, set: { body: "y" } })
+                .returning(),
+            ],
+            ["update", t.update({ body: "x" }, eq(notes.slug, "alice-1")).returning()],
+            ["delete", t.delete(eq(notes.slug, "nothing")).returning()],
+          ];
+          for (const [label, value] of surfaces) {
+            expectSealed(value, label);
+            // Executes, and settles to a plain array of rows, not a driver object.
+            const rows = await value;
+            expect(Array.isArray(rows), label).toBe(true);
+          }
+        }),
+      ),
+    );
+  });
+
+  it("resolves every await to a native promise", async () => {
+    await succeed(
+      as(
+        ALICE,
+        scopedQuery("note.native", noteScope, async (t) => {
+          const thenables: ReadonlyArray<PromiseLike<unknown>> = [
+            t.select(),
+            t.select().limit(1),
+            t.insert({ slug: "n1", body: "x" }),
+            t.insert({ slug: "n1", body: "x" }).onConflictDoNothing(),
+            t.update({ body: "x" }, eq(notes.slug, "alice-2")),
+            t.delete(eq(notes.slug, "nothing")),
+            t.update({ body: "x" }, eq(notes.slug, "alice-2")).returning(),
+          ];
+          for (const thenable of thenables) {
+            const settled = thenable.then((value) => value);
+            expect(settled).toBeInstanceOf(Promise);
+            await settled;
+          }
+        }),
+      ),
+    );
+  });
+
+  it("freezes the insert surface and exposes no builder members on it", async () => {
+    await succeed(
+      as(
+        ALICE,
+        scopedQuery("note.insert", noteScope, (t) => {
+          const insert = t.insert({ slug: "f1", body: "x" });
+          expect(Object.isFrozen(insert)).toBe(true);
+          const members = ["onConflictDoNothing", "onConflictDoUpdate", "returning", "then"];
+          expect(Object.keys(insert)).toHaveLength(members.length);
+          expect(Object.keys(insert)).toEqual(expect.arrayContaining(members));
+          for (const member of ["where", "values", "$dynamic", "getSQL", "toSQL", "execute"]) {
+            expect((insert as unknown as Loose)[member], member).toBeUndefined();
+          }
+          return insert;
+        }),
+      ),
+    );
+  });
+
+  /** The attack QA described, attempted for real: it must fail and change nothing. */
+  it("cannot re-target a write through a cast on its returning()", async () => {
+    const before = await allNotes();
+    const attacks: ReadonlyArray<(t: TenantTable<typeof notes, "tenantId", undefined>) => unknown> =
+      [
+        (t) =>
+          (
+            t.update({ body: "pwned" }, eq(notes.slug, "alice-1")).returning() as unknown as {
+              where: (w: unknown) => PromiseLike<unknown>;
+            }
+          ).where(sql`true`),
+        (t) =>
+          (
+            t.delete(eq(notes.slug, "alice-1")).returning() as unknown as {
+              where: (w: unknown) => PromiseLike<unknown>;
+            }
+          ).where(sql`true`),
+        (t) =>
+          (
+            t.insert({ slug: "bob-1", body: "pwned" }).returning() as unknown as {
+              onConflictDoUpdate: (c: unknown) => PromiseLike<unknown>;
+            }
+          ).onConflictDoUpdate({ target: notes.slug, set: { tenantId: ALICE.tenantId } }),
+      ];
+    for (const attack of attacks) {
+      const exit = await as(
+        ALICE,
+        scopedQuery("note.attack", noteScope, async (t) => {
+          await attack(t);
+        }),
+      );
+      expect(Exit.isFailure(exit)).toBe(true);
+    }
+    expect(await allNotes()).toEqual(before);
+  });
+});
+
+describe("refused filters", () => {
+  const notSql: ReadonlyArray<readonly [string, unknown]> = [
+    ["undefined", undefined],
+    ["null", null],
+    ["a boolean", true],
+    ["a string", "1 = 1"],
+    ["a column", notes.slug],
+    ["a plain object", { sql: "true" }],
+  ];
+
+  it.each(notSql)("refuses %s as an update filter and updates nothing", async (_label, where) => {
+    const before = await allNotes();
+    const error = await failure(
+      as(
+        ALICE,
+        scopedQuery("note.edit", noteScope, (t) =>
+          t.update({ body: "wiped" }, where as ReturnType<typeof sql>),
+        ),
+      ),
+    );
+    expect(error).toBeInstanceOf(DbError);
+    expect(await allNotes()).toEqual(before);
+  });
+
+  it.each(notSql)("refuses %s as a delete filter and deletes nothing", async (_label, where) => {
+    const error = await failure(
+      as(
+        ALICE,
+        scopedQuery("note.delete", noteScope, (t) => t.delete(where as ReturnType<typeof sql>)),
+      ),
+    );
+    expect(error).toBeInstanceOf(DbError);
+    expect(await allNotes()).toHaveLength(3);
+  });
+
+  it("refuses an and() that collapsed to undefined", async () => {
+    const error = await failure(
+      as(
+        ALICE,
+        scopedQuery("note.purge", noteScope, (t) =>
+          // `and()` of nothing is `undefined` — exactly the value that used to widen a delete.
+          t.delete(and() as ReturnType<typeof sql>),
+        ),
+      ),
+    );
+    expect(error).toBeInstanceOf(DbError);
+    expect(await allNotes()).toHaveLength(3);
+  });
+
+  it("refuses a non-SQL select filter instead of ignoring it", async () => {
+    const error = await failure(
+      as(
+        ALICE,
+        scopedQuery("note.list", noteScope, (t) =>
+          t.select("1 = 1" as unknown as ReturnType<typeof sql>),
+        ),
+      ),
+    );
+    expect(error).toBeInstanceOf(DbError);
+  });
+
+  it("still allows an explicit whole-tenant update with sql`true`", async () => {
+    const rows = await succeed(
+      as(
+        ALICE,
+        scopedQuery("note.touch", noteScope, (t) =>
+          t.update({ version: 2 }, sql`true`).returning(),
+        ),
+      ),
+    );
+    expect(rows).toHaveLength(2);
   });
 });
 

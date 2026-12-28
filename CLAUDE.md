@@ -112,7 +112,10 @@
   `escape-hatch.test.ts` pins every call site; adding one means editing that list.
 - Scoped builders are wrappers, not drizzle builders: drizzle's runtime lets a
   second `.where()` replace the first, so nothing that could drop the predicate is
-  exposed. Joins and cross-table SQL go through the escape hatch.
+  exposed — awaiting a statement or its `returning()` yields a frozen `{ then }`,
+  never a builder. Update/delete filters must be real `SQL` (an `undefined` from
+  `and()` is refused, not widened to the whole tenant). Joins and cross-table SQL go
+  through the escape hatch.
 - `DbError.reason` is classified from the SQLSTATE anywhere in the cause chain
   (`23505` conflict, `23503`/`23502`/`23514` invalid_request, `42501` forbidden) with
   fixed messages; everything else stays unclassified and masked. `requireRow` turns

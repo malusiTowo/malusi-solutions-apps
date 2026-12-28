@@ -34,6 +34,30 @@ describe("makeTenant", () => {
     }
   });
 
+  it.each([
+    ["NEL (C1)", "user\u0085alice"],
+    ["CSI (C1)", "user\u009Balice"],
+    ["APC (C1)", "user_alice\u009F"],
+    ["a zero-width space", "user\u200Balice"],
+    ["a zero-width non-joiner", "user\u200Calice"],
+    ["a zero-width joiner", "user\u200Dalice"],
+    ["a word joiner", "user\u2060alice"],
+    ["a byte-order mark", "\uFEFFuser_alice"],
+    ["a soft hyphen", "user\u00ADalice"],
+    ["a right-to-left override", "user\u202Ealice"],
+    ["a line separator", "user\u2028alice"],
+    ["a paragraph separator", "user\u2029alice"],
+  ])("refuses an id containing %s", (_label, tenantId) => {
+    const exit = run(makeTenant({ tenantId, kind: "user" }));
+    expect(exit).toMatchObject({ cause: { error: { _tag: "TenantError", reason: "forbidden" } } });
+  });
+
+  it("still accepts printable non-ASCII ids", () => {
+    for (const tenantId of ["user_ålice", "org_東京", "user_😀"]) {
+      expect(Exit.isSuccess(run(makeTenant({ tenantId, kind: "user" }))), tenantId).toBe(true);
+    }
+  });
+
   it("accepts an id at exactly the length bound", () => {
     const tenantId = "x".repeat(MAX_TENANT_ID_LENGTH);
     expect(Exit.isSuccess(run(makeTenant({ tenantId, kind: "user" })))).toBe(true);
