@@ -34,6 +34,20 @@ export const env = createEnv({
     SENT_DM_SANDBOX: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
     SENTRY_AUTH_TOKEN: z.string().optional(),
+
+    /**
+     * Local annotation API (`/api/dev/annotations`). On by default under `next dev`;
+     * "0" turns it off, "1" allows it under another non-production NODE_ENV. Nothing
+     * enables it in production or on Vercel.
+     */
+    ANNOTATE_DEV_API: z.enum(["0", "1"]).optional(),
+    /** Require this token (`x-annotate-token`) — set it when devices reach the API over the LAN. */
+    ANNOTATE_DEV_TOKEN: z.string().min(16).optional(),
+    /** Extra comma-separated hostnames the dev API accepts besides loopback and private IPs. */
+    ANNOTATE_DEV_HOSTS: z.string().optional(),
+    /** Set by Vercel on every build and deployment; the dev API refuses to run there. */
+    VERCEL: z.string().optional(),
+    VERCEL_ENV: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().optional(),

@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnalyticsProvider } from "~/lib/analytics";
+import { Annotate } from "~/lib/annotate";
 import { ApiProvider } from "~/lib/api";
 import { AuthProvider } from "~/lib/auth";
 import { initSentry, Sentry } from "~/lib/sentry";
@@ -34,6 +35,7 @@ function RootLayout() {
           </AnalyticsProvider>
         </AuthProvider>
       </SafeAreaProvider>
+      <Annotate />
     </GestureHandlerRootView>
   );
 }

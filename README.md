@@ -42,10 +42,12 @@ apps/
     mobile/   @habitual/mobile — Expo app
 packages/     generic logic bricks — no product-specific code
   api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms  webhooks
+  annotate     dev-only point-and-comment overlay for prototypes (web + native)
 tooling/
   typescript/  shared tsconfigs
   factory/     the project factory — provisioning drivers + `pnpm factory` CLI
   generators/  file scaffolding (pnpm gen — plain Plop)
+  mutation/    StrykerJS mutation testing — `pnpm test:mutation`
 ```
 
 Per product, the factory also writes:
@@ -87,8 +89,10 @@ pnpm lint          # vp lint (oxlint)
 pnpm format        # vp fmt --check   (pnpm format:fix to write)
 pnpm test          # vp test (Vitest, all packages from the root config)
 pnpm test:fuzz     # only *.fuzz.test.ts (fast-check), at FUZZ_RUNS=1000 by default
+pnpm test:mutation # StrykerJS on @repo/api + @repo/sms — see Mutation testing below
 pnpm codegen       # schema.graphql from Pothos, then typed documents for mobile
 pnpm build         # vp run: Next build + Expo export, cached
+pnpm annotate:check-bundles   # after build: no dev annotation code in production output
 ```
 
 Both codegen artifacts — `apps/<product>/core/schema.graphql` and
@@ -274,6 +278,23 @@ Clerk dashboard steps per product (not automated):
    verification) and the web origins as `CLERK_AUTHORIZED_PARTIES`.
 4. Set `API_KEY_PEPPER` before the first key is issued, if you want one.
 
+## Prototype annotations
+
+In development every product carries a point-and-comment overlay (`@repo/annotate`).
+On the web, press **Alt+Shift+A** (or the floating **Annotate** button), hover to
+highlight, click to comment. On mobile, tap **Annotate**, then tap an element. Each
+note records the route, a locator (selector / `data-testid` on web, `testID` /
+`nativeID` on native), the element's box, a screenshot, and the `file:line` the dev
+transforms stamped as `data-source` — so the builder bot can go straight to the code.
+
+Notes are written by the api dev server to `apps/<product>/.prototype/annotations.json`
+(committed) through `/api/dev/annotations`; screenshots stay local in
+`.prototype/screenshots/`. The overlay, the transforms and the API exist only in
+development: production builds drop them, the route answers 404 in production and on
+Vercel, and CI scans the build output to prove it. For a phone on your LAN, point
+`EXPO_PUBLIC_ANNOTATE_API_URL` at your machine and set a shared `ANNOTATE_DEV_TOKEN` /
+`EXPO_PUBLIC_ANNOTATE_TOKEN`.
+
 ## Environment
 
 There is **no root `.env`**. Each deployable owns its own:
@@ -292,6 +313,96 @@ Infisical is the source of truth (one project per product; `dev`/`preview`/`prod
 folders `/api` and `/mobile`). Edit values there, then `pnpm factory sync <product>`.
 Local keys the factory doesn't own — a LAN IP for `EXPO_PUBLIC_API_URL`, say — survive
 a sync.
+
+## Mutation testing
+
+Coverage shows which code ran, not whether a test would notice it breaking.
+[StrykerJS](https://stryker-mutator.io/) makes small changes ("mutants") to production
+code and reruns the related tests; a mutant that no test fails on points to a missing
+or weak assertion. It covers `@repo/api` and `@repo/sms` (the list lives in
+`tooling/mutation/src/targets.ts`), using the Vitest runner and the TypeScript checker.
+
+```bash
+pnpm test:mutation                          # every production source in both packages
+pnpm test:mutation --package @repo/sms      # one package
+pnpm test:mutation --since origin/develop   # only files changed since the merge base
+```
+
+Reports land in `reports/mutation/<package>/mutation.{html,json}` (gitignored). A full
+run takes about two minutes per package on a GitHub-hosted runner and roughly ten on a
+two-core machine, most of it in the TypeScript checker.
+
+**What is mutated.** Production sources only: `src/**/*.ts`, excluding `*.test.ts`
+(and so `*.fuzz.test.ts`), `*.d.ts` and `*.gen.ts`. Mutants that do not type-check are
+reported as _compile errors_ by the checker and count neither for nor against the
+score. The fuzz tests stay in the test run, at their default `FUZZ_RUNS=100`, because
+they kill mutants the example tests miss; their random seeds mean a score can move by
+a point or two between identical runs.
+
+Stryker runs Vitest from a sandbox copy of each package with
+`tooling/mutation/vitest.stryker.config.ts`, which layers the harness settings over
+the package's own `vite.config.ts` (or `vitest.config.*`). Package-level test settings,
+such as `@repo/api` inlining Pothos so it shares one copy of `graphql` with the tests,
+apply to mutation runs exactly as they do under `vp test`.
+
+Every test in the package runs in Stryker's initial (dry) run, not only tests that
+import a mutated file, so a run over files no test imports reports their mutants as
+_no coverage_ instead of aborting with "No tests were executed". A Vitest setup file
+(`tooling/mutation/vitest.stryker.setup.ts`) works around a Stryker Vitest-runner gap:
+when no test loads any mutated file, the dry run reports no coverage data at all, and
+Stryker would otherwise run every mutant against every test and call them _survived_.
+
+Changed files are handed to Stryker as exact patterns, with glob characters wrapped in
+character classes (`src/[id].ts` becomes `src/[[]id[]].ts`). Stryker cannot be made to
+select a name containing a backslash, a hidden (`.`) path segment, or a comma list in
+braces (`{a,b}`), so such files are listed as _not mutated_ in the job summary and
+flagged with a warning rather than mutated wrongly or dropped silently.
+
+**In CI** (`.github/workflows/mutation.yml`, on PRs into `main`, `develop` and
+`staging`), the job mutates only the production sources the PR changes in the target
+packages, and passes with "nothing to mutate" when there are none. A change to the
+harness itself (`tooling/mutation/` or the workflow) mutates everything instead. The
+HTML and JSON reports are uploaded as the `mutation-reports` artifact (kept 14 days).
+The job summary lists the score per package and per file, then surviving and uncovered
+mutants in separate sections, each capped at 50 per package, so untested code never
+pushes the survivors out.
+
+**Report-only for now.** Every package's `breakThreshold` is `null`, so a low score
+never fails the job. A Stryker crash or configuration error still does; the other
+packages still run, and the summary marks the crashed one as failed.
+
+### Baseline
+
+Full runs on `develop` at `dea037c`, 28 December 2026:
+
+| Package     |  Score | Killed | Timeout | Survived | No coverage | Compile errors | Mutants |
+| ----------- | -----: | -----: | ------: | -------: | ----------: | -------------: | ------: |
+| `@repo/api` | 47.19% |     42 |       0 |        4 |          43 |             72 |     161 |
+| `@repo/sms` | 29.92% |     38 |       0 |       25 |          64 |            152 |     279 |
+
+The low totals are mostly untested files, not weak assertions. In `@repo/api`,
+`errors.ts` scores 95.83% and `builder.ts` 94.44%; `context.ts` scores 40% with 3
+survivors, and `plugins.ts` and `yoga.ts` have no tests. In `@repo/sms`, `webhook.ts`
+scores 67–71% with 15–17 survivors, and `providers/sent.ts` has no tests.
+
+`@repo/sms` sources have not changed since mutation testing was added, and its runs
+have scored between 29.92% and 31.50%: a mutant or two moves between killed, timed out
+and survived with the fuzz tests' random seeds. The table keeps the lowest figure, so
+set thresholds a couple of points below it. `@repo/api` was 30.26% before `develop`
+added tests for `builder.ts` and `context.ts`.
+
+### Enforcing a minimum score
+
+After the baseline period, once the surviving mutants have been reviewed and tests
+added:
+
+1. Set `breakThreshold` for each package in `tooling/mutation/src/targets.ts` to the
+   agreed minimum, at or a little below its baseline. A score below it makes Stryker,
+   and therefore the job, exit 1.
+2. Ask a repo admin to add the `mutation` check to the required status checks for
+   `develop` in branch protection. A PR cannot change that setting.
+
+To unblock PRs quickly, set the thresholds back to `null` or remove the required check.
 
 ## Mobile ops (EAS)
 
