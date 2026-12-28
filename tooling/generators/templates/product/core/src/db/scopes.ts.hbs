@@ -1,5 +1,5 @@
 import { type ScopeInsert, tenantScope } from "@repo/db";
-import { items } from "./schema";
+import { apiKeys, items, organizationMembers, organizations } from "./schema";
 
 /**
  * {{titleCase name}}'s tenant-owned tables. Every query on one of these goes through
@@ -18,3 +18,14 @@ export const itemScope = tenantScope(items, {
 });
 
 export type NewItem = ScopeInsert<typeof itemScope>;
+
+/**
+ * Organization-owned tables, keyed by the Clerk org id: a scoped query run as
+ * `{ kind: "org" }` sees only the active organization's rows.
+ */
+export const organizationScope = tenantScope(organizations, { column: "clerkOrgId", kind: "org" });
+export const organizationMemberScope = tenantScope(organizationMembers, {
+  column: "tenantId",
+  kind: "org",
+});
+export const apiKeyScope = tenantScope(apiKeys, { column: "tenantId", kind: "org" });

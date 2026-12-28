@@ -18,4 +18,16 @@ export default defineConfig({
       },
     },
   },
+  test: {
+    // Integration tests boot PGlite and apply the committed migrations in setup.
+    hookTimeout: 60_000,
+    server: {
+      deps: {
+        // graphql 16 ships CJS and ESM with no `exports` map; inlining Pothos makes
+        // it and the test files resolve the same copy, or graphql-js rejects the
+        // schema as coming "from another module or realm".
+        inline: [/@pothos\//],
+      },
+    },
+  },
 });

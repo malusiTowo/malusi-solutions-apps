@@ -12,6 +12,25 @@ export {
   unsafeUnscopedQuery,
   unsafeUnscopedTransaction,
 } from "./client";
+export { ApiKeyStoreLive, makeApiKeyStore } from "./api-keys";
+export { clerkSyncHandler } from "./identity";
 export { createItem, getItem, listItems, ping } from "./items";
-export { type ItemRow, items, type NewItemRow } from "./schema";
-export { itemScope, type NewItem } from "./scopes";
+export { getOrganization } from "./organizations";
+export {
+  type ApiKeyRow,
+  apiKeys,
+  type ItemRow,
+  items,
+  type NewItemRow,
+  type OrganizationMemberRow,
+  organizationMembers,
+  type OrganizationRow,
+  organizations,
+} from "./schema";
+export {
+  apiKeyScope,
+  itemScope,
+  type NewItem,
+  organizationMemberScope,
+  organizationScope,
+} from "./scopes";
