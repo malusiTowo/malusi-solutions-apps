@@ -31,7 +31,7 @@ jobs:
       # on), not the branch tip, so a re-run after the base has moved on does not
       # report the newer base commits as reverted. fetch-depth: 0 makes that merge
       # base available.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -42,7 +42,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
 
-      - uses: voidzero-dev/setup-vp@v1.17.0
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
           node-version: 22
           cache: true
