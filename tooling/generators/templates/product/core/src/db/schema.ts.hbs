@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp, uuid } from "@repo/db/pg";
+import { index, pgTable, tenantColumn, tenantKindColumn, text, timestamp, uuid } from "@repo/db/pg";
 
 /**
  * {{titleCase name}}'s Postgres schema.
@@ -6,13 +6,18 @@ import { index, pgTable, text, timestamp, uuid } from "@repo/db/pg";
  * Server-only: it pulls in `drizzle-orm/pg-core`, so nothing here may ever be
  * re-exported from `@{{name}}/core/models` — that subpath is bundled by Metro.
  * The dependency runs one way, `db/schema.ts -> models/`, never back.
+ *
+ * Tenant-owned tables follow the `@repo/db` convention: a `tenant_id` column (a raw
+ * Clerk user or org id, no foreign key — Clerk owns identity), a `tenant_kind`
+ * column when rows can belong to either kind, an index led by both, and a scope in
+ * `./scopes` that every query goes through.
  */
 export const items = pgTable(
   "items",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Raw Clerk user id. No foreign key: Clerk owns identity, not this database. */
-    userId: text("user_id").notNull(),
+    tenantId: tenantColumn(),
+    tenantKind: tenantKindColumn(),
     title: text("title").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
@@ -20,7 +25,7 @@ export const items = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [index("items_user_id_idx").on(t.userId)],
+  (t) => [index("items_tenant_created_at_idx").on(t.tenantId, t.tenantKind, t.createdAt.desc())],
 );
 
 export type ItemRow = typeof items.$inferSelect;

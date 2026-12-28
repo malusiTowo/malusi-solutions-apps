@@ -19,6 +19,10 @@ export default defineConfig({
     },
   },
   test: {
+    // Integration tests boot PGlite (Postgres compiled to WebAssembly) and apply the
+    // committed migrations in `beforeAll`. That takes a few seconds alone and far
+    // longer when several files boot at once, past the 10s default.
+    hookTimeout: 60_000,
     server: {
       deps: {
         // graphql 16 ships CJS and ESM with no `exports` map. Externalized, Pothos

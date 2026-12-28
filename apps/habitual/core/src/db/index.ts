@@ -7,9 +7,10 @@ export {
   Database,
   DatabaseLive,
   type HabitualSchema,
-  query,
-  transaction,
-  transactionPromise,
+  scopedQuery,
+  scopedTransaction,
+  unsafeUnscopedQuery,
+  unsafeUnscopedTransaction,
 } from "./client";
 export { createHabit, listHabits, ping } from "./habits";
 export { toHabit, toUser } from "./mappers";
@@ -28,6 +29,7 @@ export {
   users,
   type UserRow,
 } from "./schema";
+export { habitScope, type NewHabit, type NewSmsMessage, smsMessageScope } from "./scopes";
 export {
   applyStatusEvent,
   getSmsMessage,

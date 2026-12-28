@@ -14,7 +14,7 @@ import { builder } from "./builder";
 export const ItemType = builder.objectRef<ItemRow>("Item").implement({
   fields: (t) => ({
     id: t.exposeString("id"),
-    userId: t.exposeString("userId"),
+    tenantId: t.exposeString("tenantId"),
     title: t.exposeString("title"),
     createdAt: t.field({ type: "DateTime", resolve: (item) => item.createdAt }),
     updatedAt: t.field({ type: "DateTime", resolve: (item) => item.updatedAt }),

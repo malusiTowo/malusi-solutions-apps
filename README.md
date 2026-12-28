@@ -178,11 +178,25 @@ One handle exposes all three access paths, and the choice matters:
 | `read` | HTTP      | reads; routed to a replica when `DATABASE_REPLICA_URLS` is set |
 | `pool` | WebSocket | interactive transactions — the only handle that supports them  |
 
+Tenant-owned tables are queried through a scope, never with a hand-written owner
+filter. The scope adds the tenant predicate to every statement and stamps the tenant
+on inserts; the tenant itself comes from the verified session via `withUserTenant`
+(or `withTenant`) in the resolver:
+
 ```ts
+// core/src/db/scopes.ts
+export const habitScope = tenantScope(habits, { column: "userId", kind: "user" });
+
 // core/src/db/habits.ts
-export const listHabits = (userId: string) =>
-  query("habit.list", ({ read }) => read.select().from(habits).where(eq(habits.userId, userId)));
+export const listHabits = () =>
+  scopedQuery("habit.list", habitScope, (t) => t.select().orderBy(desc(habits.createdAt)));
+
+// core/src/api/habit.ts
+resolve: (_parent, _args, ctx) => runEffect(ctx, withUserTenant(listHabits()));
 ```
+
+Paths that legitimately cross tenants (webhooks, identity tables) use
+`unsafeUnscopedQuery(operation, justification, f)`, so every one is greppable.
 
 Migrations live in `apps/<product>/core/drizzle/` and are committed:
 

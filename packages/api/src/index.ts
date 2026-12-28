@@ -2,4 +2,13 @@ export { createApi, type Api, type ApiSchemaTypes, type GraphQLContext } from ".
 export { toGraphQLError, type ApiErrorOptions } from "./errors";
 export { createGraphQLContext } from "./context";
 export { useMaxDocumentSize, useTiming } from "./plugins";
-export { CurrentUser, UnauthorizedError, requireUserId, type AuthContext } from "@repo/auth";
+export {
+  CurrentUser,
+  UnauthorizedError,
+  requireUserId,
+  resolveTenant,
+  resolveUserTenant,
+  withTenant,
+  withUserTenant,
+  type AuthContext,
+} from "@repo/auth";

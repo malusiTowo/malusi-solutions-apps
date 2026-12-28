@@ -1,5 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
-import { Context, Data, Effect } from "effect";
+import { anonymous, type AuthContext } from "./context";
 
 /**
  * Generic auth primitives shared server-side. Product APIs build their GraphQL
@@ -8,31 +8,14 @@ import { Context, Data, Effect } from "effect";
  * protected operations. It contains no product-specific logic.
  */
 
-export interface AuthContext {
-  readonly userId: string | null;
-  readonly sessionId: string | null;
-}
-
-export const anonymous: AuthContext = { userId: null, sessionId: null };
-
-export class UnauthorizedError extends Data.TaggedError("UnauthorizedError")<{
-  readonly message: string;
-}> {}
-
-/** Effect service carrying the resolved auth context for the current request. */
-export class CurrentUser extends Context.Tag("@repo/auth/CurrentUser")<
+export {
+  anonymous,
+  type AuthContext,
   CurrentUser,
-  AuthContext
->() {}
-
-/** Succeeds with the signed-in user id, or fails with `UnauthorizedError`. */
-export const requireUserId: Effect.Effect<string, UnauthorizedError, CurrentUser> = Effect.flatMap(
-  CurrentUser,
-  (auth) =>
-    auth.userId
-      ? Effect.succeed(auth.userId)
-      : Effect.fail(new UnauthorizedError({ message: "Not authenticated" })),
-);
+  requireUserId,
+  UnauthorizedError,
+} from "./context";
+export { resolveTenant, resolveUserTenant, withTenant, withUserTenant } from "./tenant";
 
 export interface ResolveOptions {
   readonly secretKey?: string;
