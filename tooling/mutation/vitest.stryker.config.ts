@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
 // Stryker runs one package at a time from a sandbox copy of it. Left to discover a
@@ -8,5 +9,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
+    // Runs after Stryker's own setup file, which the runner always puts first.
+    setupFiles: [fileURLToPath(new URL("./vitest.stryker.setup.ts", import.meta.url))],
   },
 });

@@ -40,6 +40,9 @@ export function strykerOptions(
     htmlReporter: { fileName: reports.html },
     jsonReporter: { fileName: reports.json },
     thresholds: { high: 80, low: 60, break: target.breakThreshold },
-    vitest: { configFile: VITEST_CONFIG, related: true },
+    // `related` would narrow the dry run to tests that import a mutated file, and
+    // Stryker aborts with "No tests were executed" when the run is all untested files.
+    // Running every test lets those mutants be reported as NoCoverage instead.
+    vitest: { configFile: VITEST_CONFIG, related: false },
   };
 }
