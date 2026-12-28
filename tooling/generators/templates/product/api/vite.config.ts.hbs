@@ -1,6 +1,8 @@
 import { defaultExclude, defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // Lets Vitest resolve the app's `~/*` alias (tsconfig paths), as Next does.
+  resolve: { tsconfigPaths: true },
   test: {
     // Playwright specs; `pnpm test:e2e` runs them, not Vitest.
     exclude: [...defaultExclude, "e2e/**"],

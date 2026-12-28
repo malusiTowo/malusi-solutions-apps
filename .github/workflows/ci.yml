@@ -72,6 +72,11 @@ jobs:
       - name: Build
         run: vp run -r build
 
+      # The annotation overlay, its store and the data-source transforms are dev-only.
+      # Scans the Next and Expo output just built and fails if any of it shipped.
+      - name: Check production bundles exclude dev annotation tooling
+        run: vp run annotate:check-bundles
+
       - name: Save Vite Task cache
         uses: actions/cache/save@v4
         if: always()

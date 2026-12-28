@@ -1,0 +1,73 @@
+{
+  "name": "@repo/annotate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./web": "./src/web/index.ts",
+    "./web/mount": "./src/web/mount.tsx",
+    "./native": "./src/native/index.ts",
+    "./native/mount": "./src/native/mount.tsx",
+    "./server": "./src/server/index.ts",
+    "./next": "./src/next/config.ts",
+    "./next/loader": "./src/next/loader.cjs",
+    "./babel": "./src/babel/plugin.cjs"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@babel/core": "7.28.4",
+    "@babel/plugin-syntax-jsx": "7.29.7",
+    "@babel/plugin-syntax-typescript": "7.29.7",
+    "@repo/design": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@xstate/react": "6.1.0",
+    "effect": "3.22.6",
+    "html-to-image": "1.11.13",
+    "lucide-react": "1.23.0",
+    "xstate": "5.33.5"
+  },
+  "devDependencies": {
+    "@tooling/typescript": "workspace:*",
+    "@types/babel__core": "7.20.5",
+    "@types/node": "22.13.9",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "expo-router": "~57.0.4",
+    "happy-dom": "21.0.4",
+    "next": "16.2.10",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "react-native": "0.86.0",
+    "react-native-view-shot": "5.1.0",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "expo-router": "*",
+    "next": "*",
+    "react": "*",
+    "react-dom": "*",
+    "react-native": "*",
+    "react-native-view-shot": "*"
+  },
+  "peerDependenciesMeta": {
+    "expo-router": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-view-shot": {
+      "optional": true
+    }
+  }
+}
