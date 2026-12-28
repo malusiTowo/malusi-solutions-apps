@@ -13,6 +13,8 @@ tags:
 # An empty name closes the modal and creates nothing.
 - tapOn:
     id: tab-new-habit
+# Tapping a label hides the keyboard, which can cover the Create button.
+- tapOn: HABIT NAME
 - scrollUntilVisible:
     element:
       id: new-habit-create
@@ -48,6 +50,8 @@ tags:
 - tapOn:
     id: new-habit-name
 - inputText: "  Padded ${output.run}  "
+# Tapping a label hides the keyboard, which can cover the Create button.
+- tapOn: HABIT NAME
 - scrollUntilVisible:
     element:
       id: new-habit-create
@@ -69,6 +73,7 @@ tags:
       - tapOn:
           id: new-habit-name
       - inputText: Twice ${output.run}
+      - tapOn: HABIT NAME
       - scrollUntilVisible:
           element:
             id: new-habit-create

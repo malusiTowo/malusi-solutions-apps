@@ -76,7 +76,12 @@ export default function NewHabit() {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={styles.content}
+      // Otherwise the first tap on Create or ✕ while typing only hides the keyboard.
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.header}>
         <Text style={styles.title}>New habit</Text>
         <Pressable

@@ -6,11 +6,20 @@ appId: com.malusisolutions.habitual
 - launchApp:
     clearState: true
     stopApp: true
-# A release build on a freshly booted emulator can take a while to draw.
-- extendedWaitUntil:
-    visible:
-      id: onboarding-sign-in
-    timeout: 90000
+# A release build on a freshly booted emulator can take a while to draw, and a
+# busy emulator can put a system "isn't responding" dialog over it.
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: ".*isn.t responding"
+          commands:
+            - tapOn: Wait
+      - extendedWaitUntil:
+          visible:
+            id: onboarding-sign-in
+          timeout: 30000
 - tapOn:
     id: onboarding-sign-in
 - runFlow:
