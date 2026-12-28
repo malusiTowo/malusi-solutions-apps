@@ -2,13 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop, staging]
   pull_request:
-    branches: [main]
+    branches: [main, develop, staging]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 env:
   SKIP_ENV_VALIDATION: 1
@@ -75,3 +78,73 @@ jobs:
         with:
           path: node_modules/.vite/task-cache
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
+
+  # Property-based and adversarial tests (`*.fuzz.test.ts`) at a higher run count
+  # than the `vp test` pass above. The seed is random per run, so a failure prints
+  # `{ seed, path }` — pass both to `fc.assert` to replay the exact counterexample.
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      # setup-vp puts vp, not pnpm, on PATH.
+      - name: Fuzz
+        run: vp run test:fuzz
+
+  # The blocking supply-chain gate: fails a PR that *introduces* a dependency with a
+  # high or critical advisory, or a copyleft licence. Pre-existing advisories are
+  # Dependabot's backlog (see .github/dependabot.yml), not this PR's.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high
+          deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only
+
+  # Whole-tree audit, reported to the job summary rather than failing: the tree
+  # already carries advisories that need framework upgrades, and a gate that is
+  # red on every PR gets ignored. Make it blocking once the backlog is clear.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      - name: Audit
+        run: |
+          status=0
+          vp pm audit --production --level high > audit.txt 2>&1 || status=$?
+          # A non-zero exit is only a finding if the audit actually ran; anything
+          # else (missing tool, registry outage) must fail the job, not pass it.
+          if [ "$status" -ne 0 ] && ! grep -q "vulnerabilities found" audit.txt; then
+            cat audit.txt
+            exit "$status"
+          fi
+          {
+            echo '## pnpm audit (production dependencies, high and above)'
+            echo '```'
+            tail -n 3 audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=pnpm audit::High or critical advisories in production dependencies. See the job summary."
+          fi

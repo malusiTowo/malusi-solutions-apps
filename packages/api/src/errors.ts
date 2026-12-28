@@ -29,8 +29,18 @@ const reasonOf = (error: unknown): string | undefined =>
       : undefined
     : undefined;
 
+// `String` throws on a value with no usable `toString` (a null-prototype object),
+// and this runs on the path that must never throw.
+const safeString = (value: unknown): string => {
+  try {
+    return String(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+};
+
 const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
+  error instanceof Error ? error : new Error(safeString(error));
 
 /**
  * Whether Yoga masks an error is decided entirely by `originalError`: it walks the
@@ -54,7 +64,10 @@ const defaultToGraphQLError = (error: unknown): GraphQLError => {
   }
 
   const reason = reasonOf(error);
-  const code = reason === undefined ? undefined : REASON_CODES[reason];
+  // Own keys only: an inherited one (`constructor`, `toString`) would classify the
+  // error and send its message to the caller unmasked.
+  const code =
+    reason !== undefined && Object.hasOwn(REASON_CODES, reason) ? REASON_CODES[reason] : undefined;
 
   if (code !== undefined) {
     const message = error instanceof Error ? error.message : "Request failed";

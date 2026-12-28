@@ -1,0 +1,49 @@
+version: 2
+
+# Version updates target `develop` so they ride the same gates as any other PR.
+# Security updates are separate: GitHub opens those against the default branch
+# whenever an advisory lands, independent of this schedule.
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    versioning-strategy: increase
+    labels: [dependencies]
+    groups:
+      # Expo SDK packages and React Native move in lockstep; split upgrades of
+      # them do not build.
+      expo:
+        patterns: ["expo", "expo-*", "@expo/*", "react-native", "react-native-*", "@react-native/*"]
+      next:
+        patterns: ["next", "@next/*", "@sentry/nextjs"]
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns:
+          [
+            "expo",
+            "expo-*",
+            "@expo/*",
+            "react-native",
+            "react-native-*",
+            "@react-native/*",
+            "next",
+            "@next/*",
+          ]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies, github-actions]
+    groups:
+      actions:
+        patterns: ["*"]

@@ -86,6 +86,7 @@ pnpm typecheck     # vp run: tsc across all workspaces, cached (runs codegen fir
 pnpm lint          # vp lint (oxlint)
 pnpm format        # vp fmt --check   (pnpm format:fix to write)
 pnpm test          # vp test (Vitest, all packages from the root config)
+pnpm test:fuzz     # only *.fuzz.test.ts (fast-check), at FUZZ_RUNS=1000 by default
 pnpm codegen       # schema.graphql from Pothos, then typed documents for mobile
 pnpm build         # vp run: Next build + Expo export, cached
 ```
