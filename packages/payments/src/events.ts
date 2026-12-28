@@ -63,7 +63,11 @@ const envelope = <T extends BillingEventType, O extends Schema.Schema.Any>(
 const StripeBillingEvent = Schema.Union(
   envelope(["checkout.session.completed"], CheckoutSession),
   envelope(
-    ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"],
+    [
+      "customer.subscription.created",
+      "customer.subscription.updated",
+      "customer.subscription.deleted",
+    ],
     StripeSubscription,
   ),
 );

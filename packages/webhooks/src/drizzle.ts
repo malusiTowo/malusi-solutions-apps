@@ -143,7 +143,10 @@ export const makeWebhookLedger = <Self, TSchema extends Record<string, unknown>>
           const row = rows[0];
           if (row === undefined) {
             return Effect.fail(
-              new WebhookLedgerError({ operation: "webhooks.claim", cause: "claim returned no row" }),
+              new WebhookLedgerError({
+                operation: "webhooks.claim",
+                cause: "claim returned no row",
+              }),
             );
           }
           if (row.claimToken === token) {

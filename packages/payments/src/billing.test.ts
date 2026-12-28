@@ -69,7 +69,10 @@ const run = <A, E>(
     CurrentUser | Payments | BillingStore | BillingCatalog | BillingConfig | Entitlements
   >,
   auth: AuthContext = member("admin"),
-) => Effect.runPromiseExit(effect.pipe(Effect.provideService(CurrentUser, auth), Effect.provide(layer())));
+) =>
+  Effect.runPromiseExit(
+    effect.pipe(Effect.provideService(CurrentUser, auth), Effect.provide(layer())),
+  );
 
 const failure = (exit: Exit.Exit<unknown, unknown>) =>
   Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined;
@@ -103,9 +106,7 @@ const changed = (
 
 const link = () => Effect.runPromise(store.linkCustomer(ACME, "cus_test_1"));
 const sync = (...events: ReadonlyArray<BillingEvent>) =>
-  Effect.runPromise(
-    Effect.forEach(events, syncSubscriptionEvent).pipe(Effect.provide(layer())),
-  );
+  Effect.runPromise(Effect.forEach(events, syncSubscriptionEvent).pipe(Effect.provide(layer())));
 
 describe("startCheckout", () => {
   it("needs a signed-in member holding billing:manage", async () => {
@@ -161,17 +162,24 @@ describe("startCheckout", () => {
     });
     expect(
       failure(await run(startCheckout({ plan: "pro", successUrl: "https://evil.example/" }))),
-    ).toMatchObject({ reason: "invalid_request", message: "successUrl is not an allowed return URL" });
+    ).toMatchObject({
+      reason: "invalid_request",
+      message: "successUrl is not an allowed return URL",
+    });
 
     await link();
     await sync(changed("active", 100, "created"));
-    expect(failure(await run(startCheckout({ plan: "pro" })))).toMatchObject({ reason: "conflict" });
+    expect(failure(await run(startCheckout({ plan: "pro" })))).toMatchObject({
+      reason: "conflict",
+    });
     expect(payments.calls.filter((call) => call.operation === "createCheckoutSession")).toEqual([]);
   });
 
   it("rate-limits session creation per tenant", async () => {
     for (let i = 0; i < 3; i++) await run(startCheckout({ plan: "pro" }));
-    expect(failure(await run(startCheckout({ plan: "pro" })))).toMatchObject({ reason: "rate_limited" });
+    expect(failure(await run(startCheckout({ plan: "pro" })))).toMatchObject({
+      reason: "rate_limited",
+    });
   });
 });
 
@@ -341,8 +349,9 @@ describe("requirePlan / requireEntitlement", () => {
     await sync(changed("trialing", 100, "created"));
     expect(await asTenant(requirePlan("pro"))).toEqual(Exit.void);
     expect(await asTenant(requireEntitlement("reports"))).toEqual(Exit.void);
-    expect(failure(await asTenant(requirePlan("pro"), { tenantId: "org_globex", kind: "org" })))
-      .toMatchObject({ _tag: "ForbiddenError" });
+    expect(
+      failure(await asTenant(requirePlan("pro"), { tenantId: "org_globex", kind: "org" })),
+    ).toMatchObject({ _tag: "ForbiddenError" });
   });
 
   it("treats an unknown plan name as a defect, not a denial", async () => {

@@ -78,12 +78,24 @@ describe("PaymentsError", () => {
   it("classifies Stripe's errors and never echoes their messages", () => {
     const cases = [
       [new Stripe.errors.StripeConnectionError({ message: "down" }), "connection", true],
-      [new Stripe.errors.StripeRateLimitError({ message: "slow", statusCode: 429 }), "rate_limited", true],
+      [
+        new Stripe.errors.StripeRateLimitError({ message: "slow", statusCode: 429 }),
+        "rate_limited",
+        true,
+      ],
       [new Stripe.errors.StripeIdempotencyError({ message: "reuse" }), "conflict", false],
       [new Stripe.errors.StripeInvalidRequestError(raw), "not_found", false],
-      [new Stripe.errors.StripeInvalidRequestError({ ...raw, statusCode: 400 }), "invalid_request", false],
+      [
+        new Stripe.errors.StripeInvalidRequestError({ ...raw, statusCode: 400 }),
+        "invalid_request",
+        false,
+      ],
       [new Stripe.errors.StripeAPIError({ message: "oops", statusCode: 500 }), "provider", true],
-      [new Stripe.errors.StripeAuthenticationError({ message: "bad key", statusCode: 401 }), "provider", false],
+      [
+        new Stripe.errors.StripeAuthenticationError({ message: "bad key", statusCode: 401 }),
+        "provider",
+        false,
+      ],
       [new Error("anything"), "provider", false],
     ] as const;
     for (const [cause, reason, retryable] of cases) {
@@ -95,7 +107,11 @@ describe("PaymentsError", () => {
   });
 
   it("prefers a public message written by the call site", () => {
-    const error = new PaymentsError({ reason: "conflict", detail: "x", publicMessage: "Already subscribed" });
+    const error = new PaymentsError({
+      reason: "conflict",
+      detail: "x",
+      publicMessage: "Already subscribed",
+    });
     expect(error.message).toBe("Already subscribed");
   });
 });

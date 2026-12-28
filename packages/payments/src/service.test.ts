@@ -10,8 +10,11 @@ type Reply = { readonly status: number; readonly body: unknown; readonly delayMs
 let server: Server;
 let port = 0;
 let replies: Array<Reply> = [];
-let seen: Array<{ readonly method: string; readonly path: string; readonly idempotencyKey?: string }> =
-  [];
+let seen: Array<{
+  readonly method: string;
+  readonly path: string;
+  readonly idempotencyKey?: string;
+}> = [];
 
 const subscription = {
   object: "subscription",
@@ -19,7 +22,10 @@ const subscription = {
   customer: "cus_1",
   status: "active",
   cancel_at_period_end: false,
-  items: { object: "list", data: [{ price: { id: "price_pro" }, current_period_end: 1_900_000_000 }] },
+  items: {
+    object: "list",
+    data: [{ price: { id: "price_pro" }, current_period_end: 1_900_000_000 }],
+  },
 };
 
 beforeAll(async () => {
@@ -91,7 +97,9 @@ describe("Payments over HTTP", () => {
     replies = [
       {
         status: 404,
-        body: { error: { type: "invalid_request_error", message: "No such subscription: 'sub_x'" } },
+        body: {
+          error: { type: "invalid_request_error", message: "No such subscription: 'sub_x'" },
+        },
       },
     ];
     const missing = squash(await Effect.runPromiseExit(payments().getSubscription("sub_x")));
@@ -110,7 +118,10 @@ describe("Payments over HTTP", () => {
   it("keeps one idempotency key across the retries of a create", async () => {
     replies = [
       unavailable,
-      { status: 200, body: { id: "cs_1", object: "checkout.session", url: "https://pay.example/cs_1" } },
+      {
+        status: 200,
+        body: { id: "cs_1", object: "checkout.session", url: "https://pay.example/cs_1" },
+      },
     ];
     const session = await Effect.runPromise(
       payments().createCheckoutSession({

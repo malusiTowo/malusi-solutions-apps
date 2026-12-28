@@ -110,10 +110,12 @@ const outlasts = (a: Date | null, b: Date | null): boolean =>
  */
 export const deriveEntitlements = (
   catalog: BillingCatalogShape,
-  subscriptions: ReadonlyArray<Pick<
-    StoredSubscription,
-    "subscriptionId" | "status" | "plan" | "currentPeriodEnd" | "cancelAtPeriodEnd"
-  >>,
+  subscriptions: ReadonlyArray<
+    Pick<
+      StoredSubscription,
+      "subscriptionId" | "status" | "plan" | "currentPeriodEnd" | "cancelAtPeriodEnd"
+    >
+  >,
   now: Date,
 ): DerivedEntitlements => {
   let plan = catalog.defaultPlan;

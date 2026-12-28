@@ -1,7 +1,13 @@
 import { ForbiddenError } from "@repo/auth";
 import { type CurrentTenant, requireTenant, type Tenant, type TenantError } from "@repo/db/tenant";
 import { Clock, Context, Effect, Layer } from "effect";
-import { BillingCatalog, type BillingCatalogShape, deriveEntitlements, isPlan, rankOf } from "./catalog";
+import {
+  BillingCatalog,
+  type BillingCatalogShape,
+  deriveEntitlements,
+  isPlan,
+  rankOf,
+} from "./catalog";
 import { BillingStore, type BillingStoreError } from "./store";
 
 /**
@@ -41,7 +47,9 @@ export const EntitlementsLive: Layer.Layer<Entitlements, never, BillingStore | B
         Effect.gen(function* () {
           const now = yield* Clock.currentTimeMillis;
           const rows = yield* store.listEntitlements(tenant);
-          return [...new Set(rows.filter((row) => isLive(row, now)).map((row) => row.feature))].sort();
+          return [
+            ...new Set(rows.filter((row) => isLive(row, now)).map((row) => row.feature)),
+          ].sort();
         });
 
       return {
@@ -63,7 +71,11 @@ const forbidden = (detail: string) => new ForbiddenError({ detail });
 /** `FORBIDDEN` unless the current tenant holds `feature`. */
 export const requireEntitlement = (
   feature: string,
-): Effect.Effect<void, ForbiddenError | TenantError | BillingStoreError, Entitlements | CurrentTenant> =>
+): Effect.Effect<
+  void,
+  ForbiddenError | TenantError | BillingStoreError,
+  Entitlements | CurrentTenant
+> =>
   Effect.gen(function* () {
     const tenant = yield* requireTenant();
     const entitlements = yield* Entitlements;

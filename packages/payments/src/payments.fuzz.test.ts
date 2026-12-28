@@ -49,7 +49,8 @@ describe("billing boundary", () => {
     await fc.assert(
       fc.property(fc.oneof(fc.webUrl({ withQueryParameters: true }), fc.string()), (requested) => {
         const resolved = resolveRedirect(config, requested, "/account");
-        if (Either.isRight(resolved)) expect(new URL(resolved.right).origin).toBe("https://app.example");
+        if (Either.isRight(resolved))
+          expect(new URL(resolved.right).origin).toBe("https://app.example");
       }),
     );
   });
@@ -65,9 +66,9 @@ describe("billing boundary", () => {
       fc.property(fc.string({ minLength: 1 }), (payload) => {
         const header = Stripe.webhooks.generateTestHeaderString({ payload, secret });
         const tampered = `${payload} `;
-        expect(Either.isLeft(verifyStripeWebhook({ payload: tampered, signature: header, secret }))).toBe(
-          true,
-        );
+        expect(
+          Either.isLeft(verifyStripeWebhook({ payload: tampered, signature: header, secret })),
+        ).toBe(true);
       }),
     );
   });
@@ -98,7 +99,10 @@ describe("subscription sync under arbitrary delivery order", () => {
         return {
           _tag: "SubscriptionChanged",
           eventId: `evt_${at}`,
-          eventType: last && ending !== undefined ? "customer.subscription.deleted" : "customer.subscription.updated",
+          eventType:
+            last && ending !== undefined
+              ? "customer.subscription.deleted"
+              : "customer.subscription.updated",
           occurredAt: new Date(at * 1000),
           subscription: {
             subscriptionId: "sub_1",

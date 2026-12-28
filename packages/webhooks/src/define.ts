@@ -64,10 +64,10 @@ export interface WebhookAdapter<V, E> {
   readonly hasSignatureHeaders: (headers: Headers) => boolean;
   readonly verify: (input: WebhookVerifyInput) => Either.Either<V, SignatureFailure>;
   /** `Left(reason)` for anything not modelled: acknowledged with 200, never retried. */
-  readonly parse: (input: { readonly rawBody: string; readonly verified: V }) => Either.Either<
-    E,
-    string
-  >;
+  readonly parse: (input: {
+    readonly rawBody: string;
+    readonly verified: V;
+  }) => Either.Either<E, string>;
   /** The provider's stable id for this event, identical across redeliveries. */
   readonly eventId: (event: E, verified: V) => string | null | undefined;
   readonly eventType: (event: E, verified: V) => string;

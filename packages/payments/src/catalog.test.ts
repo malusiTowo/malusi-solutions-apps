@@ -46,7 +46,11 @@ const sub = (
 describe("billing catalog", () => {
   it("rejects an inconsistent catalog at construction", () => {
     expect(() =>
-      makeBillingCatalog({ defaultPlan: "none", plans: { free: { rank: 0, features: [] } }, prices: [] }),
+      makeBillingCatalog({
+        defaultPlan: "none",
+        plans: { free: { rank: 0, features: [] } },
+        prices: [],
+      }),
     ).toThrow(/default plan/);
     expect(() =>
       makeBillingCatalog({

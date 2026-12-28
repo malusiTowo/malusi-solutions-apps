@@ -1,23 +1,17 @@
 import { createHash } from "node:crypto";
-import {
-  CurrentUser,
-  ForbiddenError,
-  requirePermission,
-  type UnauthorizedError,
-} from "@repo/auth";
+import { CurrentUser, ForbiddenError, requirePermission, type UnauthorizedError } from "@repo/auth";
 import type { Tenant } from "@repo/db/tenant";
 import { Clock, Effect, Either, Option } from "effect";
-import {
-  BillingCatalog,
-  deriveEntitlements,
-  isPlan,
-  planForPrices,
-  priceForPlan,
-} from "./catalog";
+import { BillingCatalog, deriveEntitlements, isPlan, planForPrices, priceForPlan } from "./catalog";
 import { BillingConfig, type RedirectFailure, resolveRedirect } from "./config";
 import { PaymentsError } from "./errors";
 import type { BillingEvent } from "./events";
-import { isEntitling, isTerminal, type StoredSubscription, type SubscriptionSnapshot } from "./model";
+import {
+  isEntitling,
+  isTerminal,
+  type StoredSubscription,
+  type SubscriptionSnapshot,
+} from "./model";
 import { Payments } from "./service";
 import {
   type ApplySubscriptionResult,
@@ -336,7 +330,10 @@ export const syncSubscriptionEvent = (
         ),
       );
       if (Option.isSome(fresh) && fresh.value.customerId === subscription.customerId) {
-        return toResult(tenant.value, yield* apply(tenant.value, fresh.value, event.occurredAt, true));
+        return toResult(
+          tenant.value,
+          yield* apply(tenant.value, fresh.value, event.occurredAt, true),
+        );
       }
     }
     return toResult(tenant.value, result);

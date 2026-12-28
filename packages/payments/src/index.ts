@@ -34,7 +34,12 @@ export {
   SubscriptionStatuses,
   TerminalStatuses,
 } from "./model";
-export { type BillingEvent, type BillingEventType, BillingEventTypes, decodeBillingEvent } from "./events";
+export {
+  type BillingEvent,
+  type BillingEventType,
+  BillingEventTypes,
+  decodeBillingEvent,
+} from "./events";
 export {
   BillingCatalog,
   type BillingCatalogInput,

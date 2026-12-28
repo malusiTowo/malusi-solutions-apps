@@ -101,10 +101,9 @@ describe("webhook boundary", () => {
       await fc.assert(
         fc.asyncProperty(
           body,
-          fc.record(
-            Object.fromEntries(provider.headerNames.map((name) => [name, headerValue])),
-            { requiredKeys: [] },
-          ),
+          fc.record(Object.fromEntries(provider.headerNames.map((name) => [name, headerValue])), {
+            requiredKeys: [],
+          }),
           async (payload, forged) => {
             const { outcome, ran, ledger, status } = await receive(
               provider,
@@ -127,13 +126,13 @@ describe("webhook boundary", () => {
           provider.name === "stripe" ? body.filter((payload) => payload !== "") : body,
           fc.stringMatching(/^msg_[A-Za-z0-9]{1,20}$/),
           async (payload, id) => {
-          const { status, ran, outcome } = await receive(
-            provider,
-            post(provider, payload, provider.sign(payload, id)),
-          );
-          expect([200, 413]).toContain(status);
-          expect(ran).toBeLessThanOrEqual(1);
-          if (outcome._tag !== "Processed") expect(ran).toBe(0);
+            const { status, ran, outcome } = await receive(
+              provider,
+              post(provider, payload, provider.sign(payload, id)),
+            );
+            expect([200, 413]).toContain(status);
+            expect(ran).toBeLessThanOrEqual(1);
+            if (outcome._tag !== "Processed") expect(ran).toBe(0);
           },
         ),
       );
@@ -155,15 +154,17 @@ describe("webhook boundary", () => {
         let ran = 0;
         const headers = provider.sign(event, "msg_same");
         const statuses = await Promise.all(
-          Array.from({ length: copies }, async () =>
-            webhookResponse(
-              await receiveWebhook(post(provider, event, headers), {
-                ...provider.adapter,
-                secret: provider.secret,
-                runtime,
-                handle: () => Effect.sleep("1 millis").pipe(Effect.andThen(() => (ran += 1))),
-              }),
-            ).status,
+          Array.from(
+            { length: copies },
+            async () =>
+              webhookResponse(
+                await receiveWebhook(post(provider, event, headers), {
+                  ...provider.adapter,
+                  secret: provider.secret,
+                  runtime,
+                  handle: () => Effect.sleep("1 millis").pipe(Effect.andThen(() => (ran += 1))),
+                }),
+              ).status,
           ),
         );
         expect(ran).toBe(1);

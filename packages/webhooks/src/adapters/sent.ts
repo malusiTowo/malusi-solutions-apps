@@ -27,7 +27,11 @@ export const sentWebhook = (
     }
     // Signature first, so an unsigned request learns nothing about timing.
     if (
-      !isFreshTimestamp(signed.timestamp, options.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS, now)
+      !isFreshTimestamp(
+        signed.timestamp,
+        options.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS,
+        now,
+      )
     ) {
       return Either.left("stale");
     }

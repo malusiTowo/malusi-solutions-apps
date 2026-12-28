@@ -67,20 +67,31 @@ describe("decodeBillingEvent", () => {
   it("decodes every status Stripe documents, including trial and dunning states", () => {
     for (const status of ["trialing", "past_due", "unpaid", "incomplete", "canceled", "paused"]) {
       expect(
-        Either.isRight(decodeBillingEvent(event("customer.subscription.updated", subscription({ status })))),
+        Either.isRight(
+          decodeBillingEvent(event("customer.subscription.updated", subscription({ status }))),
+        ),
       ).toBe(true);
     }
   });
 
   it("decodes checkout completion with and without a subscription", () => {
-    const session = { object: "checkout.session", id: "cs_1", customer: "cus_1", subscription: "sub_1" };
-    expect(Either.getOrThrow(decodeBillingEvent(event("checkout.session.completed", session)))).toMatchObject({
+    const session = {
+      object: "checkout.session",
+      id: "cs_1",
+      customer: "cus_1",
+      subscription: "sub_1",
+    };
+    expect(
+      Either.getOrThrow(decodeBillingEvent(event("checkout.session.completed", session))),
+    ).toMatchObject({
       _tag: "CheckoutCompleted",
       customerId: "cus_1",
       subscriptionId: "sub_1",
     });
     const oneOff = { object: "checkout.session", id: "cs_2", customer: null, subscription: null };
-    expect(Either.getOrThrow(decodeBillingEvent(event("checkout.session.completed", oneOff)))).toMatchObject({
+    expect(
+      Either.getOrThrow(decodeBillingEvent(event("checkout.session.completed", oneOff))),
+    ).toMatchObject({
       customerId: null,
       subscriptionId: null,
     });
@@ -89,14 +100,27 @@ describe("decodeBillingEvent", () => {
   it("ignores other types, unknown statuses, malformed ids and non-events", () => {
     const cases: ReadonlyArray<readonly [unknown, string]> = [
       [event("invoice.paid", {}), "unhandled_event_type"],
-      [event("customer.subscription.updated", subscription({ status: "brand_new" })), "unrecognised_event_shape"],
-      [event("customer.subscription.updated", subscription({ id: "sub 1; drop" })), "unrecognised_event_shape"],
-      [event("customer.subscription.updated", subscription(), { created: -1 }), "unrecognised_event_shape"],
-      [{ ...event("customer.subscription.updated", subscription()), id: undefined }, "not_a_stripe_event"],
+      [
+        event("customer.subscription.updated", subscription({ status: "brand_new" })),
+        "unrecognised_event_shape",
+      ],
+      [
+        event("customer.subscription.updated", subscription({ id: "sub 1; drop" })),
+        "unrecognised_event_shape",
+      ],
+      [
+        event("customer.subscription.updated", subscription(), { created: -1 }),
+        "unrecognised_event_shape",
+      ],
+      [
+        { ...event("customer.subscription.updated", subscription()), id: undefined },
+        "not_a_stripe_event",
+      ],
       [null, "not_a_stripe_event"],
       ["evt_1", "not_a_stripe_event"],
     ];
-    for (const [input, reason] of cases) expect(decodeBillingEvent(input)).toEqual(Either.left(reason));
+    for (const [input, reason] of cases)
+      expect(decodeBillingEvent(input)).toEqual(Either.left(reason));
   });
 
   it("refuses an absurd number of items", () => {

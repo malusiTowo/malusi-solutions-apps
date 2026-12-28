@@ -43,7 +43,9 @@ describe("stripeWebhook", () => {
           customer: "cus_1",
           status: "active",
           cancel_at_period_end: false,
-          items: { data: [{ price: { id: "price_pro" }, current_period_end: nowSeconds() + 86400 }] },
+          items: {
+            data: [{ price: { id: "price_pro" }, current_period_end: nowSeconds() + 86400 }],
+          },
         },
       },
     });
@@ -89,8 +91,11 @@ describe("stripeWebhook", () => {
       (await route(post("stripe", tampered, { "stripe-signature": header(body) }))).status,
     ).toBe(401);
     expect(
-      (await route(post("stripe", body, { "stripe-signature": header(body, nowSeconds(), "whsec_other") })))
-        .status,
+      (
+        await route(
+          post("stripe", body, { "stripe-signature": header(body, nowSeconds(), "whsec_other") }),
+        )
+      ).status,
     ).toBe(401);
     expect(handled).toEqual([]);
   });
@@ -229,8 +234,11 @@ describe("clerkWebhook", () => {
     const { "svix-signature": _omit, ...partial } = svix(userCreated);
     expect((await route(post("clerk", userCreated, partial))).status).toBe(400);
     expect(
-      (await route(post("clerk", userCreated, { ...svix(userCreated), "svix-signature": "v1,AAAA" })))
-        .status,
+      (
+        await route(
+          post("clerk", userCreated, { ...svix(userCreated), "svix-signature": "v1,AAAA" }),
+        )
+      ).status,
     ).toBe(401);
     expect(
       (await route(post("clerk", userCreated, svix(userCreated, "msg_2", nowSeconds() - 3600))))
@@ -252,7 +260,9 @@ describe("clerkWebhook", () => {
   it("applies an event once however often Svix redelivers it", async () => {
     const { route, handled } = setup();
     for (let i = 0; i < 3; i++) {
-      expect((await route(post("clerk", userCreated, svix(userCreated, "msg_9")))).status).toBe(200);
+      expect((await route(post("clerk", userCreated, svix(userCreated, "msg_9")))).status).toBe(
+        200,
+      );
     }
     expect(handled).toHaveLength(1);
     expect(handled[0]).toMatchObject({ _tag: "UserUpserted", user: { id: "user_1" } });

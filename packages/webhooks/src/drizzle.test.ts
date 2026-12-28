@@ -110,7 +110,9 @@ describe("Postgres webhook ledger", () => {
     await run(ledger.markProcessed({ provider: "stripe", eventId: "evt_1", token: first.token }));
     expect((await rows())[0]?.status).toBe("processing");
     if (takeover._tag !== "Claimed") throw new Error("unreachable");
-    await run(ledger.markProcessed({ provider: "stripe", eventId: "evt_1", token: takeover.token }));
+    await run(
+      ledger.markProcessed({ provider: "stripe", eventId: "evt_1", token: takeover.token }),
+    );
     expect((await rows())[0]?.status).toBe("processed");
   });
 
@@ -121,7 +123,10 @@ describe("Postgres webhook ledger", () => {
     const claim = await run(ledger.claim(input("evt_2")));
     if (claim._tag !== "Claimed") throw new Error("unreachable");
     await run(
-      ledger.markFailed({ provider: "stripe", eventId: "evt_2", token: claim.token }, "é".repeat(900)),
+      ledger.markFailed(
+        { provider: "stripe", eventId: "evt_2", token: claim.token },
+        "é".repeat(900),
+      ),
     );
     const stored = (await rows()).find((row) => row.eventId === "evt_2");
     expect([...(stored?.lastError ?? "")]).toHaveLength(500);

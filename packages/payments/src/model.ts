@@ -130,7 +130,6 @@ export const decodeSubscriptionSnapshot = (
   value: unknown,
 ): Either.Either<SubscriptionSnapshot, string> =>
   Either.match(decodeSubscription(value), {
-    onLeft: (error) =>
-      Either.left(ParseResult.TreeFormatter.formatErrorSync(error).slice(0, 500)),
+    onLeft: (error) => Either.left(ParseResult.TreeFormatter.formatErrorSync(error).slice(0, 500)),
     onRight: (subscription) => Either.right(toSnapshot(subscription)),
   });
