@@ -1,0 +1,45 @@
+{
+  "name": "@idea-discovery/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "start": "next start --port 3001",
+    "clean": "rm -rf .next node_modules"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.5.13",
+    "@fontsource-variable/geist": "6.0.1",
+    "@fontsource-variable/ibm-plex-sans": "6.0.1",
+    "@fontsource-variable/inter": "6.0.1",
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
+    "@fontsource-variable/source-serif-4": "6.0.1",
+    "@idea-discovery/core": "workspace:*",
+    "@repo/ai": "workspace:*",
+    "@repo/api": "workspace:*",
+    "@repo/auth": "workspace:*",
+    "@repo/design": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@sentry/nextjs": "10.75.2",
+    "@t3-oss/env-nextjs": "0.13.11",
+    "@xstate/react": "6.1.0",
+    "effect": "3.22.6",
+    "graphql": "16.14.2",
+    "lucide-react": "1.23.0",
+    "next": "16.4.6",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "xstate": "5.33.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.2",
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "tailwindcss": "4.3.2",
+    "typescript": "6.0.3"
+  }
+}
