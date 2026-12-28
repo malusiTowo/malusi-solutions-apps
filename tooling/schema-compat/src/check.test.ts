@@ -262,13 +262,41 @@ describe("runCheck", () => {
     });
 
     it("keeps the head approvals file strict", async () => {
-      const duplicated = approvalsJson([approval, { ...approval, reason: "Second reason." }]);
+      const duplicated = approvalsJson([approval, { ...approval }]);
       await expect(
         runCheck(
           memorySource(base, { [schemaPath("habitual")]: REMOVED, [APPROVALS_FILE]: duplicated }),
           APPROVALS_FILE,
         ),
       ).rejects.toThrow(/\(head\) is malformed/);
+    });
+
+    it("re-approves a change that comes back, keeping the merged entry as history", async () => {
+      const again = { ...approval, reason: "Removed again; v1.2 clients are below 0.1%." };
+      const result = await runCheck(
+        memorySource(
+          { ...base, [APPROVALS_FILE]: approvalsJson([approval]) },
+          {
+            [schemaPath("habitual")]: REMOVED,
+            [APPROVALS_FILE]: approvalsJson([approval, again]),
+          },
+        ),
+        APPROVALS_FILE,
+      );
+      expect(result.passed).toBe(true);
+      expect(result.breaking[0]?.approval).toEqual(again);
+    });
+
+    it("rejects two approvals for one change added in the same PR", async () => {
+      await expect(
+        runCheck(
+          memorySource(base, {
+            [schemaPath("habitual")]: REMOVED,
+            [APPROVALS_FILE]: approvalsJson([approval, { ...approval, reason: "Second." }]),
+          }),
+          APPROVALS_FILE,
+        ),
+      ).rejects.toThrow(/\(head\) adds more than one approval/);
     });
 
     it("spends each approval on exactly one change: two union members need two entries", async () => {

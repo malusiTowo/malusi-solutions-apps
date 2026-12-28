@@ -88,7 +88,7 @@ export async function runCheck(source: SchemaSource, approvalsFile: string): Pro
   const headApprovals =
     headText === null ? [] : parseApprovals(headText, `${approvalsFile} (head)`);
   const base = readBaseApprovals(await source.readBase(approvalsFile), `${approvalsFile} (base)`);
-  const approvals = freshApprovals(headApprovals, base);
+  const approvals = freshApprovals(headApprovals, base, `${approvalsFile} (head)`);
 
   const breaking = matchApprovals(reports, approvals);
   const used = new Set(breaking.flatMap((finding) => finding.approval ?? []));

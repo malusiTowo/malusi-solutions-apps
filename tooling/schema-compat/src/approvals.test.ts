@@ -74,11 +74,17 @@ describe("parseApprovals", () => {
     );
   });
 
-  it("rejects two entries for the same product, type and path, even with different reasons", () => {
-    const text = JSON.stringify({ approvals: [approval, { ...approval, reason: "Another." }] });
-    expect(() => parseApprovals(text, "f")).toThrow(
-      "approvals[1]: duplicates approvals[0] (same product, type and path)",
-    );
+  it("rejects an exact copy of an entry", () => {
+    const text = JSON.stringify({ approvals: [approval, { ...approval }] });
+    expect(() => parseApprovals(text, "f")).toThrow("approvals[1]: exact copy of approvals[0]");
+  });
+
+  it("accepts two entries for one target with different reasons (a re-approval)", () => {
+    const again = { ...approval, reason: "Removed again after the v2 migration." };
+    expect(parseApprovals(JSON.stringify({ approvals: [approval, again] }), "f")).toEqual([
+      approval,
+      again,
+    ]);
   });
 
   it("rejects a duplicate key inside an entry, which JSON.parse would silently resolve", () => {
@@ -151,21 +157,39 @@ describe("approves", () => {
 describe("freshApprovals", () => {
   it("keeps only entries this PR adds", () => {
     const added = { ...approval, path: "Query.habits" };
-    expect(freshApprovals([approval, added], merged(approval))).toEqual([added]);
+    expect(freshApprovals([approval, added], merged(approval), "f")).toEqual([added]);
   });
 
   it("treats an already-merged approval as stale", () => {
-    expect(freshApprovals([approval], merged(approval))).toEqual([]);
+    expect(freshApprovals([approval], merged(approval), "f")).toEqual([]);
   });
 
   it("accepts a re-approval with a new reason", () => {
     const again = { ...approval, reason: "Removed again after the v2 migration." };
-    expect(freshApprovals([again], merged(approval))).toEqual([again]);
+    expect(freshApprovals([again], merged(approval), "f")).toEqual([again]);
+  });
+
+  it("allows a re-approval next to the merged original", () => {
+    const again = { ...approval, reason: "Removed again after the v2 migration." };
+    expect(freshApprovals([approval, again], merged(approval), "f")).toEqual([again]);
+  });
+
+  it("rejects two entries added in this PR for the same target", () => {
+    const again = { ...approval, reason: "Another reason." };
+    expect(() => freshApprovals([approval, again], merged(), "f")).toThrow(
+      "f adds more than one approval for habitual FIELD_REMOVED Query.habit in this PR",
+    );
+  });
+
+  it("rejects two added entries for one target while the base file is malformed", () => {
+    const base = readBaseApprovals("{ broken", "b");
+    const again = { ...approval, reason: "Another reason." };
+    expect(() => freshApprovals([approval, again], base, "f")).toThrow(/more than one approval/);
   });
 
   it("does not let an omitted path collide with a present one", () => {
     const { path: _, ...pathless } = approval;
-    expect(freshApprovals([pathless], merged(approval))).toEqual([pathless]);
+    expect(freshApprovals([pathless], merged(approval), "f")).toEqual([pathless]);
   });
 });
 
@@ -189,18 +213,18 @@ describe("readBaseApprovals", () => {
     const base = readBaseApprovals(text, "f");
     expect(base.valid).toBe(false);
     if (!base.valid) expect(base.error).toMatch(/^f is /);
-    expect(freshApprovals([approval], base)).toEqual([]);
+    expect(freshApprovals([approval], base, "f")).toEqual([]);
   });
 
   it("lets a genuinely new entry through a malformed base", () => {
     const base = readBaseApprovals(`{ "approvals": [${JSON.stringify(approval)}`, "f");
     const added = { ...approval, path: "Query.habits", reason: "New break, new reason." };
-    expect(freshApprovals([added], base)).toEqual([added]);
+    expect(freshApprovals([added], base, "f")).toEqual([added]);
   });
 
   it("matches a malformed base's values after JSON unescaping and trimming", () => {
     const text = String.raw`{ "approvals": [{ "product": "habitual", "type": "FIELD_REMOVED", "path": "Query.habit", "reason": "  No released client queries it (checked v1.4+). " }`;
-    expect(freshApprovals([approval], readBaseApprovals(text, "f"))).toEqual([]);
+    expect(freshApprovals([approval], readBaseApprovals(text, "f"), "f")).toEqual([]);
   });
 });
 

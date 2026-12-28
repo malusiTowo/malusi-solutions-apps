@@ -308,6 +308,29 @@ describe("main", () => {
     );
   });
 
+  it("follows the documented re-approval flow end to end", async () => {
+    const original = {
+      product: "habitual",
+      type: "FIELD_REMOVED",
+      path: "Query.habit",
+      reason: "Removed in v1.3.",
+    };
+    git("checkout", "--quiet", "develop");
+    write(APPROVALS_FILE, approvalsJson([original]));
+    commit("an earlier PR's approval, merged");
+    git("checkout", "--quiet", "feature");
+    git("merge", "--quiet", "--no-edit", "develop");
+    write(schemaPath("habitual"), REMOVED);
+    commit("the field goes again");
+
+    expect(await main(["--base", "develop"], io())).toBe(ExitCode.Failed);
+
+    const again = { ...original, reason: "Removed again in v2; v1.2 clients are retired." };
+    write(APPROVALS_FILE, approvalsJson([original, again]));
+    commit("re-approve, keeping the old entry");
+    expect(await main(["--base", "develop"], io())).toBe(ExitCode.Passed);
+  });
+
   it("does not print annotations outside GitHub Actions", async () => {
     write(schemaPath("habitual"), REMOVED);
     await main(["--base", "develop"], io());

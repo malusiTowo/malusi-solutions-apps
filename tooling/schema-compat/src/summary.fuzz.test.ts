@@ -1,8 +1,15 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { approves, freshApprovals, parseApprovals, readBaseApprovals } from "./approvals";
+import {
+  approves,
+  freshApprovals,
+  parseApprovals,
+  readBaseApprovals,
+  type Approval,
+} from "./approvals";
 import { compareSchemas } from "./compare";
 import { codeFence, codeSpan, escapeMarkdown } from "./summary";
+import { oneLine } from "./text";
 
 fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
 
@@ -14,7 +21,7 @@ fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
 
 const markdownish = fc.string({
   unit: fc.oneof(
-    fc.constantFrom(..."|`*_[]()<>&#!\\\n\r\u2028~:-.+{}"),
+    fc.constantFrom(..."|`*_[]()<>&#!\\\n\r\u0085\u2028\u2029~:-.+{}"),
     fc.string({ unit: "grapheme", minLength: 1, maxLength: 1 }),
   ),
   maxLength: 80,
@@ -45,10 +52,20 @@ describe("escapeMarkdown", () => {
     await fc.assert(
       fc.property(markdownish, (text) => {
         const out = escapeMarkdown(text);
-        expect(out).not.toMatch(/[\r\n\u2028\u2029<>]/);
+        expect(out).not.toMatch(/[\r\n\u0085\u2028\u2029<>]/);
         expect(out).not.toMatch(/(?<!\\)\|/);
         // Every backslash in the output is either an escape or an escaped backslash.
         expect(out.replace(/\\[\\`*_{}[\]()#+\-.!|~:]/g, "")).not.toContain("\\");
+      }),
+    );
+  });
+});
+
+describe("oneLine", () => {
+  it("never emits any Unicode line break", async () => {
+    await fc.assert(
+      fc.property(markdownish, (text) => {
+        expect(oneLine(text)).not.toMatch(/[\r\n\u0085\u2028\u2029]/);
       }),
     );
   });
@@ -149,10 +166,19 @@ describe("approvals", () => {
   it("no approval present on the base is ever fresh", async () => {
     await fc.assert(
       fc.property(fc.array(approval), fc.array(approval), (head, base) => {
-        const fresh = freshApprovals(head, { valid: true, approvals: base });
+        let fresh: readonly Approval[];
+        try {
+          fresh = freshApprovals(head, { valid: true, approvals: base }, "f");
+        } catch (error) {
+          // Only ever for two added entries sharing a target, never silently.
+          expect((error as Error).message).toMatch(/more than one approval/);
+          return;
+        }
         for (const entry of fresh) {
           expect(base.some((b) => JSON.stringify(b) === JSON.stringify(entry))).toBe(false);
         }
+        const targets = fresh.map((a) => JSON.stringify([a.product, a.type, a.path ?? null]));
+        expect(new Set(targets).size).toBe(targets.length);
       }),
     );
   });
@@ -163,7 +189,7 @@ describe("approvals", () => {
         const entries = [...others, entry].map((a) => JSON.stringify(a)).join(",");
         const base = readBaseApprovals(`${junk}{ "approvals": [${entries}`, "f");
         expect(base.valid).toBe(false);
-        expect(freshApprovals([entry], base)).toEqual([]);
+        expect(freshApprovals([entry], base, "f")).toEqual([]);
       }),
     );
   });

@@ -83,19 +83,20 @@ export function parseApprovals(text: string, label: string): readonly Approval[]
     if (!Array.isArray(json["approvals"])) {
       issues.push("approvals: must be an array");
     } else {
+      // Two entries for one target are legitimate once (the merged original and a
+      // re-approval with a new reason); whether they are ambiguous depends on the
+      // base, so `freshApprovals` checks that. An exact copy is never meaningful.
       const firstIndex = new Map<string, number>();
       json["approvals"].forEach((entry: unknown, index) => {
         const approval = parseEntry(entry, `approvals[${index}]`, issues);
         if (approval === null) return;
-        const target = targetKey(approval);
-        const first = firstIndex.get(target);
+        const key = approvalKey(approval);
+        const first = firstIndex.get(key);
         if (first === undefined) {
-          firstIndex.set(target, index);
+          firstIndex.set(key, index);
           approvals.push(approval);
         } else {
-          issues.push(
-            `approvals[${index}]: duplicates approvals[${first}] (same product, type and path)`,
-          );
+          issues.push(`approvals[${index}]: exact copy of approvals[${first}]`);
         }
       });
     }
@@ -197,8 +198,9 @@ function stringLiterals(text: string): ReadonlySet<string> {
 /**
  * Approvals added by this PR: entries in the head file that are not in the base
  * file. Entries already merged are history, not consent for the next PR, so an
- * approval for a change that is reintroduced later has to be added again (with a
- * reason that differs from the old one).
+ * approval for a change that is reintroduced later is added again next to the old
+ * entry, with a reason that differs from the old one. Two *added* entries for the
+ * same target would be ambiguous (and could approve two changes), so that throws.
  *
  * When the base file is malformed its entries cannot be read reliably, so an entry
  * counts as stale if every one of its values appears as a string anywhere in the
@@ -208,9 +210,23 @@ function stringLiterals(text: string): ReadonlySet<string> {
 export function freshApprovals(
   head: readonly Approval[],
   base: BaseApprovals,
+  label: string,
 ): readonly Approval[] {
   const isStale = staleness(base);
-  return head.filter((approval) => !isStale(approval));
+  const fresh = head.filter((approval) => !isStale(approval));
+  const targets = new Set<string>();
+  for (const approval of fresh) {
+    const target = targetKey(approval);
+    if (targets.has(target)) {
+      const path = approval.path === undefined ? "" : ` ${approval.path}`;
+      throw new SchemaCompatError(
+        `${label} adds more than one approval for ${approval.product} ` +
+          `${approval.type}${path} in this PR. One entry approves one change; keep one.`,
+      );
+    }
+    targets.add(target);
+  }
+  return fresh;
 }
 
 function staleness(base: BaseApprovals): (approval: Approval) => boolean {
