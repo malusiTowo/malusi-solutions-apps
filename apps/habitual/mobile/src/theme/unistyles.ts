@@ -2,8 +2,8 @@ import { darkTheme } from "@repo/design/unistyles";
 import { StyleSheet } from "react-native-unistyles";
 
 /**
- * Unistyles registration. Imported once at the app entry (top of the root
- * layout). The theme is generated from the shared `@repo/design` tokens, so
+ * Unistyles registration. Imported first by the app entry (`index.ts`), ahead of
+ * `expo-router/entry`, so it runs before any route's `StyleSheet.create`. The theme is generated from the shared `@repo/design` tokens, so
  * every product using Unistyles stays visually consistent by default.
  */
 const themes = {

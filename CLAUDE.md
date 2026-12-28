@@ -410,7 +410,9 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
 ## Mobile (Expo + Unistyles)
 
 - Styling is **Unistyles v3**, not NativeWind. Theme is registered once in
-  `src/theme/unistyles.ts` (imported at the top of `app/_layout.tsx`).
+  `src/theme/unistyles.ts`, imported by the `index.ts` entry (`main`) **before**
+  `expo-router/entry`. Importing it only from `_layout.tsx` is not enough: Expo Router
+  evaluates route modules first in release builds, and the app opens on a blank screen.
 - Breakpoints are intentionally **not** registered (keeps style types assignable to RN).
 - Data layer is **Apollo Client**, mounted by `ApiProvider` in `src/lib/api.tsx`; the
   Clerk session token is attached with a `SetContextLink`. Operations live in
