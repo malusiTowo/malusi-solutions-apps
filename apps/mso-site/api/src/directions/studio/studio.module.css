@@ -1,0 +1,728 @@
+.root {
+  --marigold: #f5ca58;
+  --oxblood: #4b0f24;
+  --pink: #f7b9b0;
+  --paper: #fffaf0;
+  --tomato: #d8371f;
+  --focus: var(--oxblood);
+  --gutter: clamp(20px, 5vw, 88px);
+
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--oxblood);
+  font:
+    400 1.125rem/1.6 "Figtree Variable",
+    sans-serif;
+}
+
+.root ::selection {
+  background: var(--oxblood);
+  color: var(--marigold);
+}
+
+.root :is(h1, h2, h3) {
+  font-family: "Besley Variable", serif;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.root h2 {
+  font-size: clamp(2.125rem, 4.4vw, 3.75rem);
+}
+
+/* Header */
+.header {
+  position: sticky;
+  top: var(--bar-h);
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 20px;
+  height: 72px;
+  padding: 0 var(--gutter);
+  background: var(--marigold);
+}
+
+.wordmark {
+  font:
+    600 1.3125rem/1 "Besley Variable",
+    serif;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.nav,
+.headerCta {
+  display: none;
+}
+
+.nav a:hover {
+  text-decoration-thickness: 3px;
+}
+
+.menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font-weight: 600;
+}
+
+.menu [data-icon="close"],
+.menu[open] [data-icon="open"] {
+  display: none;
+}
+
+.menu[open] [data-icon="close"] {
+  display: block;
+}
+
+.menu nav {
+  position: absolute;
+  inset: 72px 0 auto;
+  display: grid;
+  padding: 12px var(--gutter) 28px;
+  background: var(--marigold);
+}
+
+.menu nav a {
+  padding: 10px 0;
+  font:
+    500 1.75rem/1.2 "Besley Variable",
+    serif;
+  text-decoration: none;
+}
+
+/* Buttons and links */
+.button,
+.headerCta {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 0 30px;
+  border-radius: 999px;
+  background: var(--oxblood);
+  color: #fff6e3;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.button {
+  display: inline-flex;
+}
+
+.button:hover,
+.headerCta:hover {
+  background: #6d1c38;
+}
+
+.lead {
+  max-width: 30em;
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  line-height: 1.5;
+}
+
+/* Hero: the illustration shares the page's paper, so it has no frame */
+.hero {
+  display: grid;
+  overflow: hidden;
+  background: var(--marigold);
+}
+
+.heroCopy {
+  position: relative;
+  z-index: 1;
+  padding: clamp(20px, 3.4vw, 56px) var(--gutter) 0;
+}
+
+.hero h1 {
+  max-width: 12em;
+  font-size: clamp(2.5rem, 6.2vw, 5.75rem);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.hero .lead {
+  margin: clamp(16px, 2vw, 28px) 0;
+}
+
+.sentence {
+  display: grid;
+  gap: 20px;
+}
+
+.sentence p {
+  font:
+    500 clamp(1.375rem, 2.3vw, 2rem) / 1.35 "Besley Variable",
+    serif;
+  letter-spacing: -0.015em;
+}
+
+.sentence select {
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 40px 2px 4px;
+  border: 0;
+  border-bottom: 3px solid var(--oxblood);
+  border-radius: 0;
+  appearance: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%234b0f24' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 6px center;
+  font-style: italic;
+  cursor: pointer;
+}
+
+.sentence select:hover {
+  background-color: #fbdc8a;
+}
+
+.sentence option {
+  font-style: normal;
+}
+
+.sentence .button {
+  justify-self: start;
+}
+
+.heroArt img {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 14%);
+}
+
+/* Work */
+.work {
+  padding: clamp(72px, 10vw, 152px) 0 0;
+}
+
+.work > h2 {
+  padding: 0 var(--gutter);
+}
+
+.work article {
+  display: grid;
+  gap: 28px;
+  margin-top: clamp(40px, 6vw, 88px);
+}
+
+.workArt {
+  overflow: hidden;
+}
+
+.workArt img {
+  width: 100%;
+  height: auto;
+  transition: transform 1.2s var(--ease);
+}
+
+.workArt:hover img {
+  transform: scale(1.03);
+}
+
+.work article > div {
+  padding: 0 var(--gutter);
+}
+
+.work h3 {
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+}
+
+.byline {
+  margin: 12px 0 28px;
+}
+
+.work h4 {
+  margin-top: 20px;
+  font-weight: 700;
+}
+
+/* Services */
+.services {
+  padding: clamp(80px, 11vw, 168px) var(--gutter) 0;
+}
+
+.services ul {
+  margin: clamp(24px, 3vw, 48px) 0 20px;
+}
+
+.services li {
+  border-top: 2px solid var(--oxblood);
+}
+
+.services li a {
+  display: grid;
+  gap: 6px 32px;
+  padding: 22px 0 26px;
+  text-decoration: none;
+}
+
+.services li img {
+  display: none;
+}
+
+.serviceName {
+  font:
+    500 clamp(2rem, 5.4vw, 4.75rem) / 1.05 "Besley Variable",
+    serif;
+  letter-spacing: -0.03em;
+}
+
+.services a:hover .serviceName {
+  font-style: italic;
+}
+
+/* Process: told as one passage rather than a diagram */
+.process {
+  display: grid;
+  gap: 28px;
+  margin-top: clamp(80px, 11vw, 168px);
+  padding: clamp(56px, 8vw, 128px) var(--gutter);
+  background: var(--oxblood);
+  color: #ffe9c0;
+}
+
+.story {
+  margin-bottom: 28px;
+  font:
+    400 clamp(1.375rem, 2.5vw, 2.25rem) / 1.42 "Besley Variable",
+    serif;
+  letter-spacing: -0.015em;
+  text-wrap: wrap;
+}
+
+.story strong {
+  color: var(--marigold);
+  font-weight: 600;
+  font-style: italic;
+}
+
+/* Testimonials */
+.quotes {
+  display: grid;
+  gap: 48px;
+  padding: clamp(56px, 8vw, 128px) var(--gutter);
+  background: var(--pink);
+}
+
+.quotes blockquote {
+  font:
+    italic 500 clamp(1.625rem, 3.2vw, 2.875rem) / 1.2 "Besley Variable",
+    serif;
+  letter-spacing: -0.02em;
+}
+
+.quotes :global(.placeholder-hint),
+.related :global(.placeholder-hint) {
+  font-family: "Figtree Variable", sans-serif;
+  font-size: 1.0625rem;
+}
+
+.quotes figcaption {
+  margin-top: 20px;
+}
+
+/* FAQ, laid out like an interview */
+.faq {
+  padding: clamp(80px, 11vw, 168px) var(--gutter) 0;
+}
+
+.faq dl {
+  display: grid;
+  gap: 36px;
+  margin-top: clamp(28px, 4vw, 64px);
+}
+
+.faq dt {
+  font:
+    600 1.375rem/1.3 "Besley Variable",
+    serif;
+  letter-spacing: -0.015em;
+}
+
+.faq dd {
+  margin-top: 8px;
+}
+
+/* Closing */
+.closing {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  margin-top: clamp(80px, 11vw, 168px);
+  padding: clamp(72px, 10vw, 152px) var(--gutter);
+  background: var(--marigold);
+  text-align: center;
+}
+
+.closing h2 {
+  font-size: clamp(2.5rem, 7vw, 6rem);
+  letter-spacing: -0.035em;
+}
+
+.closing p {
+  max-width: 32em;
+  font-size: 1.25rem;
+}
+
+/* Service page */
+.serviceHero {
+  display: grid;
+}
+
+.serviceHero > img {
+  width: 100%;
+  height: clamp(280px, 62vw, 720px);
+  object-fit: cover;
+}
+
+.serviceHero > div {
+  position: relative;
+  padding: 28px var(--gutter) 0;
+  background: var(--paper);
+}
+
+.serviceHero h1 {
+  margin: 20px 0 28px;
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.essay {
+  display: grid;
+  gap: 40px;
+  padding: clamp(56px, 7vw, 104px) var(--gutter) 0;
+}
+
+.intro {
+  font:
+    400 clamp(1.5rem, 2.8vw, 2.5rem) / 1.35 "Besley Variable",
+    serif;
+  letter-spacing: -0.02em;
+}
+
+.essay aside {
+  padding: 28px;
+  background: var(--pink);
+}
+
+.essay aside h2 {
+  margin-bottom: 14px;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+.essay aside li + li {
+  margin-top: 12px;
+}
+
+.includes {
+  padding: clamp(72px, 9vw, 136px) var(--gutter) 0;
+}
+
+.includes dl {
+  display: grid;
+  gap: 32px 64px;
+  margin: clamp(28px, 4vw, 56px) 0 28px;
+}
+
+.includes dt {
+  font:
+    600 1.625rem/1.25 "Besley Variable",
+    serif;
+  letter-spacing: -0.02em;
+}
+
+.includes dd {
+  margin-top: 6px;
+}
+
+.related {
+  margin-top: clamp(72px, 9vw, 136px);
+  padding: clamp(56px, 8vw, 120px) var(--gutter);
+  background: var(--oxblood);
+  color: #ffe9c0;
+}
+
+.related p {
+  margin: 14px 0 32px;
+}
+
+.related blockquote {
+  max-width: 26em;
+  font:
+    italic 400 clamp(1.375rem, 2.4vw, 2rem) / 1.35 "Besley Variable",
+    serif;
+}
+
+.others {
+  padding: clamp(72px, 9vw, 136px) var(--gutter) 0;
+}
+
+.others ul {
+  display: grid;
+  gap: 28px;
+  margin-top: 32px;
+}
+
+.others a {
+  display: grid;
+  gap: 14px;
+  font:
+    500 1.625rem/1.2 "Besley Variable",
+    serif;
+}
+
+.others img {
+  width: 100%;
+  height: auto;
+}
+
+/* Contact */
+.contact {
+  display: grid;
+  gap: 32px;
+  padding: clamp(24px, 4vw, 64px) var(--gutter) clamp(64px, 9vw, 136px);
+  background: var(--marigold);
+}
+
+.contact h1 {
+  font-size: clamp(2.5rem, 5vw, 4.75rem);
+  letter-spacing: -0.035em;
+  line-height: 1.03;
+}
+
+.contact .lead {
+  margin-top: 20px;
+}
+
+.contact img {
+  display: none;
+}
+
+/* Footer */
+.footer {
+  display: grid;
+  gap: 24px;
+  padding: 56px var(--gutter) 112px;
+  background: var(--oxblood);
+  color: #ffe9c0;
+}
+
+.footer {
+  --focus: var(--marigold);
+}
+
+.footerName {
+  font:
+    600 1.75rem/1 "Besley Variable",
+    serif;
+  letter-spacing: -0.02em;
+}
+
+.footer p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+
+/* Repeated call to action on small screens */
+.sticky {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 30;
+  transform: translateY(180%);
+  visibility: hidden;
+  transition:
+    transform 0.45s var(--ease),
+    visibility 0.45s;
+}
+
+.sticky[data-visible="true"] {
+  transform: none;
+  visibility: visible;
+}
+
+.sticky a {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  padding: 0 26px;
+  border: 2px solid #ffe9c0;
+  border-radius: 999px;
+  background: var(--oxblood);
+  color: #fff6e3;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .includes dl,
+  .faq dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 48px 72px;
+  }
+
+  .others ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .sentence {
+    grid-template-columns: auto auto;
+    align-items: end;
+    justify-content: start;
+    gap: 32px;
+  }
+}
+
+@media (min-width: 960px) {
+  .header {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .nav {
+    display: flex;
+    gap: 28px;
+  }
+
+  .headerCta {
+    display: inline-flex;
+    justify-self: end;
+    min-height: 46px;
+    padding: 0 22px;
+    font-size: 1rem;
+  }
+
+  .menu,
+  .sticky {
+    display: none;
+  }
+
+  .heroCopy {
+    grid-area: 1 / 1;
+    padding-bottom: 40vw;
+  }
+
+  .heroArt {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: end;
+    width: 68%;
+    margin-bottom: -7vw;
+  }
+
+  .heroArt img {
+    mask-image:
+      linear-gradient(transparent, #000 22%), linear-gradient(90deg, transparent, #000 12%);
+    mask-composite: intersect;
+  }
+
+  .work article {
+    grid-template-columns: 7fr 5fr;
+    align-items: end;
+    gap: 0;
+  }
+
+  .work article > div {
+    padding: 0 var(--gutter) 0 clamp(32px, 4vw, 64px);
+  }
+
+  .work article:nth-of-type(even) {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+
+  .work article:nth-of-type(even) .workArt {
+    order: 2;
+  }
+
+  .work article:nth-of-type(even) > div {
+    padding: 0 clamp(32px, 4vw, 64px) 0 var(--gutter);
+  }
+
+  .work article:nth-of-type(3) {
+    grid-template-columns: 8fr 4fr;
+  }
+
+  .services li a {
+    grid-template-columns: 7fr 4fr 200px;
+    align-items: center;
+    min-height: 150px;
+    padding: 0;
+  }
+
+  .services li img {
+    display: block;
+    width: 200px;
+    height: 150px;
+    object-fit: cover;
+    clip-path: inset(0 0 0 100%);
+    transition: clip-path 0.6s var(--ease);
+  }
+
+  .services li a:is(:hover, :focus-visible) img {
+    clip-path: inset(0);
+  }
+
+  .process {
+    grid-template-columns: 4fr 8fr;
+    gap: 64px;
+  }
+
+  .quotes {
+    grid-template-columns: 7fr 5fr;
+    gap: 96px;
+  }
+
+  .quotes figure + figure {
+    margin-top: 160px;
+  }
+
+  .faq {
+    display: grid;
+    grid-template-columns: 4fr 8fr;
+    gap: 64px;
+  }
+
+  .faq dl {
+    margin-top: 10px;
+  }
+
+  .serviceHero > div {
+    width: 68%;
+    margin-top: -168px;
+    padding: 44px 64px 0 var(--gutter);
+  }
+
+  .essay {
+    grid-template-columns: 8fr 4fr;
+    align-items: start;
+    gap: 80px;
+  }
+
+  .contact {
+    grid-template-columns: 5fr 7fr;
+    gap: 72px;
+  }
+
+  .contact img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 40px;
+  }
+
+  /* The marigold illustration melts into the marigold page. */
+  .contact img[data-blend="true"] {
+    mask-image:
+      linear-gradient(transparent, #000 14% 86%, transparent),
+      linear-gradient(90deg, transparent, #000 5% 86%, transparent);
+    mask-composite: intersect;
+  }
+}
