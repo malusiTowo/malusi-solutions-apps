@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@stryker-mutator/core": "9.6.1",
-    "minimatch": "10.2.5",
+    "minimatch": "11.0.10",
     "mutation-testing-metrics": "3.7.3"
   },
   "devDependencies": {
