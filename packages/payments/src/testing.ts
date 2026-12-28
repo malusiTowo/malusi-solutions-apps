@@ -3,11 +3,7 @@ import { Effect, Layer, Option } from "effect";
 import { PaymentsError } from "./errors";
 import { isTerminal, type StoredSubscription, type SubscriptionSnapshot } from "./model";
 import { Payments, type PaymentsShape } from "./service";
-import {
-  BillingStore,
-  type BillingStoreShape,
-  type StoredEntitlement,
-} from "./store";
+import { BillingStore, type BillingStoreShape, type StoredEntitlement } from "./store";
 
 /**
  * Test-only doubles. `makeMemoryBillingStore` holds to the `BillingStore`
@@ -117,7 +113,8 @@ export const makeFakePayments = (): FakePayments => {
   const stripeSubscriptions = new Map<string, SubscriptionSnapshot>();
   const calls: Array<{ operation: string; input: unknown }> = [];
   const failures = new Map<string, PaymentsError>();
-  let customers = 0;
+  // Like Stripe, a repeated idempotency key returns the original customer.
+  const customers = new Map<string, string>();
 
   const record = <A>(operation: keyof PaymentsShape, input: unknown, result: () => A) =>
     Effect.suspend(() => {
@@ -132,7 +129,11 @@ export const makeFakePayments = (): FakePayments => {
 
   const payments: PaymentsShape = {
     createCustomer: (input) =>
-      record("createCustomer", input, () => ({ id: `cus_test_${++customers}` })),
+      record("createCustomer", input, () => {
+        const id = customers.get(input.idempotencyKey) ?? `cus_test_${customers.size + 1}`;
+        customers.set(input.idempotencyKey, id);
+        return { id };
+      }),
     createCheckoutSession: (input) =>
       record("createCheckoutSession", input, () => ({
         id: "cs_test_1",

@@ -1,5 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { Config, Context, Duration, Effect, Either, Layer, Option, Redacted, Schedule } from "effect";
+import {
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Either,
+  Layer,
+  Option,
+  Redacted,
+  Schedule,
+} from "effect";
 import Stripe from "stripe";
 import { PaymentsError, toPaymentsError } from "./errors";
 import { decodeSubscriptionSnapshot, type SubscriptionSnapshot } from "./model";
@@ -163,18 +173,20 @@ export const makePayments = (config: PaymentsConfig): PaymentsShape => {
 };
 
 /** Every operation fails with `not_configured`: the shape of a box with no key. */
-export const unconfiguredPayments: PaymentsShape = (() => {
-  const fail = (operation: string) =>
-    Effect.fail(
-      new PaymentsError({ reason: "not_configured", detail: `${operation}: STRIPE_SECRET_KEY unset` }),
-    );
-  return {
-    createCustomer: () => fail("createCustomer"),
-    createCheckoutSession: () => fail("createCheckoutSession"),
-    createPortalSession: () => fail("createPortalSession"),
-    getSubscription: () => fail("getSubscription"),
-  };
-})();
+const notConfigured = (operation: string) =>
+  Effect.fail(
+    new PaymentsError({
+      reason: "not_configured",
+      detail: `${operation}: STRIPE_SECRET_KEY unset`,
+    }),
+  );
+
+export const unconfiguredPayments: PaymentsShape = {
+  createCustomer: () => notConfigured("createCustomer"),
+  createCheckoutSession: () => notConfigured("createCheckoutSession"),
+  createPortalSession: () => notConfigured("createPortalSession"),
+  getSubscription: () => notConfigured("getSubscription"),
+};
 
 /** Build a layer from an explicit config (tests, scripts). */
 export const layerPayments = (config: PaymentsConfig): Layer.Layer<Payments> =>

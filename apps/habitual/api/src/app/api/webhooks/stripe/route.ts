@@ -1,29 +1,23 @@
-import { constructWebhookEvent, createStripeClient } from "@repo/payments";
+import { runtime as appRuntime } from "@habitual/core";
+import { handleStripeEvent } from "@habitual/core/billing";
+import { decodeBillingEvent } from "@repo/payments";
+import { defineWebhook } from "@repo/webhooks";
+import { stripeWebhook } from "@repo/webhooks/stripe";
 import { env } from "~/env";
 
+// Node runtime: signature verification uses Node crypto.
 export const runtime = "nodejs";
 
-/** Stripe webhook receiver (stub). Verifies the signature, then logs the event.
- *  Product-specific handling (grant coins, upgrade tier) is a follow-up. */
-export async function POST(req: Request): Promise<Response> {
-  const secretKey = env.STRIPE_SECRET_KEY;
-  const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
-  if (!secretKey || !webhookSecret) {
-    return new Response("Stripe not configured", { status: 501 });
-  }
-
-  const signature = req.headers.get("stripe-signature");
-  if (!signature) return new Response("Missing signature", { status: 400 });
-
-  const payload = await req.text();
-  try {
-    const stripe = createStripeClient(secretKey);
-    const event = constructWebhookEvent(stripe, payload, signature, webhookSecret);
-    console.log(`[stripe] received ${event.type}`);
-    // TODO(habitual): handle checkout.session.completed, customer.subscription.*
-    return Response.json({ received: true });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Invalid payload";
-    return new Response(`Webhook error: ${message}`, { status: 400 });
-  }
-}
+/**
+ * Stripe billing webhooks: checkout completion and subscription changes, synced
+ * into subscriptions and entitlements. `defineWebhook` owns verification, the
+ * processed-events ledger and the status codes; 501 until both the signing
+ * secret and the API key (needed to re-fetch subscriptions) are set.
+ */
+export const POST = defineWebhook({
+  ...stripeWebhook({ decode: decodeBillingEvent }),
+  secret: env.STRIPE_WEBHOOK_SECRET,
+  enabled: env.STRIPE_SECRET_KEY !== undefined,
+  runtime: appRuntime,
+  handle: handleStripeEvent,
+});

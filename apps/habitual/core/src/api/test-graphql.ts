@@ -8,7 +8,14 @@ import {
   sessionAuth,
 } from "@repo/auth";
 import type { TestDatabase } from "@repo/db/testing";
-import { ManagedRuntime } from "effect";
+import {
+  BillingCatalog,
+  type BillingConfigInput,
+  layerBillingConfig,
+  type Payments,
+} from "@repo/payments";
+import { Layer, ManagedRuntime } from "effect";
+import { makeHabitualCatalog } from "../billing";
 import { type ExecutionResult, graphql } from "graphql";
 import type { HabitualSchema } from "../db/client";
 import { habitualTestDatabaseLayer, makeHabitualTestDatabase } from "../db/test-database";
@@ -46,12 +53,26 @@ export interface GraphQLHarness {
   readonly dispose: () => Promise<void>;
 }
 
-export const makeGraphQLHarness = async (auth: AuthConfigInput = {}): Promise<GraphQLHarness> => {
+export interface GraphQLHarnessOptions {
+  readonly auth?: AuthConfigInput;
+  /** A stand-in for Stripe, e.g. `makeFakePayments().layer` from `@repo/payments/testing`. */
+  readonly payments?: Layer.Layer<Payments>;
+  readonly billing?: BillingConfigInput;
+  /** The price that sells `pro` in the test environment. */
+  readonly proPriceId?: string;
+}
+
+export const makeGraphQLHarness = async (
+  options: GraphQLHarnessOptions = {},
+): Promise<GraphQLHarness> => {
   const database = await makeHabitualTestDatabase();
   const runtime = ManagedRuntime.make(
     makeAppLayer({
       database: habitualTestDatabaseLayer(database),
-      authConfig: layerAuthConfig(auth),
+      authConfig: layerAuthConfig(options.auth ?? {}),
+      billingConfig: layerBillingConfig(options.billing ?? {}),
+      billingCatalog: Layer.succeed(BillingCatalog, makeHabitualCatalog(options.proPriceId)),
+      ...(options.payments === undefined ? {} : { payments: options.payments }),
     }),
   );
   return {

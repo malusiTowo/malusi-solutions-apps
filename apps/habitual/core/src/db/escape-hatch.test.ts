@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 const ALLOWED: ReadonlyArray<string> = [
   "scripts/seed.ts: seed.user",
   "src/db/api-keys.ts: apiKey.findByHash",
+  "src/db/billing.ts: billing.applySubscription",
+  "src/db/billing.ts: billing.findTenantByCustomer",
   "src/db/habits.ts: db.ping",
   "src/db/identity.ts: clerk.deleteMembership",
   "src/db/identity.ts: clerk.deleteOrganization",

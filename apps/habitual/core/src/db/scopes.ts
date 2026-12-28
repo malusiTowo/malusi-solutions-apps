@@ -1,5 +1,14 @@
 import { type ScopeInsert, tenantScope } from "@repo/db";
-import { apiKeys, habits, organizationMembers, organizations, smsMessages } from "./schema";
+import {
+  apiKeys,
+  billingCustomers,
+  entitlements,
+  habits,
+  organizationMembers,
+  organizations,
+  smsMessages,
+  subscriptions,
+} from "./schema";
 
 /**
  * Habitual's tenant-owned tables. Both predate the `tenant_id` convention and are
@@ -32,3 +41,12 @@ export const organizationMemberScope = tenantScope(organizationMembers, {
   kind: "org",
 });
 export const apiKeyScope = tenantScope(apiKeys, { column: "tenantId", kind: "org" });
+
+/**
+ * Billing tables, keyed by `@repo/payments`' tenant: either kind can be billed,
+ * so each carries `tenant_kind` and a user id can never address an org's rows.
+ */
+const billed = { column: "tenantId", kind: ["user", "org"], kindColumn: "tenantKind" } as const;
+export const billingCustomerScope = tenantScope(billingCustomers, billed);
+export const subscriptionScope = tenantScope(subscriptions, billed);
+export const entitlementScope = tenantScope(entitlements, billed);

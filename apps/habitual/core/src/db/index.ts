@@ -13,6 +13,8 @@ export {
   unsafeUnscopedTransaction,
 } from "./client";
 export { ApiKeyStoreLive, makeApiKeyStore } from "./api-keys";
+export { BillingStoreLive, makeBillingStore } from "./billing";
+export { WebhookLedgerLive } from "./webhooks";
 export { createHabit, listHabits, ping } from "./habits";
 export { clerkSyncHandler } from "./identity";
 export { getOrganization } from "./organizations";
@@ -20,6 +22,12 @@ export { toHabit, toUser } from "./mappers";
 export {
   type ApiKeyRow,
   apiKeys,
+  billingCustomers,
+  type EntitlementRow,
+  entitlements,
+  type SubscriptionRow,
+  subscriptions,
+  webhookEvents,
   habitColor,
   habits,
   type HabitRow,
@@ -40,12 +48,15 @@ export {
 } from "./schema";
 export {
   apiKeyScope,
+  billingCustomerScope,
+  entitlementScope,
   habitScope,
   type NewHabit,
   type NewSmsMessage,
   organizationMemberScope,
   organizationScope,
   smsMessageScope,
+  subscriptionScope,
 } from "./scopes";
 export {
   applyStatusEvent,
