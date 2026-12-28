@@ -34,19 +34,35 @@ export async function repoRoot(cwd: string): Promise<string> {
 }
 
 /**
- * Resolve the base ref to a commit id once, so every later read sees the same
- * commit even if the ref moves mid-run.
+ * The commit to compare against: the merge base of `HEAD` and `ref`, resolved once
+ * so every later read sees the same commit.
+ *
+ * Not `ref`'s tip. In CI `HEAD` is the PR's merge commit, built on whatever the
+ * base was when the run was triggered; a re-run after the base moves, or a local
+ * branch behind its base, would otherwise report everything merged since as
+ * reverted by this branch. The merge base is the commit the PR was merged onto
+ * (or branched from), so only this branch's own changes are compared.
  */
-export async function resolveCommit(root: string, ref: string): Promise<string> {
+export async function resolveBase(root: string, ref: string): Promise<string> {
   if (!SAFE_REF.test(ref)) {
     throw new SchemaCompatError(`Refusing unsafe base ref ${JSON.stringify(ref)}`);
   }
+  let tip: string;
   try {
-    return (await git(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).trim();
+    tip = (await git(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])).trim();
   } catch (cause) {
     throw new SchemaCompatError(
       `Base ref ${JSON.stringify(ref)} is not available. In CI, check out with ` +
         "`fetch-depth: 0` and fetch the base branch before running the check.",
+      { cause },
+    );
+  }
+  try {
+    return (await git(root, ["merge-base", "HEAD", tip])).trim();
+  } catch (cause) {
+    throw new SchemaCompatError(
+      `HEAD and ${JSON.stringify(ref)} share no history, so there is no base to compare ` +
+        "against. In CI, check out with `fetch-depth: 0` so the merge base is present.",
       { cause },
     );
   }

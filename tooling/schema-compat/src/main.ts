@@ -1,8 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { APPROVALS_FILE } from "./approvals";
 import { runCheck } from "./check";
-import { gitSource, repoRoot, resolveCommit } from "./git";
+import { gitSource, repoRoot, resolveBase } from "./git";
 import { escapeMarkdown, renderAnnotations, renderMarkdown, renderText } from "./summary";
 import { SchemaCompatError } from "./types";
 
@@ -63,20 +64,19 @@ export async function main(argv: readonly string[], io: MainIo): Promise<ExitCod
     return ExitCode.Error;
   }
 
-  const inActions = io.env["GITHUB_ACTIONS"] === "true";
+  // Under Actions, the free-form log runs with workflow commands switched off, as a
+  // second guard behind `oneLine`; only the escaped annotations run with them on.
+  const resume = io.env["GITHUB_ACTIONS"] === "true" ? randomUUID() : null;
+  if (resume !== null) io.stdout(`::stop-commands::${resume}\n`);
+  let annotations: readonly string[] = [];
   try {
     const root = await repoRoot(io.cwd);
-    const commit = await resolveCommit(root, base);
-    const result = await runCheck(gitSource(root, commit), approvalsFile);
+    const baseCommit = await resolveBase(root, base);
+    const result = await runCheck(gitSource(root, baseCommit), approvalsFile);
 
     io.stdout(renderText(result));
-    if (inActions)
-      io.stdout(
-        renderAnnotations(result)
-          .map((line) => `${line}\n`)
-          .join(""),
-      );
-    await appendSummary(io, renderMarkdown(result, { baseRef: base, approvalsFile }));
+    annotations = renderAnnotations(result);
+    await appendSummary(io, renderMarkdown(result, { baseRef: base, baseCommit, approvalsFile }));
     return result.passed ? ExitCode.Passed : ExitCode.Failed;
   } catch (cause) {
     if (!(cause instanceof SchemaCompatError)) throw cause;
@@ -86,5 +86,10 @@ export async function main(argv: readonly string[], io: MainIo): Promise<ExitCod
       `## GraphQL schema compatibility\n\n**Error.** ${escapeMarkdown(cause.message)}\n`,
     );
     return ExitCode.Error;
+  } finally {
+    if (resume !== null) {
+      io.stdout(`::${resume}::\n`);
+      io.stdout(annotations.map((line) => `${line}\n`).join(""));
+    }
   }
 }

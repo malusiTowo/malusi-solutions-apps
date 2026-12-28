@@ -1,3 +1,4 @@
+import { oneLine } from "./text";
 import { SchemaCompatError, type SchemaChange } from "./types";
 
 /** Repo-relative path of the committed allow-list for intentional breaking changes. */
@@ -43,7 +44,7 @@ function parseEntry(entry: unknown, at: string, issues: string[]): Approval | nu
   const reasonOk = typeof reason === "string" && reason.trim() !== "";
 
   for (const key of extra) {
-    issues.push(`${at}.${key}: unknown key (expected product, type, path, reason)`);
+    issues.push(`${at}.${JSON.stringify(key)}: unknown key (expected product, type, path, reason)`);
   }
   if (!productOk) issues.push(`${at}.product: must be a non-empty string`);
   if (!typeOk) issues.push(`${at}.type: must be an upper-case change type such as FIELD_REMOVED`);
@@ -66,23 +67,36 @@ export function parseApprovals(text: string, label: string): readonly Approval[]
     json = JSON.parse(text);
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause);
-    throw new SchemaCompatError(`${label} is not valid JSON: ${detail}`);
+    throw new SchemaCompatError(`${label} is not valid JSON: ${oneLine(detail)}`);
   }
 
-  const issues: string[] = [];
+  // JSON.parse keeps the last of two equal keys, so `"path"` given twice would
+  // approve whichever path a reviewer did not read.
+  const issues: string[] = duplicateKeys(text);
   const approvals: Approval[] = [];
   if (!isRecord(json)) {
     issues.push('top level: must be an object like { "approvals": [] }');
   } else {
     for (const key of unknownKeys(json, FILE_KEYS)) {
-      issues.push(`${key}: unknown key (expected approvals)`);
+      issues.push(`${JSON.stringify(key)}: unknown key (expected approvals)`);
     }
     if (!Array.isArray(json["approvals"])) {
       issues.push("approvals: must be an array");
     } else {
+      const firstIndex = new Map<string, number>();
       json["approvals"].forEach((entry: unknown, index) => {
         const approval = parseEntry(entry, `approvals[${index}]`, issues);
-        if (approval !== null) approvals.push(approval);
+        if (approval === null) return;
+        const target = targetKey(approval);
+        const first = firstIndex.get(target);
+        if (first === undefined) {
+          firstIndex.set(target, index);
+          approvals.push(approval);
+        } else {
+          issues.push(
+            `approvals[${index}]: duplicates approvals[${first}] (same product, type and path)`,
+          );
+        }
       });
     }
   }
@@ -95,8 +109,89 @@ export function parseApprovals(text: string, label: string): readonly Approval[]
   return approvals;
 }
 
+/** Every key repeated within one object of an already-valid JSON document. */
+function duplicateKeys(text: string): string[] {
+  const issues: string[] = [];
+  const objects: (Set<string> | null)[] = [];
+  let line = 1;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === "\n") line++;
+    else if (char === "{") objects.push(new Set());
+    else if (char === "[") objects.push(null);
+    else if (char === "}" || char === "]") objects.pop();
+    else if (char === '"') {
+      let end = i + 1;
+      while (end < text.length && text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      let next = end + 1;
+      while (/[ \t\r\n]/.test(text[next] ?? "")) next++;
+      const keys = objects.at(-1);
+      if (text[next] === ":" && keys != null) {
+        const key = String(JSON.parse(text.slice(i, end + 1)));
+        if (keys.has(key)) issues.push(`line ${line}: duplicate key ${JSON.stringify(key)}`);
+        keys.add(key);
+      }
+      i = end;
+    }
+  }
+  return issues;
+}
+
+/** What an approval targets. At most one entry per target is allowed. */
+function targetKey(approval: Approval): string {
+  return JSON.stringify([approval.product, approval.type, approval.path ?? null]);
+}
+
 function approvalKey(approval: Approval): string {
   return JSON.stringify([approval.product, approval.type, approval.path ?? null, approval.reason]);
+}
+
+/**
+ * The approvals file on the base side. It is read leniently: a file that is
+ * malformed there must not block every PR, including the one that repairs it.
+ */
+export type BaseApprovals =
+  | { readonly valid: true; readonly approvals: readonly Approval[] }
+  | {
+      readonly valid: false;
+      readonly error: string;
+      /** Every string literal in the file, for `freshApprovals`' conservative fallback. */
+      readonly strings: ReadonlySet<string>;
+    };
+
+export function readBaseApprovals(text: string | null, label: string): BaseApprovals {
+  if (text === null) return { valid: true, approvals: [] };
+  try {
+    return { valid: true, approvals: parseApprovals(text, label) };
+  } catch (cause) {
+    if (!(cause instanceof SchemaCompatError)) throw cause;
+    return { valid: false, error: cause.message, strings: stringLiterals(text) };
+  }
+}
+
+/**
+ * Every string literal that could start at any `"` in `text`. In a malformed file
+ * a stray quote shifts how quotes pair up, so a literal is read from every quote
+ * position rather than left to right. Over-collecting is the safe direction: it can
+ * only make `freshApprovals` treat more entries as stale.
+ */
+function stringLiterals(text: string): ReadonlySet<string> {
+  const literal = /"(?:[^"\\\r\n]|\\.)*"/y;
+  const strings = new Set<string>();
+  for (let start = text.indexOf('"'); start !== -1; start = text.indexOf('"', start + 1)) {
+    literal.lastIndex = start;
+    const match = literal.exec(text)?.[0];
+    if (match === undefined) continue;
+    let value: string;
+    try {
+      value = String(JSON.parse(match));
+    } catch {
+      value = match.slice(1, -1);
+    }
+    strings.add(value);
+    strings.add(value.trim());
+  }
+  return strings;
 }
 
 /**
@@ -104,19 +199,30 @@ function approvalKey(approval: Approval): string {
  * file. Entries already merged are history, not consent for the next PR, so an
  * approval for a change that is reintroduced later has to be added again (with a
  * reason that differs from the old one).
+ *
+ * When the base file is malformed its entries cannot be read reliably, so an entry
+ * counts as stale if every one of its values appears as a string anywhere in the
+ * base file. That can only mistake a fresh approval for a stale one (fix: reword
+ * the reason), never the reverse.
  */
 export function freshApprovals(
   head: readonly Approval[],
-  base: readonly Approval[],
+  base: BaseApprovals,
 ): readonly Approval[] {
-  const merged = new Set(base.map(approvalKey));
-  const seen = new Set<string>();
-  return head.filter((approval) => {
-    const key = approvalKey(approval);
-    if (merged.has(key) || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const isStale = staleness(base);
+  return head.filter((approval) => !isStale(approval));
+}
+
+function staleness(base: BaseApprovals): (approval: Approval) => boolean {
+  if (!base.valid) {
+    const { strings } = base;
+    return (approval) =>
+      [approval.product, approval.type, approval.path, approval.reason].every(
+        (value) => value === undefined || strings.has(value),
+      );
+  }
+  const merged = new Set(base.approvals.map(approvalKey));
+  return (approval) => merged.has(approvalKey(approval));
 }
 
 /** Exact, case-sensitive match on product, change type and path. */

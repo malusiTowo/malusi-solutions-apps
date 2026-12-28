@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { approves, freshApprovals, parseApprovals } from "./approvals";
+import { approves, freshApprovals, parseApprovals, readBaseApprovals } from "./approvals";
 import { compareSchemas } from "./compare";
 import { codeFence, codeSpan, escapeMarkdown } from "./summary";
 
@@ -149,10 +149,21 @@ describe("approvals", () => {
   it("no approval present on the base is ever fresh", async () => {
     await fc.assert(
       fc.property(fc.array(approval), fc.array(approval), (head, base) => {
-        const fresh = freshApprovals(head, base);
+        const fresh = freshApprovals(head, { valid: true, approvals: base });
         for (const entry of fresh) {
           expect(base.some((b) => JSON.stringify(b) === JSON.stringify(entry))).toBe(false);
         }
+      }),
+    );
+  });
+
+  it("an approval merged into a malformed base file is never fresh", async () => {
+    await fc.assert(
+      fc.property(approval, fc.array(approval), fc.string(), (entry, others, junk) => {
+        const entries = [...others, entry].map((a) => JSON.stringify(a)).join(",");
+        const base = readBaseApprovals(`${junk}{ "approvals": [${entries}`, "f");
+        expect(base.valid).toBe(false);
+        expect(freshApprovals([entry], base)).toEqual([]);
       }),
     );
   });

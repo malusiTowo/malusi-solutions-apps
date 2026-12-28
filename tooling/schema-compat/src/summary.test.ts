@@ -11,7 +11,11 @@ import {
 } from "./summary";
 import { approvalsJson, memorySource, SCHEMA, schemaPath } from "./testing";
 
-const options = { baseRef: "origin/develop", approvalsFile: APPROVALS_FILE };
+const options = {
+  baseRef: "origin/develop",
+  baseCommit: "0123456789abcdef0123456789abcdef01234567",
+  approvalsFile: APPROVALS_FILE,
+};
 const HOSTILE =
   "Evil | <img src=x onerror=alert(1)> `code` [link](https://x.test) **b**\n| x | y |";
 
@@ -51,7 +55,9 @@ describe("renderMarkdown", () => {
       await check({ [schemaPath("habitual")]: SCHEMA }, { [schemaPath("habitual")]: head }),
       options,
     );
-    expect(md).toContain("Compared against `origin/develop`. **Passed.**");
+    expect(md).toContain(
+      "Compared against `0123456789ab`, the merge base with `origin/develop`. **Passed.**",
+    );
     expect(md).toContain(
       "| habitual | apps/habitual/core/schema\\.graphql | Changed | 0 | 0 | 1 |",
     );
@@ -141,6 +147,54 @@ describe("renderText", () => {
     expect(text).toContain("[BREAKING (approved)] FIELD_REMOVED Query.habit");
     expect(text).toContain("Schema compatibility: passed");
   });
+
+  const LINE_START =
+    /^(Product |  error: |  \[|      |No product schemas found\.$|warning: |Schema compatibility: )/;
+
+  it("escapes a multi-line description so it cannot start a workflow command", async () => {
+    const base = `"""old"""\n${SCHEMA}`;
+    const head = `"""\nnew\n::error::pwned\r\n::add-mask::x\n"""\n${SCHEMA}`;
+    const text = renderText(
+      await check({ [schemaPath("habitual")]: base }, { [schemaPath("habitual")]: head }),
+    );
+    expect(text).toContain("to 'new\\n::error::pwned\\n::add-mask::x'");
+    for (const line of text.trimEnd().split("\n")) expect(line).toMatch(LINE_START);
+  });
+
+  it("never lets a product name or parse error begin a line", () => {
+    const text = renderText({
+      reports: [
+        {
+          product: "::error::x",
+          file: "apps/::error::x/core/schema.graphql",
+          status: "invalid",
+          changes: [],
+          error: "Syntax Error\n::warning::y",
+        },
+      ],
+      breaking: [],
+      unusedApprovals: [],
+      warnings: ["base file broken\n::error::z"],
+      passed: false,
+    });
+    for (const line of text.trimEnd().split("\n")) expect(line).toMatch(LINE_START);
+    expect(text).toContain("  error: Syntax Error\\n::warning::y");
+    expect(text).toContain("warning: base file broken\\n::error::z");
+  });
+});
+
+describe("warnings", () => {
+  it("appear in the summary and as annotations without failing the check", async () => {
+    const result = await check(
+      { [schemaPath("habitual")]: SCHEMA, [APPROVALS_FILE]: "{ broken" },
+      { [schemaPath("habitual")]: SCHEMA },
+    );
+    expect(result.passed).toBe(true);
+    expect(renderMarkdown(result, options)).toContain("### Warnings");
+    expect(renderAnnotations(result)).toEqual([
+      expect.stringMatching(/^::warning title=Schema compatibility::.*\(base\) is not valid JSON/),
+    ]);
+  });
 });
 
 describe("renderAnnotations", () => {
@@ -157,6 +211,7 @@ describe("renderAnnotations", () => {
       ],
       breaking: [],
       unusedApprovals: [],
+      warnings: [],
       passed: false,
     };
     const [line] = renderAnnotations(result);

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APPROVALS_FILE } from "./approvals";
 import { runCheck } from "./check";
-import { gitSource, repoRoot, resolveCommit } from "./git";
+import { gitSource, repoRoot, resolveBase } from "./git";
 import { ExitCode, main, type MainIo } from "./main";
 import { approvalsJson, SCHEMA, schemaPath } from "./testing";
 
@@ -47,24 +47,24 @@ afterEach(() => {
 
 async function check(ref = "develop") {
   const root = await repoRoot(repo);
-  return runCheck(gitSource(root, await resolveCommit(root, ref)), APPROVALS_FILE);
+  return runCheck(gitSource(root, await resolveBase(root, ref)), APPROVALS_FILE);
 }
 
-describe("resolveCommit", () => {
+describe("resolveBase", () => {
   it.each(["-x", "--output=/tmp/x", "a..b", "$(id)", "a b", "feature;rm -rf /", "a\nb", ""])(
     "refuses the unsafe ref %j without running git",
     async (ref) => {
-      await expect(resolveCommit(repo, ref)).rejects.toThrow(/unsafe base ref/);
+      await expect(resolveBase(repo, ref)).rejects.toThrow(/unsafe base ref/);
     },
   );
 
   it("explains a base ref missing from a shallow or partial clone", async () => {
-    await expect(resolveCommit(repo, "origin/develop")).rejects.toThrow(/fetch-depth: 0/);
+    await expect(resolveBase(repo, "origin/develop")).rejects.toThrow(/fetch-depth: 0/);
   });
 
   it("accepts ordinary branch names with dots, slashes and underscores", async () => {
     git("branch", "release/2026.12_rc-1", "develop");
-    await expect(resolveCommit(repo, "release/2026.12_rc-1")).resolves.toMatch(/^[0-9a-f]{40}$/);
+    await expect(resolveBase(repo, "release/2026.12_rc-1")).resolves.toMatch(/^[0-9a-f]{40}$/);
   });
 });
 
@@ -157,9 +157,65 @@ describe("gitSource", () => {
     expect(result.passed).toBe(true);
   });
 
+  it("re-running a PR after its base moves still compares against the commit it was merged onto", async () => {
+    write(schemaPath("habitual"), ADDED);
+    commit("add count");
+    // What actions/checkout builds: the PR merged onto the base as it was then.
+    git("checkout", "--quiet", "--detach", "develop");
+    git("merge", "--quiet", "--no-edit", "feature");
+    const mergeCommit = git("rev-parse", "HEAD");
+    // Another PR lands before the re-run, so the fetched base tip has a new field.
+    git("checkout", "--quiet", "develop");
+    write(schemaPath("habitual"), SCHEMA.replace("  habits:", "  streak: Int\n  habits:"));
+    commit("another PR lands");
+    git("checkout", "--quiet", "--detach", mergeCommit);
+
+    const result = await check();
+    expect(result.passed).toBe(true);
+    expect(result.reports[0]?.changes.map((c) => `${c.type} ${c.path}`)).toEqual([
+      "FIELD_ADDED Query.count",
+    ]);
+  });
+
+  it("a branch behind its base is compared with its fork point, not the base tip", async () => {
+    git("checkout", "--quiet", "develop");
+    write(schemaPath("habitual"), SCHEMA.replace("  habits:", "  streak: Int\n  habits:"));
+    commit("develop moves on");
+    git("checkout", "--quiet", "feature");
+
+    const result = await check();
+    expect(result.passed).toBe(true);
+    expect(result.reports[0]?.status).toBe("unchanged");
+  });
+
+  it("reads base approvals at the merge base too", async () => {
+    const approval = {
+      product: "habitual",
+      type: "FIELD_REMOVED",
+      path: "Query.habit",
+      reason: "Unused since v1.3.",
+    };
+    git("checkout", "--quiet", "develop");
+    write(APPROVALS_FILE, approvalsJson([approval]));
+    commit("the same entry lands on develop after the branch point");
+    git("checkout", "--quiet", "feature");
+    write(schemaPath("habitual"), REMOVED);
+    write(APPROVALS_FILE, approvalsJson([approval]));
+    commit("remove habit, approved");
+
+    expect((await check()).passed).toBe(true);
+  });
+
+  it("explains a base that shares no history with HEAD", async () => {
+    git("checkout", "--quiet", "--orphan", "unrelated");
+    commit("unrelated root");
+    git("checkout", "--quiet", "feature");
+    await expect(resolveBase(repo, "unrelated")).rejects.toThrow(/share no history/);
+  });
+
   it("reads the base at the commit resolved up front, even if the ref moves", async () => {
     const root = await repoRoot(repo);
-    const commitId = await resolveCommit(root, "develop");
+    const commitId = await resolveBase(root, "develop");
     git("checkout", "--quiet", "develop");
     write(schemaPath("habitual"), REMOVED);
     commit("moves develop");
@@ -220,6 +276,36 @@ describe("main", () => {
       `::error file=${schemaPath("habitual")},title=Unapproved breaking change (FIELD_REMOVED)::`,
     );
     expect(readSummary()).toContain("### Unapproved breaking changes");
+  });
+
+  it("runs the free-form log with workflow commands off, and annotations after resuming", async () => {
+    write(schemaPath("habitual"), REMOVED);
+    await main(["--base", "develop"], io({ GITHUB_ACTIONS: "true" }));
+    const lines = output.stdout.trimEnd().split("\n");
+    const token = /^::stop-commands::([0-9a-f-]{36})$/.exec(lines[0] ?? "")?.[1];
+    expect(token).toBeDefined();
+    const resume = lines.indexOf(`::${token}::`);
+    expect(resume).toBeGreaterThan(0);
+    expect(lines.slice(1, resume).some((l) => l.startsWith("::"))).toBe(false);
+    expect(lines.slice(resume + 1)).toEqual([
+      expect.stringMatching(/^::error file=apps\/habitual\/core\/schema\.graphql,/),
+    ]);
+  });
+
+  it("resumes workflow commands even when the run errors", async () => {
+    expect(await main(["--base", "origin/develop"], io({ GITHUB_ACTIONS: "true" }))).toBe(
+      ExitCode.Error,
+    );
+    const token = /^::stop-commands::(\S+)\n/.exec(output.stdout)?.[1];
+    expect(output.stdout.endsWith(`::${token}::\n`)).toBe(true);
+  });
+
+  it("names the merge base in the summary", async () => {
+    const mergeBase = git("rev-parse", "develop");
+    await main(["--base", "develop"], io());
+    expect(readSummary()).toContain(
+      `Compared against \`${mergeBase.slice(0, 12)}\`, the merge base with \`develop\``,
+    );
   });
 
   it("does not print annotations outside GitHub Actions", async () => {

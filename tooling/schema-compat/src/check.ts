@@ -1,4 +1,10 @@
-import { approves, freshApprovals, parseApprovals, type Approval } from "./approvals";
+import {
+  approves,
+  freshApprovals,
+  parseApprovals,
+  readBaseApprovals,
+  type Approval,
+} from "./approvals";
 import { compareSchemas } from "./compare";
 import type { ProductReport, SchemaChange } from "./types";
 
@@ -36,16 +42,30 @@ export interface CheckResult {
   readonly breaking: readonly BreakingFinding[];
   /** Approvals added by this PR that match no breaking change (likely a typo). */
   readonly unusedApprovals: readonly Approval[];
+  /** Problems that do not fail the check, e.g. a malformed approvals file on the base. */
+  readonly warnings: readonly string[];
   readonly passed: boolean;
 }
 
-async function readApprovals(
-  read: (file: string) => Promise<string | null>,
-  file: string,
-  side: string,
-): Promise<readonly Approval[]> {
-  const text = await read(file);
-  return text === null ? [] : parseApprovals(text, `${file} (${side})`);
+/**
+ * Pair breaking changes with approvals one-to-one: an approval is spent on the
+ * first change it matches and can never cover a second one.
+ */
+function matchApprovals(
+  reports: readonly ProductReport[],
+  approvals: readonly Approval[],
+): BreakingFinding[] {
+  const spent = new Set<Approval>();
+  return reports.flatMap((report) =>
+    report.changes
+      .filter((change) => change.level === "BREAKING")
+      .map((change): BreakingFinding => {
+        const approval =
+          approvals.find((a) => !spent.has(a) && approves(a, report.product, change)) ?? null;
+        if (approval !== null) spent.add(approval);
+        return { product: report.product, file: report.file, change, approval };
+      }),
+  );
 }
 
 export async function runCheck(source: SchemaSource, approvalsFile: string): Promise<CheckResult> {
@@ -61,22 +81,16 @@ export async function runCheck(source: SchemaSource, approvalsFile: string): Pro
     }),
   );
 
-  const approvals = freshApprovals(
-    await readApprovals((f) => source.readHead(f), approvalsFile, "head"),
-    await readApprovals((f) => source.readBase(f), approvalsFile, "base"),
-  );
+  // The head file is strict: a malformed head file throws and fails the run. The
+  // base file is lenient, so a broken file on the base cannot block its own repair;
+  // `freshApprovals` then errs towards treating head entries as stale.
+  const headText = await source.readHead(approvalsFile);
+  const headApprovals =
+    headText === null ? [] : parseApprovals(headText, `${approvalsFile} (head)`);
+  const base = readBaseApprovals(await source.readBase(approvalsFile), `${approvalsFile} (base)`);
+  const approvals = freshApprovals(headApprovals, base);
 
-  const breaking = reports.flatMap((report) =>
-    report.changes
-      .filter((change) => change.level === "BREAKING")
-      .map((change): BreakingFinding => ({
-        product: report.product,
-        file: report.file,
-        change,
-        approval: approvals.find((a) => approves(a, report.product, change)) ?? null,
-      })),
-  );
-
+  const breaking = matchApprovals(reports, approvals);
   const used = new Set(breaking.flatMap((finding) => finding.approval ?? []));
   const passed =
     reports.every((report) => report.status !== "invalid") &&
@@ -86,6 +100,11 @@ export async function runCheck(source: SchemaSource, approvalsFile: string): Pro
     reports,
     breaking,
     unusedApprovals: approvals.filter((approval) => !used.has(approval)),
+    warnings: base.valid
+      ? []
+      : [
+          `${base.error}\nIgnored on the base side; head entries whose values all appear in it count as already merged.`,
+        ],
     passed,
   };
 }

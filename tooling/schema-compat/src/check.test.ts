@@ -14,6 +14,17 @@ const approval: Approval = {
   reason: "Replaced by habits(id:) in v1.3; no installed client below v1.3.",
 };
 
+const unionSchema = (members: string) =>
+  `type A { a: Int }\ntype B { b: Int }\ntype C { c: Int }\nunion Result = ${members}\n` +
+  "type Query { result: Result a: A b: B c: C }\n";
+
+const unionApproval = (path: string): Approval => ({
+  product: "habitual",
+  type: "UNION_MEMBER_REMOVED",
+  path,
+  reason: "Clients never fragment on it.",
+});
+
 describe("productOf", () => {
   it.each([
     ["apps/habitual/core/schema.graphql", "habitual"],
@@ -31,7 +42,13 @@ describe("productOf", () => {
 describe("runCheck", () => {
   it("passes when there are no product schemas at all", async () => {
     const result = await runCheck(memorySource({}, {}), APPROVALS_FILE);
-    expect(result).toEqual({ reports: [], breaking: [], unusedApprovals: [], passed: true });
+    expect(result).toEqual({
+      reports: [],
+      breaking: [],
+      unusedApprovals: [],
+      warnings: [],
+      passed: true,
+    });
   });
 
   it("passes a non-breaking change", async () => {
@@ -206,16 +223,79 @@ describe("runCheck", () => {
       ).rejects.toThrow(/\(head\) is not valid JSON/);
     });
 
-    it("errors on a corrupt base approvals file rather than trusting every head entry", async () => {
+    it("does not let a corrupt base approvals file block the PR that repairs it", async () => {
+      const result = await runCheck(
+        memorySource(
+          { ...base, [APPROVALS_FILE]: "nope" },
+          { [schemaPath("habitual")]: SCHEMA, [APPROVALS_FILE]: approvalsJson([]) },
+        ),
+        APPROVALS_FILE,
+      );
+      expect(result.passed).toBe(true);
+      expect(result.warnings).toEqual([
+        expect.stringContaining(`${APPROVALS_FILE} (base) is not valid JSON`),
+      ]);
+    });
+
+    it("still fails an unapproved break while the base approvals file is corrupt", async () => {
+      const result = await runCheck(
+        memorySource(
+          { ...base, [APPROVALS_FILE]: "nope" },
+          { [schemaPath("habitual")]: REMOVED, [APPROVALS_FILE]: approvalsJson([]) },
+        ),
+        APPROVALS_FILE,
+      );
+      expect(result.passed).toBe(false);
+    });
+
+    it("does not honour a stale approval left in a corrupt base approvals file", async () => {
+      const corrupt = `${approvalsJson([approval])}\n}}`;
+      const result = await runCheck(
+        memorySource(
+          { ...base, [APPROVALS_FILE]: corrupt },
+          { [schemaPath("habitual")]: REMOVED, [APPROVALS_FILE]: approvalsJson([approval]) },
+        ),
+        APPROVALS_FILE,
+      );
+      expect(result.passed).toBe(false);
+      expect(result.warnings).toHaveLength(1);
+    });
+
+    it("keeps the head approvals file strict", async () => {
+      const duplicated = approvalsJson([approval, { ...approval, reason: "Second reason." }]);
       await expect(
         runCheck(
-          memorySource(
-            { ...base, [APPROVALS_FILE]: "nope" },
-            { [schemaPath("habitual")]: REMOVED, [APPROVALS_FILE]: approvalsJson([approval]) },
-          ),
+          memorySource(base, { [schemaPath("habitual")]: REMOVED, [APPROVALS_FILE]: duplicated }),
           APPROVALS_FILE,
         ),
-      ).rejects.toThrow(/\(base\) is not valid JSON/);
+      ).rejects.toThrow(/\(head\) is malformed/);
+    });
+
+    it("spends each approval on exactly one change: two union members need two entries", async () => {
+      const unionBase = { [schemaPath("habitual")]: unionSchema("A | B | C") };
+      const removeBoth = (approvals: Approval[]) =>
+        runCheck(
+          memorySource(unionBase, {
+            [schemaPath("habitual")]: unionSchema("A"),
+            [APPROVALS_FILE]: approvalsJson(approvals),
+          }),
+          APPROVALS_FILE,
+        );
+
+      const one = await removeBoth([unionApproval("Result.B")]);
+      expect(one.passed).toBe(false);
+      expect(one.breaking.map((f) => [f.change.path, f.approval?.path ?? null])).toEqual([
+        ["Result.B", "Result.B"],
+        ["Result.C", null],
+      ]);
+
+      const parentPath = await removeBoth([unionApproval("Result")]);
+      expect(parentPath.passed).toBe(false);
+      expect(parentPath.unusedApprovals).toHaveLength(1);
+
+      expect(
+        (await removeBoth([unionApproval("Result.B"), unionApproval("Result.C")])).passed,
+      ).toBe(true);
     });
 
     it("lets an approval clear an unparseable base", async () => {

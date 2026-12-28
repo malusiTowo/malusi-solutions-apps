@@ -1,5 +1,6 @@
 import { approvalTemplate, type Approval } from "./approvals";
 import type { BreakingFinding, CheckResult } from "./check";
+import { oneLine } from "./text";
 import { Levels, type Level, type ProductReport } from "./types";
 
 /**
@@ -85,6 +86,8 @@ function unapproved(result: CheckResult): readonly BreakingFinding[] {
 
 export interface SummaryOptions {
   readonly baseRef: string;
+  /** The merge base of `HEAD` and `baseRef` that was actually compared against. */
+  readonly baseCommit: string;
   readonly approvalsFile: string;
 }
 
@@ -94,9 +97,14 @@ export function renderMarkdown(result: CheckResult, options: SummaryOptions): st
   const lines: string[] = [
     "## GraphQL schema compatibility",
     "",
-    `Compared against ${codeSpan(options.baseRef)}. **${result.passed ? "Passed" : "Failed"}.**`,
+    `Compared against ${codeSpan(options.baseCommit.slice(0, 12))}, the merge base with ` +
+      `${codeSpan(options.baseRef)}. **${result.passed ? "Passed" : "Failed"}.**`,
     "",
   ];
+
+  if (result.warnings.length > 0) {
+    lines.push("### Warnings", "", ...result.warnings.map((w) => `- ${e(w)}`), "");
+  }
 
   if (result.reports.length === 0) {
     lines.push("No product schemas found (`apps/*/core/schema.graphql`).");
@@ -214,23 +222,31 @@ export function renderMarkdown(result: CheckResult, options: SummaryOptions): st
   return `${lines.join("\n")}\n`;
 }
 
-/** Plain-text report for the job log and local runs. */
+/**
+ * Plain-text report for the job log and local runs. Every line starts with fixed
+ * text and every interpolated value goes through `oneLine`, so nothing taken from
+ * the PR can begin a line (and so act as a workflow command).
+ */
 export function renderText(result: CheckResult): string {
   const lines: string[] = [];
   for (const report of result.reports) {
-    lines.push(`${report.product} (${report.file}): ${statusLabel(report)}`);
-    if (report.error !== null) lines.push(`  error: ${report.error}`);
+    lines.push(
+      `Product ${oneLine(report.product)} (${oneLine(report.file)}): ${statusLabel(report)}`,
+    );
+    if (report.error !== null) lines.push(`  error: ${oneLine(report.error)}`);
     for (const change of report.changes) {
       const approved = result.breaking.some((f) => f.change === change && f.approval !== null);
       const tag = change.level === "BREAKING" && approved ? "BREAKING (approved)" : change.level;
-      lines.push(`  [${tag}] ${change.type}${change.path === null ? "" : ` ${change.path}`}`);
-      lines.push(`      ${change.message}`);
+      const path = change.path === null ? "" : ` ${oneLine(change.path)}`;
+      lines.push(`  [${tag}] ${oneLine(change.type)}${path}`);
+      lines.push(`      ${oneLine(change.message)}`);
     }
   }
   if (result.reports.length === 0) lines.push("No product schemas found.");
   for (const approval of result.unusedApprovals) {
     lines.push(`warning: unused approval ${JSON.stringify(approval)}`);
   }
+  for (const warning of result.warnings) lines.push(`warning: ${oneLine(warning)}`);
   lines.push(result.passed ? "Schema compatibility: passed" : "Schema compatibility: failed");
   return `${lines.join("\n")}\n`;
 }
@@ -262,5 +278,9 @@ export function renderAnnotations(result: CheckResult): string[] {
     (approval) =>
       `::warning title=${escapeProperty("Unused schema approval")}::${escapeData(JSON.stringify(approval))}`,
   );
-  return [...invalid, ...breaking, ...unused];
+  const warnings = result.warnings.map(
+    (warning) =>
+      `::warning title=${escapeProperty("Schema compatibility")}::${escapeData(warning)}`,
+  );
+  return [...invalid, ...breaking, ...unused, ...warnings];
 }
