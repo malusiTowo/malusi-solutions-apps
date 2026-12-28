@@ -349,6 +349,36 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
 - TypeScript configs are in `tooling/typescript`. `declaration` is off (packages are
   consumed as source, never emitted).
 
+## E2E & visual proof (`@repo/e2e`)
+
+- Playwright, Chromium only. A product's `api/e2e/playwright.config.ts` calls
+  `defineE2EConfig({ app, testDir, webServer })` from `@repo/e2e/config`; specs import
+  `test`/`expect` from `@repo/e2e`, **never** from `@playwright/test`, or the zero-error
+  guard is silently skipped.
+- Every test runs in `desktop` (1280×800) and `mobile` (390×844) and records video.
+  The guard fails a test on any `pageerror`, `console.error` or HTTP ≥ 500 (page
+  traffic and the `request` fixture), checked after the body and again after the page
+  closes. Failed requests are reported, not failed, unless `failOnRequestFailed`.
+  Chrome's own "Failed to load resource" line for a network failure or 5xx is an echo
+  of those checks and is not counted twice; its 4xx line is a real `console.error`.
+- Exceptions go through `test.use(allowErrors({ kind, pattern, url?, reason }))` —
+  per test or file, never in a config. Strings match exactly, RegExps must be `^…$`.
+  Do not pass `allowedErrors: [a, b]` directly: Playwright reads a two-element array
+  whose second item is an object as a `[value, options]` fixture tuple.
+- Name each test's flow with `flow("<flow>")` and capture key screens with
+  `captureKeyScreen(page, testInfo, "<name>")`; artifact names derive from them
+  (`<app>-<flow>-<viewport>[-<name>]`). Videos of API-only tests are blank unless the
+  result is rendered with `showResult`.
+- The harness's own proof is `fixture-self-test.spec.ts`: misbehaving pages served by
+  `page.route` (`@repo/e2e/self-test`), each asserting via `selfTestExpectFailure` that
+  the guard _would_ fail. Keep it passing when changing the guard.
+- E2E runs against a production build (`next start` on port 3100 / `E2E_PORT`), with no
+  service keys. Cloud Agents run `pnpm test:e2e` then `pnpm test:e2e:collect` and attach
+  the files it lists from `/opt/cursor/artifacts/`. The `E2E` workflow is separate from
+  `ci.yml` and not yet a required check.
+- `apps/*/*/vite.config.ts` must exclude `e2e/**` from Vitest, which would otherwise
+  pick up `*.spec.ts`.
+
 ## Environment
 
 - **One `.env` per deployable**, not one per repo: `apps/<product>/api/.env` and

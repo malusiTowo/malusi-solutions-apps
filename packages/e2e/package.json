@@ -1,0 +1,25 @@
+{
+  "name": "@repo/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./playwright.config.ts",
+    "./artifacts": "./src/artifacts.ts",
+    "./self-test": "./src/self-test/index.ts"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

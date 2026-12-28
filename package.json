@@ -11,6 +11,9 @@
     "typecheck": "vp run -r --cache typecheck",
     "test": "vp test",
     "test:fuzz": "FUZZ_RUNS=${FUZZ_RUNS:-1000} vp test run fuzz.test",
+    "test:e2e": "playwright test -c apps/habitual/api/e2e/playwright.config.ts",
+    "test:e2e:collect": "tsx packages/e2e/scripts/collect-artifacts.ts",
+    "test:e2e:install": "playwright install --with-deps chromium",
     "check": "vp check",
     "annotate:check-bundles": "tsx packages/annotate/scripts/check-production-bundles.ts",
     "codegen": "vp run -r codegen",
@@ -19,6 +22,7 @@
     "factory": "tsx tooling/factory/src/cli.ts"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tooling/factory": "workspace:*",
     "fast-check": "5.0.1",
     "tsx": "4.20.6",

@@ -44,6 +44,12 @@ yarn-error.*
 # testing
 coverage/
 
+# playwright
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/e2e/.artifacts/
+
 # annotation overlay — annotations.json is committed so the builder bot can read it on
 # the branch; screenshots may show user data and stay local, as do write temp/lock files.
 **/.prototype/screenshots/

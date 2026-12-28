@@ -32,6 +32,8 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@repo/e2e": "workspace:*",
     "@tailwindcss/postcss": "4.3.2",
     "@tooling/typescript": "workspace:*",
     "@types/node": "22.13.9",
