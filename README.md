@@ -265,16 +265,31 @@ score. The fuzz tests stay in the test run, at their default `FUZZ_RUNS=100`, be
 they kill mutants the example tests miss; their random seeds mean a score can move by
 a point or two between identical runs.
 
+Every test in the package runs in Stryker's initial (dry) run, not only tests that
+import a mutated file, so a run over files no test imports reports their mutants as
+_no coverage_ instead of aborting with "No tests were executed". A Vitest setup file
+(`tooling/mutation/vitest.stryker.setup.ts`) works around a Stryker Vitest-runner gap:
+when no test loads any mutated file, the dry run reports no coverage data at all, and
+Stryker would otherwise run every mutant against every test and call them _survived_.
+
+Changed files are handed to Stryker as exact patterns, with glob characters wrapped in
+character classes (`src/[id].ts` becomes `src/[[]id[]].ts`). Stryker cannot be made to
+select a name containing a backslash, a hidden (`.`) path segment, or a comma list in
+braces (`{a,b}`), so such files are listed as _not mutated_ in the job summary and
+flagged with a warning rather than mutated wrongly or dropped silently.
+
 **In CI** (`.github/workflows/mutation.yml`, on PRs into `main`, `develop` and
 `staging`), the job mutates only the production sources the PR changes in the target
 packages, and passes with "nothing to mutate" when there are none. A change to the
 harness itself (`tooling/mutation/` or the workflow) mutates everything instead. The
-HTML and JSON reports are uploaded as the `mutation-reports` artifact (kept 14 days),
-and the job summary lists the score per package and file and every surviving or
-uncovered mutant.
+HTML and JSON reports are uploaded as the `mutation-reports` artifact (kept 14 days).
+The job summary lists the score per package and per file, then surviving and uncovered
+mutants in separate sections, each capped at 50 per package, so untested code never
+pushes the survivors out.
 
 **Report-only for now.** Every package's `breakThreshold` is `null`, so a low score
-never fails the job. A Stryker crash or configuration error still does.
+never fails the job. A Stryker crash or configuration error still does; the other
+packages still run, and the summary marks the crashed one as failed.
 
 ### Baseline
 
@@ -292,9 +307,10 @@ covered mutant is killed (`errors.ts` scores 95.83%); `builder.ts`, `plugins.ts`
 `yoga.ts` have no tests. In `@repo/sms`, `webhook.ts` scores 67.31% with 17 survivors,
 and `providers/sent.ts` has no tests.
 
-`@repo/api` scored the same in all three runs. One of three `@repo/sms` runs scored
+`@repo/api` scored the same in all four runs. Two of four `@repo/sms` runs scored
 31.50%, with one more mutant killed and one more timed out; that is the fuzz-seed
-variance described above, so set thresholds a couple of points below the baseline.
+variance described above, so the table keeps the lower figure and thresholds should
+sit a couple of points below it.
 
 ### Enforcing a minimum score
 

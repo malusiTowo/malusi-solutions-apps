@@ -142,6 +142,10 @@
   which pnpm hoists to the root and resolves as the `@babel/core` peer of Next and
   React Native. It runs Vitest through its own `vitest.stryker.config.ts`, because the
   root config's `test.projects` globs resolve against Stryker's sandbox and match nothing.
+  Keep `vitest.related: false` and the config's setup file: together they make files no
+  test imports report NoCoverage, where Stryker would otherwise abort or call them
+  Survived. `mutate` entries escape globs with character classes, never backslashes,
+  because Stryker rewrites every `\` to `/`.
 - TypeScript configs are in `tooling/typescript`. `declaration` is off (packages are
   consumed as source, never emitted).
 
