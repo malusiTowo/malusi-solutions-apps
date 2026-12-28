@@ -6,6 +6,10 @@ module.exports = (api) => {
       // Routes live in src/app (matching tsconfig's `~/* -> ./src/*`), so the
       // Unistyles plugin must scan src, not a top-level app directory.
       ["react-native-unistyles/plugin", { root: "src" }],
+      // Dev-only: stamps data-source="file:line" for the annotation overlay. Adds
+      // nothing to release builds.
+      "@repo/annotate/babel",
+      // Reanimated/Worklets plugin must be listed last.
       "react-native-worklets/plugin",
     ],
   };

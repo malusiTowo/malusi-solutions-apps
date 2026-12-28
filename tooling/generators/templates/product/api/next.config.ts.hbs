@@ -1,3 +1,4 @@
+import { withAnnotate } from "@repo/annotate/next";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
@@ -8,6 +9,7 @@ const nextConfig: NextConfig = {
     "@{{name}}/core",
     "@repo/ai",
     "@repo/analytics",
+    "@repo/annotate",
     "@repo/api",
     "@repo/auth",
     "@repo/db",
@@ -23,7 +25,9 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: false },
 };
 
-export default withSentryConfig(nextConfig, {
+// withAnnotate stamps data-source="file:line" for the dev annotation overlay under
+// `next dev` only; `next build` gets the config untouched.
+export default withSentryConfig(withAnnotate(nextConfig), {
   // org/project come from SENTRY_ORG / SENTRY_PROJECT, written by the sentry driver.
   silent: !process.env.CI,
   telemetry: false,
