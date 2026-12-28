@@ -25,7 +25,12 @@ function RootLayout() {
                   headerShown: false,
                   contentStyle: { backgroundColor: "#0A0A0A" },
                 }}
-              />
+              >
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(auth)" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="organizations" options=\{{ presentation: "modal" }} />
+              </Stack>
             </ApiProvider>
           </AnalyticsProvider>
         </AuthProvider>

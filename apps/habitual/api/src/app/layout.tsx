@@ -1,15 +1,15 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { AnnotateMount } from "@repo/annotate/web/mount";
+import { clerkAppearance } from "@repo/auth/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { env } from "~/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Habitual — build habits that actually stick",
   description: "A universal habit tracker — gamified & AI-powered.",
 };
-
-const hasClerk = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const content = (
@@ -20,5 +20,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
-  return hasClerk ? <ClerkProvider>{content}</ClerkProvider> : content;
+  return env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+    <ClerkProvider appearance={clerkAppearance()} signInUrl="/sign-in" signUpUrl="/sign-up">
+      {content}
+    </ClerkProvider>
+  ) : (
+    content
+  );
 }

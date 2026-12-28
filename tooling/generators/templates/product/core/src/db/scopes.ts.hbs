@@ -1,0 +1,31 @@
+import { type ScopeInsert, tenantScope } from "@repo/db";
+import { apiKeys, items, organizationMembers, organizations } from "./schema";
+
+/**
+ * {{titleCase name}}'s tenant-owned tables. Every query on one of these goes through
+ * `scopedQuery` with its scope, which adds the tenant predicate and stamps the
+ * tenant on inserts — call sites never write either.
+ *
+ * Items belong to whichever tenant the request acts as: the signed-in user, or
+ * their active organization once `@repo/auth` resolves one. The kind column keeps
+ * the two apart. A table that must stay personal regardless of the active org
+ * declares `kind: "user"` and its resolvers use `withUserTenant`.
+ */
+export const itemScope = tenantScope(items, {
+  column: "tenantId",
+  kind: ["user", "org"],
+  kindColumn: "tenantKind",
+});
+
+export type NewItem = ScopeInsert<typeof itemScope>;
+
+/**
+ * Organization-owned tables, keyed by the Clerk org id: a scoped query run as
+ * `{ kind: "org" }` sees only the active organization's rows.
+ */
+export const organizationScope = tenantScope(organizations, { column: "clerkOrgId", kind: "org" });
+export const organizationMemberScope = tenantScope(organizationMembers, {
+  column: "tenantId",
+  kind: "org",
+});
+export const apiKeyScope = tenantScope(apiKeys, { column: "tenantId", kind: "org" });

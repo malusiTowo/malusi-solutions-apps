@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { H1, Muted, PrimaryButton, Screen } from "~/components/ui";
+import { clerkConfigured } from "~/lib/auth";
 
 export default function Onboarding() {
   const router = useRouter();
@@ -11,7 +12,17 @@ export default function Onboarding() {
       <H1>{{titleCase name}}</H1>
       <Muted>Welcome. This app is wired to the shared @repo/* bricks and your API.</Muted>
       <View style={styles.spacer} />
-      <PrimaryButton label="Get started" onPress={() => router.replace("/(tabs)")} />
+      <PrimaryButton
+        label="Get started"
+        onPress={() => router.replace(clerkConfigured ? "/(auth)/sign-up" : "/(tabs)")}
+      />
+      {clerkConfigured ? (
+        <PrimaryButton
+          label="I already have an account"
+          variant="outline"
+          onPress={() => router.replace("/(auth)/sign-in")}
+        />
+      ) : null}
     </Screen>
   );
 }

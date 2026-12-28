@@ -41,7 +41,7 @@ apps/
     api/      @habitual/api  — Next.js: hosts /api/graphql + Stripe webhooks + landing page
     mobile/   @habitual/mobile — Expo app
 packages/     generic logic bricks — no product-specific code
-  api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms
+  api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms  webhooks
   annotate     dev-only point-and-comment overlay for prototypes (web + native)
 tooling/
   typescript/  shared tsconfigs
@@ -180,11 +180,25 @@ One handle exposes all three access paths, and the choice matters:
 | `read` | HTTP      | reads; routed to a replica when `DATABASE_REPLICA_URLS` is set |
 | `pool` | WebSocket | interactive transactions — the only handle that supports them  |
 
+Tenant-owned tables are queried through a scope, never with a hand-written owner
+filter. The scope adds the tenant predicate to every statement and stamps the tenant
+on inserts; the tenant itself comes from the verified session via `withUserTenant`
+(or `withTenant`) in the resolver:
+
 ```ts
+// core/src/db/scopes.ts
+export const habitScope = tenantScope(habits, { column: "userId", kind: "user" });
+
 // core/src/db/habits.ts
-export const listHabits = (userId: string) =>
-  query("habit.list", ({ read }) => read.select().from(habits).where(eq(habits.userId, userId)));
+export const listHabits = () =>
+  scopedQuery("habit.list", habitScope, (t) => t.select().orderBy(desc(habits.createdAt)));
+
+// core/src/api/habit.ts
+resolve: (_parent, _args, ctx) => runEffect(ctx, withUserTenant(listHabits()));
 ```
+
+Paths that legitimately cross tenants (webhooks, identity tables) use
+`unsafeUnscopedQuery(operation, justification, f)`, so every one is greppable.
 
 Migrations live in `apps/<product>/core/drizzle/` and are committed:
 
@@ -220,6 +234,47 @@ Delivery status arrives by webhook at `/api/webhooks/sent`. `@repo/sms/webhook` 
 the HMAC signature and decodes the event; the product upserts it into `sms_messages`
 under a rank guard, so redelivered and out-of-order events converge on the right status
 rather than overwriting a `delivered` with a late `sent`.
+
+## Webhooks and billing
+
+Every webhook route is a `defineWebhook` from `@repo/webhooks`: it verifies the
+signature, records the event in the product's `webhook_events` ledger and runs the
+handler once, however often the provider redelivers. Stripe events sync into
+`subscriptions` and `entitlements` through `@repo/payments`; owners and admins start a
+checkout or open the billing portal with the `createCheckoutSession` and
+`createBillingPortalSession` mutations, and resolvers gate paid features with
+`requirePlan` / `requireEntitlement`.
+
+## Auth and organizations
+
+`@repo/auth` gives every product Clerk sessions with organizations, roles and
+permissions, organization API keys for machine callers, and a Clerk → database sync.
+Resolvers opt in per field with Pothos scopes:
+
+```ts
+builder.queryField("invoices", (t) =>
+  t.withAuth({ permission: "billing:manage" }).field({
+    type: [InvoiceType],
+    resolve: (_p, _a, ctx) => runEffect(ctx, withOrgTenant(listInvoices())),
+  }),
+);
+```
+
+API keys are sent as `x-api-key: mso_live_…` or `Authorization: Bearer mso_live_…` and
+act only for their organization, with only their scopes. Owners and admins manage them
+at `/account` (Habitual) or through the `createApiKey` / `revokeApiKey` mutations; the
+secret is returned once and never stored.
+
+Clerk dashboard steps per product (not automated):
+
+1. Enable **Organizations**. Optionally add an `org:owner` role; `org:admin` already
+   holds every permission except `org:delete`.
+2. Add a webhook endpoint at `<api url>/api/webhooks/clerk`, subscribed to `user.*`,
+   `organization.*` and `organizationMembership.*`, and store its signing secret as
+   `CLERK_WEBHOOK_SIGNING_SECRET`.
+3. Optionally store the instance's JWT public key as `CLERK_JWT_KEY` (networkless
+   verification) and the web origins as `CLERK_AUTHORIZED_PARTIES`.
+4. Set `API_KEY_PEPPER` before the first key is issued, if you want one.
 
 ## Prototype annotations
 

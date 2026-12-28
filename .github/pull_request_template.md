@@ -22,6 +22,7 @@ Notion: <!-- https://www.notion.so/... -->
 - [ ] `pnpm test` passes; new behaviour has unit tests
 - [ ] `pnpm test:fuzz` passes; new input-handling or domain logic has a `*.fuzz.test.ts` property
 - [ ] `pnpm codegen` leaves no diff (schema or client changes are committed)
+- [ ] GraphQL schema changes are backward compatible, or each breaking change is approved in `.github/schema-breaking-approvals.json` with a reason (`schema-compat` job; see CLAUDE.md "GraphQL compatibility")
 - [ ] Manually verified (describe how, or "n/a"):
 
 ## Security review

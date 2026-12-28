@@ -5,6 +5,9 @@ import { builder } from "./builder";
 import "./system";
 import "./habit";
 import "./sms";
+import "./organization";
+import "./api-keys";
+import "./billing";
 
 /**
  * Habitual's executable schema.

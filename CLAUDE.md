@@ -26,6 +26,10 @@
 - **Database connection + Effect query helpers** → `@repo/db` (generic, no tables).
   A product declares its own `Database` tag and drizzle schema in `core/src/db/`.
 - **SMS/WhatsApp/RCS transport** → `@repo/sms` (generic, no templates or numbers).
+- **Webhook pipeline + processed-events ledger** → `@repo/webhooks` (generic, no
+  table). A product declares `webhook_events` with `webhookEventColumns()`.
+- **Stripe billing, plans, entitlements** → `@repo/payments` (generic, no tables or
+  prices). A product supplies a `BillingStore`, its plan catalog and its tables.
 - **Design tokens** → `@repo/design`; they feed the Unistyles theme (native) and the
   Tailwind preset (web). Do not hardcode colors in apps.
 
@@ -73,6 +77,60 @@
   (`Habit.user`, a per-habit list, anything resolving by id inside a list) inherits
   both a DataLoader task and a depth-limiting task.
 
+## GraphQL compatibility (`tooling/schema-compat`)
+
+Installed mobile apps lag the API (store review, EAS Update adoption), so a merged
+schema must keep answering the operations older builds send.
+
+- **Deprecate before removing.** Mark a field `deprecationReason` first, ship the
+  client that stops using it, and remove it only once mobile adoption allows.
+  Removing a deprecated field is still a breaking change and still needs approval.
+- **Add, don't change.** Need a different type or a required argument? Add a new
+  field (or an optional argument) alongside the old one instead of editing it in place.
+  Removing an enum value or input field, or renaming anything, is a removal.
+- The `schema-compat` workflow (`.github/workflows/schema-compat.yml`) diffs every
+  `apps/*/core/schema.graphql` with GraphQL Inspector and fails on breaking changes.
+  The comparison is against the **merge base** of `HEAD` and the target branch (the
+  commit the PR's merge commit was built on, or a local branch's fork point), not the
+  branch tip, so base commits that landed later never show up as reverted. Base
+  schemas and base approvals are both read at that commit. Run it locally with
+  `vp run @tooling/schema-compat#compat --base origin/develop`.
+- Dangerous changes (e.g. an added enum value, a new default) are listed in the job
+  summary but pass. A schema missing on the base is reported as new; a deleted schema
+  is breaking. A break inside a type no client can use is downgraded to non-breaking.
+  "Can use" is computed by our own `reachableTypes`, not Inspector's: it starts from
+  the root types **and every directive's arguments** (executable ones come from client
+  operations; type-system ones are included to fail closed) and follows fields,
+  arguments, input fields, union members, interface implementations, an object's
+  interfaces and the unions containing it (fragment type conditions). Directive
+  changes, schema-level changes and anything whose type it can't identify are never
+  downgraded.
+- **Approving an intentional break**: add one entry per breaking change to
+  `.github/schema-breaking-approvals.json` in the same PR. The failing job summary
+  prints the entries to paste; fill in each `reason` (empty is rejected):
+  `{ "product": "habitual", "type": "FIELD_REMOVED", "path": "Query.habit", "reason": "…" }`.
+  Matching on product, type and path is exact and case-sensitive, and **one entry
+  approves exactly one change**. Every change has its own path: union members,
+  implemented interfaces and directive locations/arguments are addressed as
+  `Result.Member`, `Type.Interface`, `@directive.LOCATION` / `@directive.arg`, and any
+  other collision gets a `#2` suffix. An exact copy of an entry, or a key repeated
+  inside an object, is rejected.
+- Only entries **added by the PR** count; entries already at the merge base are
+  history and approve nothing, so a stale approval cannot wave through a later PR.
+  Leave merged entries in place as the audit trail. **Re-approving** a change that
+  comes back: keep the old entry and add a new one for the same target with a new
+  `reason`. Two entries for the same target both added by one PR are ambiguous and
+  fail the job. A malformed file in the PR fails the job. A malformed file on the base
+  only warns, so it cannot block its own repair; while it is broken, a PR entry whose
+  values all appear in it counts as stale.
+- **Who approves:** a reviewer other than the author, by approving the PR whose
+  diff contains the entry. `.github/CODEOWNERS` routes the file to the repo owner.
+  The allow-list was chosen over a PR label because GitHub cannot limit labelling
+  to reviewers (anyone with triage access can label, and a label leaves no diff).
+- An invalid head schema fails outright and is not approvable. An unparseable base
+  schema becomes an approvable `BASE_SCHEMA_INVALID` change so a repair PR is never
+  locked out. Renaming a product directory reads as a deletion plus a new product.
+
 ## Database (`@repo/db` + `core/src/db`)
 
 - Neon Postgres via Drizzle. `@repo/db` is product-agnostic: it exports
@@ -90,6 +148,89 @@
 - Migrations are committed under `core/drizzle/` and applied by the manually
   dispatched `migrate.yml` workflow. Never run them in CI.
 
+## Tenancy (`@repo/db` scoping)
+
+- `CurrentTenant` (`{ tenantId, kind: "user" | "org" }`) lives in `@repo/db` (also
+  `@repo/db/tenant`, effect-only). `@repo/auth` is the only thing that builds one:
+  resolvers wrap programs in `withTenant` / `withUserTenant`, which resolve it from
+  the verified session. A tenant id never comes from a GraphQL argument.
+- Tenant-owned tables are declared with `tenantScope(table, { column, kind })` in
+  `core/src/db/scopes.ts` and accessed only through `scopedQuery` /
+  `scopedTransaction`, which add the predicate to every select/update/delete, stamp
+  the tenant on inserts, and refuse a row or update naming another tenant. Data-layer
+  functions take no owner parameter.
+- New tables use `tenantId: tenantColumn()` (`tenant_id`), plus
+  `tenantKind: tenantKindColumn()` when either kind can own rows. Existing
+  owner-keyed tables (Habitual's `user_id`) name their column in the scope.
+- User-owned data uses `withUserTenant`, so an active org never changes whose rows
+  are read; a scope's `kind` makes a mismatch fail `FORBIDDEN` rather than compare
+  an org id against `user_id`.
+- There is no plain `query`. Everything not tenant-scoped — webhooks, identity
+  tables, probes — uses `unsafeUnscopedQuery(operation, justification, f)`. Habitual's
+  `escape-hatch.test.ts` pins every call site; adding one means editing that list.
+- Scoped builders are wrappers, not drizzle builders: drizzle's runtime lets a
+  second `.where()` replace the first, so nothing that could drop the predicate is
+  exposed — awaiting a statement or its `returning()` yields a frozen `{ then }`,
+  never a builder. Update/delete filters must be real `SQL` (an `undefined` from
+  `and()` is refused, not widened to the whole tenant). Joins and cross-table SQL go
+  through the escape hatch.
+- `DbError.reason` is classified from the SQLSTATE anywhere in the cause chain
+  (`23505` conflict, `23503`/`23502`/`23514` invalid_request, `42501` forbidden) with
+  fixed messages; everything else stays unclassified and masked. `requireRow` turns
+  an empty required lookup into `not_found`, identical for missing and foreign rows.
+- Row-level security is **not** enabled. It needs a non-owner, non-`BYPASSRLS` role
+  (Neon's default `neondb_owner` bypasses policies), its own connection string, and
+  `set_config('app.tenant_id', $1, true)` inside every statement's transaction — which
+  the HTTP driver cannot do outside a batch. Until then the scoped helpers are the
+  enforcement layer.
+- Integration tests use `@repo/db/testing` (PGlite, migrated with the committed
+  migrations). PGlite boots slowly under load, so its `beforeAll` needs a raised
+  `hookTimeout`.
+
+## Auth (`@repo/auth`)
+
+- `AuthContext` is `{ userId, sessionId, orgId, orgRole, orgPermissions, actor,
+authMethod, apiKeyId?, plan? }`. Build it with `anonymous`, `sessionAuth` and
+  `apiKeyAuth`, never by hand. An API key has `userId: null`: `requireUserId` and the
+  `authenticated` scope never pass for one.
+- Roles (`owner`/`admin`/`member`) and the permission vocabulary live in
+  `@repo/auth/permissions` (client-safe). A role's permissions come from
+  `RolePermissions`; a custom Clerk permission claim can only add a name already in
+  `Permissions`. `billing:manage` is held by owner and admin. Add new permissions to
+  the tuple — GraphQL enum, scopes, labels and key scopes all read it.
+- Guards: `requireUserId`, `requireOrg` (UNAUTHENTICATED signed out, FORBIDDEN with
+  no active org), `requirePermission(p)`. Pothos scopes: `authenticated`, `org`,
+  `permission: "x:y"`; a failed scope is UNAUTHENTICATED for anonymous callers and
+  FORBIDDEN otherwise. Scopes are UX; the guard or service is the authority.
+- `resolveTenant`/`withTenant` act as the active org when there is one (or the API
+  key's org), else the user. User-owned data keeps `withUserTenant`; org-only data
+  uses `withOrgTenant`.
+- Requests are authenticated by the runtime's `Authenticator`
+  (`AuthenticatorWithApiKeysLive` over `AuthConfigLive`, which reads `CLERK_*` and
+  `API_KEY_PEPPER` at layer construction). The Clerk client is cached per config.
+  Every failure resolves to `anonymous`; a request that _presented_ credentials
+  which failed is logged (reason only) and counted on `auth_verification_failures`.
+  `createGraphQLContext` never builds the runtime for a credential-less request, so
+  `health` still answers with no `DATABASE_URL`.
+- API keys: `mso_live_`/`mso_test_` + 32 CSPRNG bytes. Only SHA-256 (or HMAC under
+  `API_KEY_PEPPER`) is stored, with prefix and last four; the plaintext is a
+  `Redacted` returned once. Scopes must be delegable (`api_keys:manage` and
+  `org:delete` never are) and held by the creator. The product supplies an
+  `ApiKeyStore`; its `insert` must enforce the per-org cap atomically (Habitual locks
+  the organization row). The hash lookup reads the primary, not a replica, so a
+  revocation takes effect on the next request.
+- `@repo/auth/webhook` is SDK-free: `readSvixHeaders`, `verifySvixSignature`,
+  `isFreshSvixTimestamp`, `decodeClerkEvent` are separate so `@repo/webhooks/clerk`
+  can wrap them; the route itself is a `defineWebhook`. A product implements `ClerkSyncHandler`; every write is
+  version-guarded (upserts need a strictly newer Clerk version, deletions an equal or
+  newer one) and deletions are tombstones, so redelivered and reordered events
+  converge. Sync never writes `organizations.plan` — billing owns it.
+- UI: `@repo/auth/next` (themed Clerk pages, `OrgSwitcher`, server `AuthGate`),
+  `@repo/auth/next/middleware` (`createAuthMiddleware`: pages protected, webhooks and
+  `/api/graphql` always public), `@repo/auth/expo` (headless hooks over the XState
+  flows in `@repo/auth/flows`; screens live in the app so they use its Unistyles
+  kit). Every post-sign-in redirect goes through `safeRedirectPath`.
+
 ## Messaging (`@repo/sms`)
 
 - Sent.dm adapter behind an `SmsProvider` tag, mirroring `@repo/ai`'s provider
@@ -102,6 +243,46 @@
   missing key must not take down unrelated procedures.
 - Delivery webhooks are unordered. Status is advanced only by a rank-guarded upsert
   (`SmsStatusRank`), so a late `sent` can never overwrite a `delivered`.
+
+## Webhooks (`@repo/webhooks`)
+
+- Every webhook route is `export const POST = defineWebhook({ ...adapter, secret,
+runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
+  Status codes are fixed there: 501 unconfigured (or `enabled: false`), 400 missing
+  signature headers, 413 oversized, 401 invalid or stale signature, 200 `ignored` for
+  shapes not modelled (and for a missing event id), 200 `duplicate` when already
+  processed, **409 while another delivery holds the claim** (a 200 would stop the
+  provider retrying an event nobody finished), 500 only for handler or ledger failures.
+- Everything before the claim is pure and runs outside the product runtime, so
+  unsigned traffic never builds a layer or touches the database. Adapter throws fail
+  closed (401 / ignored), never 500.
+- The ledger claims with one `INSERT … ON CONFLICT DO UPDATE`: exactly one concurrent
+  delivery wins; `failed` rows and `processing` rows past their lease
+  (`DEFAULT_LEASE_SECONDS`, database clock) are re-claimed; settling needs the claim
+  token. It stores ids, type, attempts, duplicates, a body SHA-256 and a short error
+  summary — never the payload. Handlers must still be idempotent: a crash after side
+  effects and before settling is retried.
+
+## Payments (`@repo/payments`)
+
+- `Payments` (`PaymentsLive` reads `STRIPE_SECRET_KEY` at construction; a missing key
+  fails the first call with `not_configured`, like `SentLive`). Stripe errors become
+  `PaymentsError` with fixed messages; transient ones are retried with backoff under
+  one idempotency key. `@repo/payments/model` is the SDK-free subpath for schemas.
+- State lives in the product's `billing_customers`, `subscriptions`, `entitlements`,
+  keyed by `@repo/db`'s tenant (`tenant_id` + `tenant_kind`) behind a `BillingStore`.
+  `organizations.plan` (and so an API key's `AuthContext.plan`) is written only by
+  `applySubscription`, in the transaction that derives entitlements. Sessions carry no
+  plan; gate with `requirePlan` / `requireEntitlement`, which read the database.
+- A webhook's tenant comes from `billing_customers`, linked by `ensureCustomer` before
+  any checkout exists — never from Stripe metadata. Subscription rows only move
+  forward (`last_event_at`), never leave a terminal status (`canceled`), never change
+  tenant; a same-second tie re-fetches from Stripe.
+- Checkout and the portal require a signed-in member holding `billing:manage` (API
+  keys are refused), take the tenant from the verified org, validate return URLs
+  against the allow-list (`NEXT_PUBLIC_APP_URL`, `STRIPE_PORTAL_RETURN_URL`), refuse a
+  second subscription (`CONFLICT`) and are rate-limited per tenant.
+- Tests use `@repo/payments/testing` (`makeMemoryBillingStore`, `makeFakePayments`).
 
 ## AI engine (`@repo/ai`)
 
