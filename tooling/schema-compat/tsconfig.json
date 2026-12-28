@@ -1,0 +1,10 @@
+{
+  "extends": "@tooling/typescript/internal-package.json",
+  "compilerOptions": {
+    // Node-only CI tooling (never bundled for a browser), like @tooling/factory.
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
+}

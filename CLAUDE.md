@@ -77,6 +77,60 @@
   (`Habit.user`, a per-habit list, anything resolving by id inside a list) inherits
   both a DataLoader task and a depth-limiting task.
 
+## GraphQL compatibility (`tooling/schema-compat`)
+
+Installed mobile apps lag the API (store review, EAS Update adoption), so a merged
+schema must keep answering the operations older builds send.
+
+- **Deprecate before removing.** Mark a field `deprecationReason` first, ship the
+  client that stops using it, and remove it only once mobile adoption allows.
+  Removing a deprecated field is still a breaking change and still needs approval.
+- **Add, don't change.** Need a different type or a required argument? Add a new
+  field (or an optional argument) alongside the old one instead of editing it in place.
+  Removing an enum value or input field, or renaming anything, is a removal.
+- The `schema-compat` workflow (`.github/workflows/schema-compat.yml`) diffs every
+  `apps/*/core/schema.graphql` with GraphQL Inspector and fails on breaking changes.
+  The comparison is against the **merge base** of `HEAD` and the target branch (the
+  commit the PR's merge commit was built on, or a local branch's fork point), not the
+  branch tip, so base commits that landed later never show up as reverted. Base
+  schemas and base approvals are both read at that commit. Run it locally with
+  `vp run @tooling/schema-compat#compat --base origin/develop`.
+- Dangerous changes (e.g. an added enum value, a new default) are listed in the job
+  summary but pass. A schema missing on the base is reported as new; a deleted schema
+  is breaking. A break inside a type no client can use is downgraded to non-breaking.
+  "Can use" is computed by our own `reachableTypes`, not Inspector's: it starts from
+  the root types **and every directive's arguments** (executable ones come from client
+  operations; type-system ones are included to fail closed) and follows fields,
+  arguments, input fields, union members, interface implementations, an object's
+  interfaces and the unions containing it (fragment type conditions). Directive
+  changes, schema-level changes and anything whose type it can't identify are never
+  downgraded.
+- **Approving an intentional break**: add one entry per breaking change to
+  `.github/schema-breaking-approvals.json` in the same PR. The failing job summary
+  prints the entries to paste; fill in each `reason` (empty is rejected):
+  `{ "product": "habitual", "type": "FIELD_REMOVED", "path": "Query.habit", "reason": "…" }`.
+  Matching on product, type and path is exact and case-sensitive, and **one entry
+  approves exactly one change**. Every change has its own path: union members,
+  implemented interfaces and directive locations/arguments are addressed as
+  `Result.Member`, `Type.Interface`, `@directive.LOCATION` / `@directive.arg`, and any
+  other collision gets a `#2` suffix. An exact copy of an entry, or a key repeated
+  inside an object, is rejected.
+- Only entries **added by the PR** count; entries already at the merge base are
+  history and approve nothing, so a stale approval cannot wave through a later PR.
+  Leave merged entries in place as the audit trail. **Re-approving** a change that
+  comes back: keep the old entry and add a new one for the same target with a new
+  `reason`. Two entries for the same target both added by one PR are ambiguous and
+  fail the job. A malformed file in the PR fails the job. A malformed file on the base
+  only warns, so it cannot block its own repair; while it is broken, a PR entry whose
+  values all appear in it counts as stale.
+- **Who approves:** a reviewer other than the author, by approving the PR whose
+  diff contains the entry. `.github/CODEOWNERS` routes the file to the repo owner.
+  The allow-list was chosen over a PR label because GitHub cannot limit labelling
+  to reviewers (anyone with triage access can label, and a label leaves no diff).
+- An invalid head schema fails outright and is not approvable. An unparseable base
+  schema becomes an approvable `BASE_SCHEMA_INVALID` change so a repair PR is never
+  locked out. Renaming a product directory reads as a deletion plus a new product.
+
 ## Database (`@repo/db` + `core/src/db`)
 
 - Neon Postgres via Drizzle. `@repo/db` is product-agnostic: it exports

@@ -1,0 +1,5 @@
+# Approving an intentional GraphQL breaking change, or changing the gate that
+# enforces it, needs the owner's review. See CLAUDE.md, "GraphQL compatibility".
+/.github/schema-breaking-approvals.json @malusiTowo
+/.github/workflows/schema-compat.yml @malusiTowo
+/tooling/schema-compat/ @malusiTowo
