@@ -7,6 +7,8 @@ import {
   maskApiKey,
   OrgRoles,
   type Permission,
+  PermissionLabels,
+  permissionEnumName,
   Permissions,
 } from "@repo/auth";
 import type { SendRecipient, SendResult } from "@repo/sms";
@@ -30,14 +32,13 @@ export const SmsStatusEnum = builder.enumType("SmsStatus", { values: SmsStatuses
 export const SmsChannelEnum = builder.enumType("SmsChannel", { values: SmsChannels });
 export const SmsDirectionEnum = builder.enumType("SmsDirection", { values: SmsDirections });
 
-/** `billing:manage` → `BILLING_MANAGE`: GraphQL enum names cannot contain a colon. */
-export const permissionEnumName = (permission: Permission): string =>
-  permission.toUpperCase().replace(/[^A-Z0-9]/g, "_");
-
 export const PermissionEnum = builder.enumType("Permission", {
   values: Object.fromEntries(
-    Permissions.map((permission) => [permissionEnumName(permission), { value: permission }]),
-  ) as Record<string, { value: Permission }>,
+    Permissions.map((permission) => [
+      permissionEnumName(permission),
+      { value: permission, description: PermissionLabels[permission] },
+    ]),
+  ) as Record<string, { value: Permission; description: string }>,
 });
 export const OrgRoleEnum = builder.enumType("OrgRole", { values: OrgRoles });
 export const AuthMethodEnum = builder.enumType("AuthMethod", {
