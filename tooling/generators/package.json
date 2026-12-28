@@ -11,6 +11,6 @@
     "@tooling/typescript": "workspace:*",
     "@types/node": "22.13.9",
     "node-plop": "0.32.3",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   }
 }

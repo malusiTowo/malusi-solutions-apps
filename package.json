@@ -26,7 +26,7 @@
     "@tooling/factory": "workspace:*",
     "fast-check": "5.0.1",
     "tsx": "4.20.6",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vite-plus": "0.2.9"
   },
   "engines": {
