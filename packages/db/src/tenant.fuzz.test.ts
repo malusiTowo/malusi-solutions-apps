@@ -5,6 +5,20 @@ import { makeTenant, MAX_TENANT_ID_LENGTH, TenantKinds } from "./tenant";
 
 fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
 
+/** Lone surrogates, found code unit by code unit rather than with the schema's regex. */
+const isWellFormedUtf16 = (id: string): boolean => {
+  for (let i = 0; i < id.length; i++) {
+    const unit = id.charCodeAt(i);
+    if (unit >= 0xdc00 && unit <= 0xdfff) return false;
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = id.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      i++;
+    }
+  }
+  return true;
+};
+
 /**
  * What an accepted id must never contain, restated independently of the schema.
  * The schema rejects more than this (all of Unicode's format characters), so the
@@ -14,6 +28,7 @@ const violatesKnownRules = (id: string): boolean =>
   id.length === 0 ||
   id.length > MAX_TENANT_ID_LENGTH ||
   id.trim() !== id ||
+  !isWellFormedUtf16(id) ||
   [...id].some((char) => {
     const code = char.codePointAt(0) ?? 0;
     const control = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
@@ -31,9 +46,11 @@ const ids = fc.oneof(
   fc.string(),
   fc.string({ unit: "grapheme" }),
   fc.string({ unit: "binary" }),
+  // Raw UTF-16 code units, so lone and reversed surrogates occur often.
+  fc.string({ unit: fc.integer({ min: 0, max: 0xffff }).map((unit) => String.fromCharCode(unit)) }),
   fc.string({ minLength: MAX_TENANT_ID_LENGTH - 2, maxLength: MAX_TENANT_ID_LENGTH + 2 }),
   fc.constantFrom("' OR '1'='1", "user_a; drop table habits; --", "%", "_", "\\", "user_a\u0000"),
-  // A well-formed id with one invisible or control character spliced in.
+  // A well-formed id with one invisible, control or lone-surrogate character spliced in.
   fc
     .tuple(
       fc.stringMatching(/^[a-z_]{1,20}$/),
@@ -46,6 +63,11 @@ const ids = fc.oneof(
         "\uFEFF",
         "\u202E",
         "\u00AD",
+        "\uD800",
+        "\uDBFF",
+        "\uDC00",
+        "\uDFFF",
+        "\uDC00\uD800",
       ),
       fc.stringMatching(/^[a-z_]{1,20}$/),
     )
