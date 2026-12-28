@@ -21,7 +21,7 @@ export {
   type AnnotationStoreService,
   type StoreError,
 } from "./store";
-export { StoreBusyError, StoreIoError, UnsafePathError } from "./fs";
+export { STORE_MARKER, StoreBusyError, StoreIoError, UnsafePathError } from "./fs";
 export {
   ANNOTATIONS_FILE_NAME,
   isInside,

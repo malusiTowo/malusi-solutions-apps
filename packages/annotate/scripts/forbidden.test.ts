@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { OVERLAY_MARKER, STORE_MARKER } from "../src/markers";
+import { OVERLAY_MARKER } from "../src/overlay-marker";
+import { STORE_MARKER } from "../src/server/fs";
 import { findForbidden } from "./forbidden";
 
 describe("production bundle scanner", () => {

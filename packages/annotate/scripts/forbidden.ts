@@ -1,4 +1,5 @@
-import { OVERLAY_MARKER, STORE_MARKER } from "../src/markers";
+import { OVERLAY_MARKER } from "../src/overlay-marker";
+import { STORE_MARKER } from "../src/server/fs";
 
 export interface ForbiddenPattern {
   readonly name: string;

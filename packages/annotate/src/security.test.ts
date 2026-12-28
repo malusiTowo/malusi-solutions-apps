@@ -46,6 +46,17 @@ describe("static safety checks", () => {
     }
   });
 
+  it("keeps each bundle-scan marker inside the code it proves shipped", () => {
+    const importers = sources(SRC)
+      .filter((file) => readFileSync(file, "utf8").includes(`from "../overlay-marker"`))
+      .map((file) => relative(SRC, file));
+    expect(new Set(importers)).toEqual(new Set(["native/overlay.tsx", "web/overlay.tsx"]));
+    const storeMarkerDefinitions = sources(SRC)
+      .filter((file) => /repo-annotate-store/.test(readFileSync(file, "utf8")))
+      .map((file) => relative(SRC, file));
+    expect(storeMarkerDefinitions).toEqual(["server/fs.ts"]);
+  });
+
   it("keeps the core entry free of Node, DOM-overlay and React Native imports", () => {
     const core = [
       "index.ts",

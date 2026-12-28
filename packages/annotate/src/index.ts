@@ -77,4 +77,4 @@ export {
   type DevApiEnv,
 } from "./gate";
 export { formatSource, parseSourceAttribute } from "./source";
-export { DEFAULT_ENDPOINT_PATH, OVERLAY_MARKER, SOURCE_ATTRIBUTE, STORE_MARKER } from "./markers";
+export { DEFAULT_ENDPOINT_PATH, SOURCE_ATTRIBUTE } from "./markers";

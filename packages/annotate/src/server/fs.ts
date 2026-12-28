@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { Data, Duration, Effect, Schedule } from "effect";
-import { STORE_MARKER } from "../markers";
+
+/**
+ * Written into the store's lock file. Defined here, in the store's own I/O module, so
+ * finding it in production output (`scripts/check-production-bundles.ts`) means the
+ * store itself shipped.
+ */
+export const STORE_MARKER = "repo-annotate-store";
 
 export class StoreIoError extends Data.TaggedError("StoreIoError")<{
   readonly operation: string;

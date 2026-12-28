@@ -24,7 +24,7 @@ import {
   type SaveNoteInput,
   type SaveNoteOutput,
 } from "../machine";
-import { OVERLAY_MARKER } from "../markers";
+import { OVERLAY_MARKER } from "../overlay-marker";
 import { actionLabels, relativeTime, statusLabels, truncateMiddle } from "../react/format";
 import { useAnnotations } from "../react/use-annotations";
 import {

@@ -12,7 +12,8 @@ import {
   type SaveNoteInput,
   type SaveNoteOutput,
 } from "../machine";
-import { DEFAULT_ENDPOINT_PATH, OVERLAY_MARKER } from "../markers";
+import { DEFAULT_ENDPOINT_PATH } from "../markers";
+import { OVERLAY_MARKER } from "../overlay-marker";
 import { useAnnotations } from "../react/use-annotations";
 import type { Annotation } from "../schema";
 import { formatSource } from "../source";
@@ -353,15 +354,23 @@ export function AnnotateOverlay(props: AnnotateOverlayProps) {
         </>
       ) : null}
       {active && openNote && capture === null ? (
-        <NotePanel
-          note={openNote}
-          anchor={locateNote(document, openNote)}
-          onClose={() => setOpenNoteId(null)}
-          onAction={(action) => {
-            const status = nextStatus(openNote.status, action);
-            if (status) void annotations.setStatus(openNote.id, status);
-          }}
-        />
+        <>
+          <Highlight
+            tone="selected"
+            rect={locateNote(document, openNote)}
+            label={`Note ${annotations.notes.indexOf(openNote) + 1}`}
+            {...(openNote.source ? { source: formatSource(openNote.source) } : {})}
+          />
+          <NotePanel
+            note={openNote}
+            anchor={locateNote(document, openNote)}
+            onClose={() => setOpenNoteId(null)}
+            onAction={(action) => {
+              const status = nextStatus(openNote.status, action);
+              if (status) void annotations.setStatus(openNote.id, status);
+            }}
+          />
+        </>
       ) : null}
       {toast}
       <Launcher active={active} openCount={openCount} onToggle={() => send({ type: "TOGGLE" })} />

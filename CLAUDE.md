@@ -111,6 +111,36 @@
   deterministic keyword classifier. Providers are adapters — Anthropic is the default.
 - Default model id: `claude-opus-4-8` (`DEFAULT_MODEL`).
 
+## Annotation overlay (`@repo/annotate`) — dev only
+
+- Point-and-comment notes on a running prototype. Core (record schema, client, XState
+  machines, gating) at `.`, overlays at `./web` and `./native`, the file-backed API at
+  `./server`, transforms at `./babel` (Metro) and `./next` (`withAnnotate`).
+- Notes land in `apps/<product>/.prototype/annotations.json` — committed, so the
+  builder bot reads them on the branch. Screenshots go to `.prototype/screenshots/`,
+  gitignored (they can show user data). The file is excluded from `vp fmt`; its
+  serializer owns the layout (sorted by `createdAt`, keys in schema order).
+- **Production exclusion is load-bearing and fails closed.** Mount only through
+  `AnnotateMount` (`./web/mount`) / `AnnotateNativeMount` (`./native/mount`): each
+  gates a dynamic `import()` on a literal `process.env.NODE_ENV` / `__DEV__` so the
+  bundler drops the overlay. The route gates its `import("@repo/annotate/server")` the
+  same way, and the handler re-checks at runtime (404 under `NODE_ENV=production`, on
+  Vercel, or with NODE_ENV unset — `ANNOTATE_DEV_API=1` cannot override any of those).
+  The transforms only run for `next dev` / Metro `isDev`. `pnpm annotate:check-bundles`
+  (a CI step after Build) fails if overlay, store or `data-source` strings ship.
+- The dev API refuses non-local Host headers (DNS rebinding), cross-origin browser
+  requests, and — when `ANNOTATE_DEV_TOKEN` is set — requests without
+  `x-annotate-token`. Payloads go through the Effect Schema with excess keys rejected;
+  ids must be UUIDs; every path resolves inside `.prototype/` and screenshots are named
+  from the id and magic-byte sniffed.
+- `./babel` and `./next/loader` are CommonJS with JSDoc types on purpose: Babel and
+  Turbopack `require()` them in plain Node, and packages here have no build step.
+- Native hit-testing uses React Native's dev element inspector
+  (`react-native/src/private/.../getInspectorDataForViewAtPoint`) and reads
+  `testID`/`nativeID`/`data-source` off the fiber chain. The mount must be the **last
+  child of the root view** — the inspector searches the overlay's siblings. Both are
+  private RN surfaces: re-check `native/inspector.ts` on React Native upgrades.
+
 ## Tooling
 
 - **oxlint** and **oxfmt** via `vp lint` / `vp fmt`, configured in the root
