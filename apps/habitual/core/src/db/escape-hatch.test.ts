@@ -11,12 +11,7 @@ const ALLOWED: ReadonlyArray<string> = [
   "scripts/seed.ts: seed.user",
   "src/db/api-keys.ts: apiKey.findByHash",
   "src/db/habits.ts: db.ping",
-  "src/db/identity.ts: clerk.deleteMembership",
-  "src/db/identity.ts: clerk.deleteOrganization",
-  "src/db/identity.ts: clerk.deleteUser",
-  "src/db/identity.ts: clerk.upsertMembership",
-  "src/db/identity.ts: clerk.upsertOrganization",
-  "src/db/identity.ts: clerk.upsertUser",
+  "src/db/identity.ts: clerk.sync",
   "src/db/sms.ts: sms.applyStatusEvent",
 ];
 

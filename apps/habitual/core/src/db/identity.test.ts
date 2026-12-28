@@ -113,6 +113,29 @@ describe("Clerk sync", () => {
     });
   });
 
+  // QA finding: a membership event older than its user's or org's deletion revived it.
+  it("never creates an active membership for a user deleted at or after the event", async () => {
+    await apply({ _tag: "UserDeleted", userId: "user_zoe", version: at(10) }, joined(5));
+    expect((await members()).filter((row) => row.deletedAt === null)).toEqual([]);
+    await apply(joined(10));
+    expect((await members()).filter((row) => row.deletedAt === null)).toEqual([]);
+  });
+
+  it("never creates an active membership in an organization deleted at or after the event", async () => {
+    await apply(orgDeleted(10), joined(5));
+    expect((await members()).filter((row) => row.deletedAt === null)).toEqual([]);
+  });
+
+  it("treats Clerk deletions as final: a newer upsert does not revive a deleted org or user", async () => {
+    await apply(orgDeleted(10), org(20, "Revived?"));
+    expect((await orgs())[0]?.deletedAt).not.toBeNull();
+    await apply(
+      { _tag: "UserDeleted", userId: "user_zoe", version: at(10) },
+      { _tag: "UserUpserted", user: { id: "user_zoe", displayName: "Back" }, version: at(20) },
+    );
+    expect((await database.orm.select().from(users))[0]?.deletedAt).not.toBeNull();
+  });
+
   it("role changes apply in version order", async () => {
     await apply(joined(10), joined(30, "org:admin"), joined(20, "org:member"));
     expect((await members())[0]?.role).toBe("org:admin");
