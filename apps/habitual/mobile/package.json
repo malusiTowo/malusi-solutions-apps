@@ -11,15 +11,15 @@
     "clean": "rm -rf .expo node_modules expo-export"
   },
   "dependencies": {
-    "@apollo/client": "4.2.10",
-    "@clerk/clerk-expo": "2.19.31",
+    "@apollo/client": "4.3.12",
+    "@clerk/clerk-expo": "2.20.0",
     "@habitual/core": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@repo/analytics": "workspace:*",
     "@repo/annotate": "workspace:*",
     "@repo/auth": "workspace:*",
     "@repo/design": "workspace:*",
-    "@sentry/react-native": "8.17.2",
+    "@sentry/react-native": "8.41.0",
     "@xstate/react": "6.1.0",
     "expo": "57.0.4",
     "expo-application": "~57.0.0",
@@ -38,7 +38,7 @@
     "expo-updates": "~57.0.6",
     "graphql": "16.14.2",
     "posthog-react-native": "4.54.4",
-    "react": "19.2.7",
+    "react": "19.3.1",
     "react-native": "0.86.0",
     "react-native-edge-to-edge": "1.8.1",
     "react-native-gesture-handler": "~2.32.0",
@@ -57,7 +57,7 @@
     "@graphql-codegen/cli": "7.2.0",
     "@graphql-codegen/client-preset": "6.1.2",
     "@tooling/typescript": "workspace:*",
-    "@types/react": "19.2.7",
+    "@types/react": "19.3.4",
     "typescript": "6.0.3"
   }
 }
