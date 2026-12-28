@@ -1,0 +1,6 @@
+# Workspace config for `maestro test .maestro/`. Only top-level Flows run;
+# subflows/ holds steps the Flows include with `runFlow`, never run on their own.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true

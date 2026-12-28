@@ -1,0 +1,114 @@
+# Edge cases around the create-habit modal: an empty name, closing without
+# saving, padded input, creating twice in a row, the `habitual://` deep link,
+# and a relaunch mid-flow. Every name carries the run's timestamp so nothing
+# left over from an earlier run can match.
+appId: com.malusisolutions.habitual
+name: Create a habit (edge cases)
+tags:
+  - habitual
+---
+- evalScript: ${output.run = '' + Date.now()}
+- runFlow: subflows/open-home.yaml
+
+# An empty name closes the modal and creates nothing.
+- tapOn:
+    id: tab-new-habit
+- scrollUntilVisible:
+    element:
+      id: new-habit-create
+    direction: DOWN
+- tapOn:
+    id: new-habit-create
+- extendedWaitUntil:
+    visible:
+      id: tab-new-habit
+    timeout: 10000
+- assertNotVisible:
+    id: session-habit
+
+# Closing with ✕ discards what was typed.
+- tapOn:
+    id: tab-new-habit
+- tapOn:
+    id: new-habit-name
+- inputText: Discarded ${output.run}
+- tapOn:
+    id: new-habit-close
+- extendedWaitUntil:
+    visible:
+      id: tab-new-habit
+    timeout: 10000
+- assertNotVisible:
+    id: session-habit
+- assertNotVisible: Discarded ${output.run}
+
+# Leading and trailing whitespace is trimmed before the habit is created.
+- tapOn:
+    id: tab-new-habit
+- tapOn:
+    id: new-habit-name
+- inputText: "  Padded ${output.run}  "
+- scrollUntilVisible:
+    element:
+      id: new-habit-create
+    direction: DOWN
+- tapOn:
+    id: new-habit-create
+- scrollUntilVisible:
+    element:
+      text: Padded ${output.run}
+    direction: DOWN
+- takeScreenshot: edge-01-trimmed
+
+# Two creates in a row both land, newest first, with the same name kept twice.
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: tab-new-habit
+      - tapOn:
+          id: new-habit-name
+      - inputText: Twice ${output.run}
+      - scrollUntilVisible:
+          element:
+            id: new-habit-create
+          direction: DOWN
+      - tapOn:
+          id: new-habit-create
+      - extendedWaitUntil:
+          notVisible:
+            id: new-habit-create
+          timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: session-habit
+      index: 2
+    direction: DOWN
+- assertVisible:
+    text: Twice ${output.run}
+    index: 1
+- takeScreenshot: edge-02-created-twice
+
+# The scheme opens the modal directly.
+- openLink: habitual://new-habit
+- extendedWaitUntil:
+    visible:
+      id: new-habit-name
+    timeout: 15000
+- takeScreenshot: edge-03-deep-link
+- tapOn:
+    id: new-habit-close
+
+# A relaunch mid-flow starts over cleanly: nothing typed survives.
+- tapOn:
+    id: tab-new-habit
+- tapOn:
+    id: new-habit-name
+- inputText: Relaunched ${output.run}
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: onboarding-sign-in
+    timeout: 60000
+- assertNotVisible: Relaunched ${output.run}

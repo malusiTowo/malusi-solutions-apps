@@ -1,0 +1,24 @@
+# Cold-starts the app from a clean install state and lands on the Home tab.
+# Without a Clerk key the auth gate is relaxed and onboarding goes straight to
+# the tabs; with one, sign-in.yaml signs in with the test account.
+appId: com.malusisolutions.habitual
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+# A release build on a freshly booted emulator can take a while to draw.
+- extendedWaitUntil:
+    visible:
+      id: onboarding-sign-in
+    timeout: 90000
+- tapOn:
+    id: onboarding-sign-in
+- runFlow:
+    when:
+      visible:
+        id: sign-in-identifier
+    file: sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-new-habit
+    timeout: 30000
