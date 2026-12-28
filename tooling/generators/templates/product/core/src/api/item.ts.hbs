@@ -42,8 +42,10 @@ const parseCreateItem = decodeInput(CreateItemSchema);
 /** Ids are UUIDs; anything else is the caller's mistake, not a database fault. */
 const parseItemId = decodeInput(Schema.UUID);
 
+// A signed-in user, or any caller acting for an organization (including an API
+// key). `withTenant` decides whose items those are: the active org, else the user.
 builder.queryField("items", (t) =>
-  t.withAuth({ authenticated: true }).field({
+  t.withAuth({ $any: { authenticated: true, org: true } }).field({
     type: [ItemType],
     resolve: (_parent, _args, ctx) => runEffect(ctx, withTenant(listItems())),
   }),
@@ -51,7 +53,7 @@ builder.queryField("items", (t) =>
 
 /** `NOT_FOUND` for a missing id and for another tenant's alike, so existence never leaks. */
 builder.queryField("item", (t) =>
-  t.withAuth({ authenticated: true }).field({
+  t.withAuth({ $any: { authenticated: true, org: true } }).field({
     type: ItemType,
     args: { id: t.arg.id({ required: true }) },
     resolve: (_parent, args, ctx) => runEffect(ctx, withTenant(getItem(parseItemId(args.id)))),
@@ -59,7 +61,7 @@ builder.queryField("item", (t) =>
 );
 
 builder.mutationField("createItem", (t) =>
-  t.withAuth({ authenticated: true }).field({
+  t.withAuth({ $any: { authenticated: true, org: true } }).field({
     type: ItemType,
     args: { input: t.arg({ type: CreateItemInput, required: true }) },
     resolve: (_parent, args, ctx) => {

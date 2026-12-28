@@ -1,4 +1,5 @@
 import { type AuthContext, CurrentUser, withUserTenant } from "@repo/api";
+import { anonymous, sessionAuth } from "@repo/auth";
 import type { TestDatabase } from "@repo/db/testing";
 import { type SendResult, SmsError, SmsProvider, SmsStatusRank } from "@repo/sms";
 import { eq } from "drizzle-orm";
@@ -56,7 +57,7 @@ const fakeProvider = (send: () => Effect.Effect<SendResult, SmsError>) =>
       }),
   });
 
-const SENDER: AuthContext = { userId: "user_2abc", sessionId: "sess_1" };
+const SENDER: AuthContext = sessionAuth({ userId: "user_2abc", sessionId: "sess_1" });
 
 let database: TestDatabase<HabitualSchema>;
 
@@ -123,7 +124,7 @@ describe("sendSms", () => {
 
   it("fails without sending or writing when there is no signed-in user", async () => {
     let sent = false;
-    const exit = await send({ userId: null, sessionId: null }, () =>
+    const exit = await send(anonymous, () =>
       Effect.sync(() => {
         sent = true;
         return result;

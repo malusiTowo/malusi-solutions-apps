@@ -1,12 +1,24 @@
-import { Tabs } from "expo-router";
+import { AuthGate } from "@repo/auth/expo";
+import { Redirect, Tabs } from "expo-router";
 import { Text } from "react-native";
 import type { ColorValue } from "react-native";
+import { clerkConfigured } from "~/lib/auth";
 
 function TabIcon({ icon, color }: { icon: string; color: ColorValue }) {
   return <Text style=\{{ fontSize: 22, color }}>{icon}</Text>;
 }
 
+/** Signed-out users go to sign-in once Clerk is configured. UX only: the API authorizes every request. */
 export default function TabsLayout() {
+  if (!clerkConfigured) return <AppTabs />;
+  return (
+    <AuthGate signedOut={<Redirect href="/(auth)/sign-in" />}>
+      <AppTabs />
+    </AuthGate>
+  );
+}
+
+function AppTabs() {
   return (
     <Tabs
       screenOptions=\{{

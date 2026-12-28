@@ -12,15 +12,24 @@ export {
   unsafeUnscopedQuery,
   unsafeUnscopedTransaction,
 } from "./client";
+export { ApiKeyStoreLive, makeApiKeyStore } from "./api-keys";
 export { createHabit, listHabits, ping } from "./habits";
+export { clerkSyncHandler } from "./identity";
+export { getOrganization } from "./organizations";
 export { toHabit, toUser } from "./mappers";
 export {
+  type ApiKeyRow,
+  apiKeys,
   habitColor,
   habits,
   type HabitRow,
   type NewHabitRow,
   type NewSmsMessageRow,
   type NewUserRow,
+  type OrganizationMemberRow,
+  organizationMembers,
+  type OrganizationRow,
+  organizations,
   smsDirection,
   SmsDirections,
   smsMessages,
@@ -29,7 +38,15 @@ export {
   users,
   type UserRow,
 } from "./schema";
-export { habitScope, type NewHabit, type NewSmsMessage, smsMessageScope } from "./scopes";
+export {
+  apiKeyScope,
+  habitScope,
+  type NewHabit,
+  type NewSmsMessage,
+  organizationMemberScope,
+  organizationScope,
+  smsMessageScope,
+} from "./scopes";
 export {
   applyStatusEvent,
   getSmsMessage,

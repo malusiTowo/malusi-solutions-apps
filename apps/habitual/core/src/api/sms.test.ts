@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import type { AuthContext } from "@repo/api";
+import { anonymous, layerAuthConfig, sessionAuth } from "@repo/auth";
 import type { DatabaseHandle } from "@repo/db";
-import { SentLive } from "@repo/sms";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { Layer, ManagedRuntime } from "effect";
@@ -10,7 +10,7 @@ import { type ExecutionResult, graphql } from "graphql";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Database, type HabitualSchema } from "../db/client";
 import * as dbSchema from "../db/schema";
-import type { AppEnv } from "./runtime";
+import { type AppEnv, makeAppLayer } from "./runtime";
 import { schema } from "./schema";
 
 /**
@@ -22,7 +22,8 @@ import { schema } from "./schema";
 const ALICE = "user_alice";
 const BOB = "user_bob";
 
-const asUser = (userId: string): AuthContext => ({ userId, sessionId: `sess_${userId}` });
+const asUser = (userId: string): AuthContext =>
+  sessionAuth({ userId, sessionId: `sess_${userId}` });
 
 const SMS_MESSAGE = /* GraphQL */ `
   query SmsMessage($messageId: String!) {
@@ -73,7 +74,9 @@ beforeAll(async () => {
   // `getSmsMessage` reaches only `read`; the PGlite driver shares drizzle's
   // Postgres query builder, so the SQL it runs is the SQL production runs.
   const handle = { db: orm, read: orm } as unknown as DatabaseHandle<HabitualSchema>;
-  runtime = ManagedRuntime.make(Layer.mergeAll(Layer.succeed(Database, handle), SentLive));
+  runtime = ManagedRuntime.make(
+    makeAppLayer({ database: Layer.succeed(Database, handle), authConfig: layerAuthConfig() }),
+  );
 });
 
 afterAll(async () => {
@@ -120,7 +123,7 @@ describe("smsMessage authorization", () => {
   });
 
   it("rejects an anonymous caller", async () => {
-    const result = await smsMessage({ userId: null, sessionId: null }, "msg_alice");
+    const result = await smsMessage(anonymous, "msg_alice");
 
     expect(result.data).toEqual({ smsMessage: null });
     expect(result.errors?.map((error) => error.extensions["code"])).toEqual(["UNAUTHENTICATED"]);

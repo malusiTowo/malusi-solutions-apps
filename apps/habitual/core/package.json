@@ -9,7 +9,8 @@
     "./analytics": "./src/analytics.ts",
     "./models": "./src/models/index.ts",
     "./db": "./src/db/index.ts",
-    "./sms": "./src/sms/index.ts"
+    "./sms": "./src/sms/index.ts",
+    "./identity": "./src/identity/index.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules",
@@ -25,6 +26,7 @@
     "@repo/ai": "workspace:*",
     "@repo/analytics": "workspace:*",
     "@repo/api": "workspace:*",
+    "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/sms": "workspace:*",
     "drizzle-orm": "0.45.2",

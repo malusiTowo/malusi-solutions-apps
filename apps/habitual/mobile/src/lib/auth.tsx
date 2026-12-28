@@ -1,13 +1,10 @@
 import { ClerkProvider } from "@clerk/clerk-expo";
+import { createSecureTokenCache } from "@repo/auth/expo";
 import * as SecureStore from "expo-secure-store";
 import type { ReactNode } from "react";
 
-/** Secure token cache backed by the device keychain. */
-const tokenCache = {
-  getToken: (key: string) => SecureStore.getItemAsync(key),
-  saveToken: (key: string, value: string) => SecureStore.setItemAsync(key, value),
-  clearToken: (key: string) => SecureStore.deleteItemAsync(key),
-};
+/** Session tokens live in the device keychain, never in AsyncStorage. */
+const tokenCache = createSecureTokenCache(SecureStore);
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
