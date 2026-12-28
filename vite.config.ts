@@ -47,6 +47,9 @@ export default defineConfig({
       // codegen first, but rewritten verbatim by `pnpm codegen`.
       "**/src/gql/**",
       "**/schema.graphql",
+      // Written by the annotation dev API (and edited by the builder bot); its
+      // serializer owns the layout.
+      "**/.prototype/**",
       // build artifacts (also gitignored)
       "**/.next/**",
       "**/dist/**",
