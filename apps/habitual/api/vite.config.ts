@@ -1,6 +1,8 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // Lets Vitest resolve the app's `~/*` alias (tsconfig paths), as Next does.
+  resolve: { tsconfigPaths: true },
   run: {
     tasks: {
       build: {
