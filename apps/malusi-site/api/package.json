@@ -1,0 +1,33 @@
+{
+  "name": "@malusi-site/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "start": "next start --port 3001",
+    "clean": "rm -rf .next node_modules"
+  },
+  "dependencies": {
+    "@malusi-site/core": "workspace:*",
+    "@repo/design": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@t3-oss/env-nextjs": "0.13.11",
+    "@xstate/react": "6.1.0",
+    "effect": "3.21.4",
+    "next": "16.2.10",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "xstate": "5.33.5",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.2",
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "tailwindcss": "4.3.2",
+    "typescript": "6.0.3"
+  }
+}

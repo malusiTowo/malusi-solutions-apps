@@ -1,0 +1,81 @@
+.main {
+  padding: clamp(24px, 5cqi, 72px) clamp(14px, 3cqi, 40px);
+  font-family: system-ui, sans-serif;
+}
+
+.title {
+  margin-bottom: 24px;
+  font-size: clamp(26px, 3cqi, 40px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.list {
+  display: grid;
+  gap: 14px;
+}
+
+.card {
+  display: grid;
+  align-content: end;
+  height: 100%;
+  min-height: 300px;
+  padding: 22px;
+  background: var(--site-bg);
+  color: var(--site-ink);
+}
+
+.card:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.sample {
+  margin-bottom: auto;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(64px, 8cqi, 124px);
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+}
+
+.card[data-look="editorial"] .sample {
+  font-weight: 300;
+}
+
+.card[data-look="gallery"] .sample {
+  font-size: clamp(52px, 6cqi, 96px);
+  font-weight: 750;
+  font-stretch: 125%;
+}
+
+.card[data-look="playful"] {
+  border-radius: 34px;
+  background: var(--block-2);
+}
+
+.card[data-look="playful"] .sample {
+  font-weight: 800;
+  font-stretch: 88%;
+  letter-spacing: -0.03em;
+}
+
+.name {
+  margin-top: 40px;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.summary {
+  max-width: 40ch;
+  line-height: 1.4;
+}
+
+@container page (min-width: 800px) {
+  .list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .card {
+    min-height: 540px;
+  }
+}

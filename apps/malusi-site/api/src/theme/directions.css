@@ -1,0 +1,77 @@
+/*
+ * Site-only theme values. Components read these variables and never hold a colour
+ * themselves. The root values dress the pages around the prototypes (index, 404 and
+ * the review bar); each direction then sets its own.
+ */
+:root {
+  --site-bg: #eceef1;
+  --site-surface: #ffffff;
+  --site-ink: #14171c;
+  --site-muted: #565d68;
+  --site-line: #cdd2da;
+  --site-accent: #002fa7;
+  --site-on-accent: #ffffff;
+  --site-focus: #2f6bff;
+
+  --review-bg: #14171c;
+  --review-raised: #262b33;
+  --review-ink: #f4f6f8;
+  --review-muted: #a9b1bd;
+  --review-line: #39404b;
+  --review-mark: #ffd84d;
+  --review-on-mark: #14171c;
+  --review-bar: 52px;
+}
+
+[data-direction="editorial"] {
+  --site-bg: #ffffff;
+  --site-surface: #f0f1f3;
+  --site-ink: #0b0c0e;
+  --site-muted: #50535a;
+  --site-line: #d9dbdf;
+  --site-accent: #002fa7;
+  --site-on-accent: #ffffff;
+  --site-focus: #002fa7;
+}
+
+[data-direction="gallery"] {
+  --site-bg: #0c0e11;
+  --site-surface: #171a1f;
+  --site-ink: #f3f5f7;
+  --site-muted: #a3abb6;
+  --site-line: #2b3038;
+  --site-accent: #f3f5f7;
+  --site-on-accent: #0c0e11;
+  --site-focus: #9ecbff;
+
+  /* Low-chroma pairs for placeholder frames: light source, then shadow. */
+  --tone-1a: #7e97a8;
+  --tone-1b: #18242e;
+  --tone-2a: #a89b8c;
+  --tone-2b: #2a2320;
+  --tone-3a: #8c9f8f;
+  --tone-3b: #18251f;
+  --tone-4a: #a08ea6;
+  --tone-4b: #251d2c;
+  --tone-5a: #b3a27f;
+  --tone-5b: #2b2618;
+  --tone-6a: #9aa1ad;
+  --tone-6b: #1e2127;
+}
+
+[data-direction="playful"] {
+  --site-bg: #e8e6fb;
+  --site-surface: #ffffff;
+  --site-ink: #1b1437;
+  --site-muted: #514a70;
+  --site-line: #c9c4ec;
+  --site-accent: #ff5a3c;
+  --site-on-accent: #1b1437;
+  --site-focus: #1b1437;
+
+  --block-1: #ff7a5c;
+  --block-2: #ffcb2e;
+  --block-3: #7cc4ff;
+  --block-4: #ff9ccb;
+  --block-5: #5fd6a0;
+}

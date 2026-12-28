@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "../theme/directions.css";
+@config "../../tailwind.config.ts";
+
+body {
+  background: var(--site-bg);
+  color: var(--site-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--site-focus);
+  outline-offset: 3px;
+}
