@@ -23,7 +23,7 @@
     "fast-check": "5.0.1",
     "tsx": "4.20.6",
     "typescript": "6.0.3",
-    "vite-plus": "0.2.9"
+    "vite-plus": "1.5.1"
   },
   "engines": {
     "node": ">=22",
