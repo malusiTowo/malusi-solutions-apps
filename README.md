@@ -42,6 +42,7 @@ apps/
     mobile/   @habitual/mobile — Expo app
 packages/     generic logic bricks — no product-specific code
   api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms  webhooks
+  annotate     dev-only point-and-comment overlay for prototypes (web + native)
 tooling/
   typescript/  shared tsconfigs
   factory/     the project factory — provisioning drivers + `pnpm factory` CLI
@@ -89,6 +90,7 @@ pnpm test          # vp test (Vitest, all packages from the root config)
 pnpm test:fuzz     # only *.fuzz.test.ts (fast-check), at FUZZ_RUNS=1000 by default
 pnpm codegen       # schema.graphql from Pothos, then typed documents for mobile
 pnpm build         # vp run: Next build + Expo export, cached
+pnpm annotate:check-bundles   # after build: no dev annotation code in production output
 ```
 
 Both codegen artifacts — `apps/<product>/core/schema.graphql` and
@@ -273,6 +275,23 @@ Clerk dashboard steps per product (not automated):
 3. Optionally store the instance's JWT public key as `CLERK_JWT_KEY` (networkless
    verification) and the web origins as `CLERK_AUTHORIZED_PARTIES`.
 4. Set `API_KEY_PEPPER` before the first key is issued, if you want one.
+
+## Prototype annotations
+
+In development every product carries a point-and-comment overlay (`@repo/annotate`).
+On the web, press **Alt+Shift+A** (or the floating **Annotate** button), hover to
+highlight, click to comment. On mobile, tap **Annotate**, then tap an element. Each
+note records the route, a locator (selector / `data-testid` on web, `testID` /
+`nativeID` on native), the element's box, a screenshot, and the `file:line` the dev
+transforms stamped as `data-source` — so the builder bot can go straight to the code.
+
+Notes are written by the api dev server to `apps/<product>/.prototype/annotations.json`
+(committed) through `/api/dev/annotations`; screenshots stay local in
+`.prototype/screenshots/`. The overlay, the transforms and the API exist only in
+development: production builds drop them, the route answers 404 in production and on
+Vercel, and CI scans the build output to prove it. For a phone on your LAN, point
+`EXPO_PUBLIC_ANNOTATE_API_URL` at your machine and set a shared `ANNOTATE_DEV_TOKEN` /
+`EXPO_PUBLIC_ANNOTATE_TOKEN`.
 
 ## Environment
 

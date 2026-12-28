@@ -1,4 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { AnnotateMount } from "@repo/annotate/web/mount";
 import { clerkAppearance } from "@repo/auth/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   const content = (
     <html lang="en">
-      <body className="min-h-screen bg-background text-foreground antialiased">{children}</body>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        {children}
+        <AnnotateMount />
+      </body>
     </html>
   );
   return env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
