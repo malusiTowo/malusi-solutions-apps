@@ -74,6 +74,8 @@ describe("billing boundary", () => {
   });
 });
 
+type SubscriptionEvent = Extract<BillingEvent, { readonly _tag: "SubscriptionChanged" }>;
+
 describe("subscription sync under arbitrary delivery order", () => {
   const live: ReadonlyArray<SubscriptionStatus> = [
     "incomplete",
@@ -93,7 +95,7 @@ describe("subscription sync under arbitrary delivery order", () => {
     )
     .map(([times, statuses, ending]) => {
       const sorted = [...times].sort((a, b) => a - b);
-      return sorted.map((at, index): BillingEvent => {
+      return sorted.map((at, index): SubscriptionEvent => {
         const last = index === sorted.length - 1;
         const status = last && ending !== undefined ? ending : (statuses[index] ?? "active");
         return {
