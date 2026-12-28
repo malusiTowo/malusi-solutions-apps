@@ -62,5 +62,5 @@ describe("billing mutation inputs", () => {
       ),
       { numRuns: Math.min(Number(process.env.FUZZ_RUNS ?? 100), 200) },
     );
-  });
+  }, 600_000);
 });

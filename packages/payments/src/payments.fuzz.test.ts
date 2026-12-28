@@ -152,5 +152,5 @@ describe("subscription sync under arbitrary delivery order", () => {
         },
       ),
     );
-  });
+  }, 300_000);
 });

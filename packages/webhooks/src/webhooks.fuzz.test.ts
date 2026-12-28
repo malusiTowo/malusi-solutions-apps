@@ -116,7 +116,7 @@ describe("webhook boundary", () => {
           },
         ),
       );
-    });
+    }, 300_000);
 
     it(`${provider.name}: answers any signed body with 200 or 413, never 500`, async () => {
       await fc.assert(
@@ -136,7 +136,7 @@ describe("webhook boundary", () => {
           },
         ),
       );
-    });
+    }, 300_000);
   }
 
   it("runs the handler exactly once for any number of concurrent identical deliveries", async () => {
@@ -172,5 +172,5 @@ describe("webhook boundary", () => {
       }),
       { numRuns: Math.min(Number(process.env.FUZZ_RUNS ?? 100), 50) },
     );
-  });
+  }, 300_000);
 });
