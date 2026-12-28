@@ -17,6 +17,6 @@
   "devDependencies": {
     "@tooling/typescript": "workspace:*",
     "@types/node": "22.13.9",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   }
 }
