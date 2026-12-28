@@ -129,6 +129,51 @@
   migrations). PGlite boots slowly under load, so its `beforeAll` needs a raised
   `hookTimeout`.
 
+## Auth (`@repo/auth`)
+
+- `AuthContext` is `{ userId, sessionId, orgId, orgRole, orgPermissions, actor,
+authMethod, apiKeyId?, plan? }`. Build it with `anonymous`, `sessionAuth` and
+  `apiKeyAuth`, never by hand. An API key has `userId: null`: `requireUserId` and the
+  `authenticated` scope never pass for one.
+- Roles (`owner`/`admin`/`member`) and the permission vocabulary live in
+  `@repo/auth/permissions` (client-safe). A role's permissions come from
+  `RolePermissions`; a custom Clerk permission claim can only add a name already in
+  `Permissions`. `billing:manage` is held by owner and admin. Add new permissions to
+  the tuple — GraphQL enum, scopes, labels and key scopes all read it.
+- Guards: `requireUserId`, `requireOrg` (UNAUTHENTICATED signed out, FORBIDDEN with
+  no active org), `requirePermission(p)`. Pothos scopes: `authenticated`, `org`,
+  `permission: "x:y"`; a failed scope is UNAUTHENTICATED for anonymous callers and
+  FORBIDDEN otherwise. Scopes are UX; the guard or service is the authority.
+- `resolveTenant`/`withTenant` act as the active org when there is one (or the API
+  key's org), else the user. User-owned data keeps `withUserTenant`; org-only data
+  uses `withOrgTenant`.
+- Requests are authenticated by the runtime's `Authenticator`
+  (`AuthenticatorWithApiKeysLive` over `AuthConfigLive`, which reads `CLERK_*` and
+  `API_KEY_PEPPER` at layer construction). The Clerk client is cached per config.
+  Every failure resolves to `anonymous`; a request that _presented_ credentials
+  which failed is logged (reason only) and counted on `auth_verification_failures`.
+  `createGraphQLContext` never builds the runtime for a credential-less request, so
+  `health` still answers with no `DATABASE_URL`.
+- API keys: `mso_live_`/`mso_test_` + 32 CSPRNG bytes. Only SHA-256 (or HMAC under
+  `API_KEY_PEPPER`) is stored, with prefix and last four; the plaintext is a
+  `Redacted` returned once. Scopes must be delegable (`api_keys:manage` and
+  `org:delete` never are) and held by the creator. The product supplies an
+  `ApiKeyStore`; its `insert` must enforce the per-org cap atomically (Habitual locks
+  the organization row). The hash lookup reads the primary, not a replica, so a
+  revocation takes effect on the next request.
+- `@repo/auth/webhook` is SDK-free: `readSvixHeaders`, `verifySvixSignature`,
+  `isFreshSvixTimestamp`, `decodeClerkEvent` are separate so a generic webhook
+  pipeline can wrap them; `receiveClerkWebhook` + `clerkWebhookResponse` is the
+  whole flow for a route. A product implements `ClerkSyncHandler`; every write is
+  version-guarded (upserts need a strictly newer Clerk version, deletions an equal or
+  newer one) and deletions are tombstones, so redelivered and reordered events
+  converge. Sync never writes `organizations.plan` — billing owns it.
+- UI: `@repo/auth/next` (themed Clerk pages, `OrgSwitcher`, server `AuthGate`),
+  `@repo/auth/next/middleware` (`createAuthMiddleware`: pages protected, webhooks and
+  `/api/graphql` always public), `@repo/auth/expo` (headless hooks over the XState
+  flows in `@repo/auth/flows`; screens live in the app so they use its Unistyles
+  kit). Every post-sign-in redirect goes through `safeRedirectPath`.
+
 ## Messaging (`@repo/sms`)
 
 - Sent.dm adapter behind an `SmsProvider` tag, mirroring `@repo/ai`'s provider

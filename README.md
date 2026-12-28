@@ -233,6 +233,37 @@ the HMAC signature and decodes the event; the product upserts it into `sms_messa
 under a rank guard, so redelivered and out-of-order events converge on the right status
 rather than overwriting a `delivered` with a late `sent`.
 
+## Auth and organizations
+
+`@repo/auth` gives every product Clerk sessions with organizations, roles and
+permissions, organization API keys for machine callers, and a Clerk → database sync.
+Resolvers opt in per field with Pothos scopes:
+
+```ts
+builder.queryField("invoices", (t) =>
+  t.withAuth({ permission: "billing:manage" }).field({
+    type: [InvoiceType],
+    resolve: (_p, _a, ctx) => runEffect(ctx, withOrgTenant(listInvoices())),
+  }),
+);
+```
+
+API keys are sent as `x-api-key: mso_live_…` or `Authorization: Bearer mso_live_…` and
+act only for their organization, with only their scopes. Owners and admins manage them
+at `/account` (Habitual) or through the `createApiKey` / `revokeApiKey` mutations; the
+secret is returned once and never stored.
+
+Clerk dashboard steps per product (not automated):
+
+1. Enable **Organizations**. Optionally add an `org:owner` role; `org:admin` already
+   holds every permission except `org:delete`.
+2. Add a webhook endpoint at `<api url>/api/webhooks/clerk`, subscribed to `user.*`,
+   `organization.*` and `organizationMembership.*`, and store its signing secret as
+   `CLERK_WEBHOOK_SIGNING_SECRET`.
+3. Optionally store the instance's JWT public key as `CLERK_JWT_KEY` (networkless
+   verification) and the web origins as `CLERK_AUTHORIZED_PARTIES`.
+4. Set `API_KEY_PEPPER` before the first key is issued, if you want one.
+
 ## Environment
 
 There is **no root `.env`**. Each deployable owns its own:
