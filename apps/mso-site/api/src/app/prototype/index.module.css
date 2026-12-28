@@ -1,0 +1,102 @@
+.root {
+  min-height: 100dvh;
+  padding: clamp(24px, 4vw, 56px);
+  background: #fff;
+  color: #18181b;
+  font:
+    400 1.0625rem/1.55 "Schibsted Grotesk Variable",
+    sans-serif;
+}
+
+.root header {
+  max-width: 44rem;
+}
+
+.root h1 {
+  margin-bottom: 12px;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.root ol {
+  display: grid;
+  gap: 16px;
+  margin: 36px 0 24px;
+}
+
+.root li {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(24px, 3vw, 40px);
+}
+
+.open {
+  margin-bottom: auto;
+  padding-bottom: 8vw;
+  text-decoration: none;
+}
+
+.open:hover h2 {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+}
+
+.root h2 {
+  font-size: clamp(2.25rem, 3.8vw, 3.5rem);
+  line-height: 1;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-weight: 600;
+}
+
+.root li[data-direction="register"] {
+  background: #edf3f0;
+  color: #0c3529;
+}
+
+.root li[data-direction="register"] h2 {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.root li[data-direction="stack"] {
+  background: #0a1238;
+  color: #f1f4ff;
+  font-family: "Mona Sans Variable", sans-serif;
+}
+
+.root li[data-direction="stack"] h2 {
+  color: #ff6f52;
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.root li[data-direction="studio"] {
+  background: #f5ca58;
+  color: #4b0f24;
+  font-family: "Figtree Variable", sans-serif;
+}
+
+.root li[data-direction="studio"] h2 {
+  font-family: "Besley Variable", serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 900px) {
+  .root ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .root li {
+    min-height: 420px;
+  }
+}
