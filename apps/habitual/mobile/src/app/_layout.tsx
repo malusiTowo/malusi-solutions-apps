@@ -26,7 +26,9 @@ function RootLayout() {
                 }}
               >
                 <Stack.Screen name="index" />
+                <Stack.Screen name="(auth)" />
                 <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="organizations" options={{ presentation: "modal" }} />
                 <Stack.Screen name="habit/[id]" />
                 <Stack.Screen name="new-habit" options={{ presentation: "modal" }} />
               </Stack>
