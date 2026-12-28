@@ -10,7 +10,7 @@ import { Levels, type Level, type ProductReport } from "./types";
  */
 export function escapeMarkdown(text: string): string {
   return text
-    .replace(/\r\n|[\r\n\u2028\u2029]/g, " ")
+    .replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, " ")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -32,7 +32,7 @@ function longestBacktickRun(text: string): number {
  * instead, padded when the content itself starts or ends with a backtick.
  */
 export function codeSpan(text: string): string {
-  const flat = text.replace(/\r\n|[\r\n\u2028\u2029]/g, " ");
+  const flat = text.replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, " ");
   const fence = "`".repeat(longestBacktickRun(flat) + 1);
   const pad = flat.startsWith("`") || flat.endsWith("`") ? " " : "";
   return `${fence}${pad}${flat}${pad}${fence}`;

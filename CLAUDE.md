@@ -93,8 +93,14 @@ schema must keep answering the operations older builds send.
   `vp run @tooling/schema-compat#compat --base origin/develop`.
 - Dangerous changes (e.g. an added enum value, a new default) are listed in the job
   summary but pass. A schema missing on the base is reported as new; a deleted schema
-  is breaking. Changes inside a type no root field can reach are downgraded to
-  non-breaking; directive changes never are, since a directive is not a type.
+  is breaking. A break inside a type no client can use is downgraded to non-breaking.
+  "Can use" is computed by our own `reachableTypes`, not Inspector's: it starts from
+  the root types **and every directive's arguments** (executable ones come from client
+  operations; type-system ones are included to fail closed) and follows fields,
+  arguments, input fields, union members, interface implementations, an object's
+  interfaces and the unions containing it (fragment type conditions). Directive
+  changes, schema-level changes and anything whose type it can't identify are never
+  downgraded.
 - **Approving an intentional break**: add one entry per breaking change to
   `.github/schema-breaking-approvals.json` in the same PR. The failing job summary
   prints the entries to paste; fill in each `reason` (empty is rejected):
@@ -103,13 +109,16 @@ schema must keep answering the operations older builds send.
   approves exactly one change**. Every change has its own path: union members,
   implemented interfaces and directive locations/arguments are addressed as
   `Result.Member`, `Type.Interface`, `@directive.LOCATION` / `@directive.arg`, and any
-  other collision gets a `#2` suffix. Two entries for the same product, type and path,
-  or a key repeated inside an object, are rejected.
+  other collision gets a `#2` suffix. An exact copy of an entry, or a key repeated
+  inside an object, is rejected.
 - Only entries **added by the PR** count; entries already at the merge base are
   history and approve nothing, so a stale approval cannot wave through a later PR.
-  Leave merged entries in place as the audit trail. A malformed file in the PR fails
-  the job. A malformed file on the base only warns, so it cannot block its own repair;
-  while it is broken, a PR entry whose values all appear in it counts as stale.
+  Leave merged entries in place as the audit trail. **Re-approving** a change that
+  comes back: keep the old entry and add a new one for the same target with a new
+  `reason`. Two entries for the same target both added by one PR are ambiguous and
+  fail the job. A malformed file in the PR fails the job. A malformed file on the base
+  only warns, so it cannot block its own repair; while it is broken, a PR entry whose
+  values all appear in it counts as stale.
 - **Who approves:** a reviewer other than the author, by approving the PR whose
   diff contains the entry. `.github/CODEOWNERS` routes the file to the repo owner.
   The allow-list was chosen over a PR label because GitHub cannot limit labelling

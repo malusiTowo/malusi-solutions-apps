@@ -169,7 +169,7 @@ describe("renderText", () => {
           file: "apps/::error::x/core/schema.graphql",
           status: "invalid",
           changes: [],
-          error: "Syntax Error\n::warning::y",
+          error: "Syntax Error\n::warning::y\u2028::error::q",
         },
       ],
       breaking: [],
@@ -178,7 +178,7 @@ describe("renderText", () => {
       passed: false,
     });
     for (const line of text.trimEnd().split("\n")) expect(line).toMatch(LINE_START);
-    expect(text).toContain("  error: Syntax Error\\n::warning::y");
+    expect(text).toContain("  error: Syntax Error\\n::warning::y\\u2028::error::q");
     expect(text).toContain("warning: base file broken\\n::error::z");
   });
 });
