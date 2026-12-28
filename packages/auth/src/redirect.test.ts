@@ -25,6 +25,29 @@ describe("safeRedirectPath", () => {
     }
   });
 
+  // QA finding: dot segments collapse during URL resolution, after the input checks.
+  it("refuses paths that only become scheme-relative once dot segments collapse", () => {
+    for (const value of [
+      "/.//evil.com",
+      "/..//evil.com",
+      "/%2e//evil.com",
+      "/a/..//evil.com",
+      "/%2E%2E//evil.com",
+      "/./\\evil.com",
+      "/%2e%2e/%2fevil.com",
+      "/a/b/../..//evil.com",
+      "/.%2e//evil.com",
+    ]) {
+      expect(safeRedirectPath(value, "/fallback")).toBe("/fallback");
+      expect(
+        safeRedirectPath(`https://app.example${value}`, "/fallback", {
+          origin: "https://app.example",
+        }),
+      ).toBe("/fallback");
+    }
+    expect(safeRedirectPath("/a/../account", "/fallback")).toBe("/account");
+  });
+
   it("reduces an absolute URL on the app's own origin to its path, and only that origin", () => {
     const origin = "https://app.example";
     expect(safeRedirectPath("https://app.example/account?x=1", "/f", { origin })).toBe(

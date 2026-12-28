@@ -96,12 +96,50 @@ describe("API key format", () => {
 });
 
 describe("redirects", () => {
+  /** Paths assembled from the characters that matter: slashes, dots and their encodings. */
+  const tricky = fc
+    .array(
+      fc.constantFrom(
+        "/",
+        "\\",
+        ".",
+        "..",
+        "%2e",
+        "%2E",
+        "%2f",
+        "%2F",
+        "%5c",
+        "%5C",
+        "evil.com",
+        "a",
+        "?",
+        "#",
+        "@",
+        ":",
+      ),
+      { minLength: 1, maxLength: 10 },
+    )
+    .map((parts) => parts.join(""));
+
+  /** `/<dot segments><separator>evil.com`: the shape that collapses to `//evil.com`. */
+  const dotted = fc
+    .tuple(
+      fc.array(fc.constantFrom(".", "..", "%2e", "%2E", "%2e%2e", ".%2e", "a"), { maxLength: 4 }),
+      fc.constantFrom("//", "/\\", "/%2f", "/%2F", "/%5c", "/%5C"),
+    )
+    .map(([segments, separator]) => `/${segments.join("/")}${separator}evil.com`);
+
   it("only ever return a same-origin absolute path", async () => {
     await fc.assert(
       fc.property(
         fc.oneof(
           fc.string(),
           fc.webUrl(),
+          tricky,
+          dotted,
+          dotted.map((path) => `https://app.example${path}`),
+          tricky.map((path) => `/${path}`),
+          tricky.map((path) => `https://app.example/${path}`),
           fc.constantFrom(
             "//evil.com",
             "/\\evil.com",
@@ -120,6 +158,10 @@ describe("redirects", () => {
           expect(result.startsWith("//")).toBe(false);
           expect(result).not.toMatch(/\\/);
           expect(new URL(result, "https://app.example").origin).toBe("https://app.example");
+          // Following the redirect again must land on the same path: no second hop.
+          expect(new URL(new URL(result, "https://app.example").href).origin).toBe(
+            "https://app.example",
+          );
         },
       ),
     );
