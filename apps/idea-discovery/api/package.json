@@ -21,7 +21,7 @@
     "@repo/auth": "workspace:*",
     "@repo/design": "workspace:*",
     "@repo/ui": "workspace:*",
-    "@sentry/nextjs": "10.64.0",
+    "@sentry/nextjs": "10.75.2",
     "@t3-oss/env-nextjs": "0.13.11",
     "@xstate/react": "6.1.0",
     "effect": "3.21.4",
