@@ -17,10 +17,12 @@ export default function Onboarding() {
       </View>
       <View style={styles.actions}>
         <PrimaryButton
+          testID="onboarding-get-started"
           label="Get started"
           onPress={() => router.replace(clerkConfigured ? "/(auth)/sign-up" : "/(tabs)")}
         />
         <PrimaryButton
+          testID="onboarding-sign-in"
           label="I already have an account"
           variant="outline"
           onPress={() => router.replace(clerkConfigured ? "/(auth)/sign-in" : "/(tabs)")}

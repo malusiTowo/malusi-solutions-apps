@@ -7,6 +7,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { Card, Chip, H1, HabitRow, MultiRing, Muted, SectionHeader } from "~/components/ui";
 import { registerForPushNotificationsAsync } from "~/lib/notifications";
 import { HealthQuery } from "~/lib/queries";
+import { sessionHabitMeta, useSessionHabits } from "~/lib/session-habits";
 
 const WEEK = [
   { day: "M", done: true },
@@ -48,6 +49,7 @@ export default function Home() {
   // `retry: false` needs no equivalent. `errorPolicy: "all"` keeps `data` alongside
   // errors, which is what a status indicator on an unconfigured box wants.
   const health = useQuery(HealthQuery, { errorPolicy: "all" });
+  const sessionHabits = useSessionHabits();
 
   useEffect(() => {
     // Prompt for notification permission on first Home render (skeleton).
@@ -116,6 +118,15 @@ export default function Home() {
 
       <SectionHeader title="Today" trailing="3 of 5 done" />
       <View style={styles.habits}>
+        {sessionHabits.map((h) => (
+          <HabitRow
+            key={h.key}
+            testID="session-habit"
+            name={h.name}
+            meta={sessionHabitMeta(h.status)}
+            color={h.color}
+          />
+        ))}
         {HABITS.map((h) => (
           <HabitRow
             key={h.id}
