@@ -10,6 +10,8 @@ fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
 const APP = "com.example.app";
 const check: FlowCheck = { appId: APP, subflow: false, fileExists: () => true };
 const known = [...KNOWN_COMMANDS];
+const unescape = (s: string) =>
+  s.replaceAll("%0A", "\n").replaceAll("%0D", "\r").replaceAll("%25", "%");
 
 /** YAML-ish noise: real Flow fragments spliced with arbitrary text. */
 const yamlish = fc
@@ -99,8 +101,6 @@ describe("annotations (fuzz)", () => {
   });
 
   it("escapes reversibly", async () => {
-    const unescape = (s: string) =>
-      s.replaceAll("%0A", "\n").replaceAll("%0D", "\r").replaceAll("%25", "%");
     await fc.assert(
       fc.property(fc.string(), (text) => {
         expect(unescape(escapeData(text))).toBe(text);

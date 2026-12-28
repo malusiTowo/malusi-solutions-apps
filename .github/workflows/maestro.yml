@@ -39,6 +39,9 @@ jobs:
       products: ${{ steps.check.outputs.products }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The jobs run the PR's code; nothing needs the token after checkout.
+          persist-credentials: false
 
       - uses: voidzero-dev/setup-vp@313600b80b104eadebb9111787d37a2e83e014ca # v1.17.0
         with:
@@ -78,6 +81,9 @@ jobs:
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The jobs run the PR's code; nothing needs the token after checkout.
+          persist-credentials: false
 
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup || true

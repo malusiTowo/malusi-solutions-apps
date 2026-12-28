@@ -32,6 +32,12 @@ describe(".github/workflows/maestro.yml", () => {
     for (const job of Object.values(workflow.jobs)) expect(job.permissions).toBeUndefined();
   });
 
+  it("does not keep the token in the checkout", () => {
+    for (const step of steps.filter((s) => s.uses?.startsWith("actions/checkout@"))) {
+      expect(step.with?.["persist-credentials"]).toBe(false);
+    }
+  });
+
   it("uses no secrets", () => {
     expect(source).not.toMatch(/\$\{\{\s*secrets\./);
   });
