@@ -1,0 +1,189 @@
+name: Maestro (mobile UI)
+
+# Runs every product's Maestro Flows (apps/<product>/mobile/.maestro) on an
+# Android emulator for mobile PRs, and uploads a screen recording, screenshots,
+# the JUnit report and logs. Report-only during the pilot: the e2e job is
+# `continue-on-error` and is not a required check, so a flaky emulator never
+# blocks a merge. See apps/habitual/mobile/.maestro/README.md.
+on:
+  pull_request:
+    branches: [main, develop, staging]
+    paths:
+      - "apps/*/mobile/**"
+      - "packages/design/**"
+      - "packages/ui/**"
+      - "tooling/maestro/**"
+      - ".github/workflows/maestro.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only, and `pull_request` rather than `pull_request_target`: PR code (fork
+# PRs included) runs with a token that cannot write anything. No secrets are used.
+permissions:
+  contents: read
+
+env:
+  SKIP_ENV_VALIDATION: 1
+
+jobs:
+  # Cheap static checks before ten minutes of emulator time, and the list of
+  # products that have Flows at all. An empty list skips the e2e job cleanly.
+  flows:
+    name: Validate Flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      products: ${{ steps.check.outputs.products }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - uses: voidzero-dev/setup-vp@313600b80b104eadebb9111787d37a2e83e014ca # v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      - name: Discover and validate Flows
+        id: check
+        run: vp run @tooling/maestro#flows check
+
+  e2e:
+    name: Android e2e (${{ matrix.product }})
+    needs: flows
+    if: needs.flows.outputs.products != '' && needs.flows.outputs.products != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.flows.outputs.products) }}
+    env:
+      # Matrix values come from the PR's tree. They reach scripts only as env
+      # vars, never as `${{ }}` inside a script body.
+      MOBILE_DIR: ${{ matrix.mobileDir }}
+      APP_ID: ${{ matrix.appId }}
+      API_LEVEL: "34"
+      MAESTRO_VERSION: "2.14.0"
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      EXPO_NO_TELEMETRY: "1"
+      # The Sentry Gradle plugin would otherwise try to upload source maps.
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - uses: voidzero-dev/setup-vp@313600b80b104eadebb9111787d37a2e83e014ca # v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      # From the official GitHub release, checked against the published SHA-256.
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  $RUNNER_TEMP/maestro.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+
+      # A release build bundles the JS, so no Metro server is needed on the
+      # runner. Only the emulator's ABI is compiled, which roughly quarters the
+      # native build. No EXPO_PUBLIC_* keys are set: the app runs with the
+      # skeleton's relaxed auth gate and no API, which the Flows expect.
+      - name: Build release APK
+        id: build
+        env:
+          NODE_ENV: production
+        run: |
+          cd "$MOBILE_DIR"
+          npx --no expo prebuild --platform android --no-install --clean
+          cd android
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Run Flows on the emulator
+        id: flows
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          ARTIFACTS_DIR: ${{ runner.temp }}/maestro-artifacts
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash tooling/maestro/scripts/run-android.sh
+
+      - name: Report
+        if: always()
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          FLOWS: ${{ steps.flows.outcome }}
+        run: |
+          {
+            echo "### Android e2e: \`$MOBILE_DIR\`"
+            echo
+            echo "- Build: $BUILD"
+            echo "- Emulator + Flows: $FLOWS"
+            echo
+            echo "Report-only during the pilot. Download the \`maestro-*\` artifacts below for the recording and screenshots."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD" = "failure" ]; then
+            echo "::error title=Maestro::The Android build failed before any Flow ran."
+          fi
+
+      - name: Upload video
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-${{ matrix.product }}-video
+          path: ${{ runner.temp }}/maestro-artifacts/video/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-${{ matrix.product }}-screenshots
+          path: ${{ runner.temp }}/maestro-artifacts/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-${{ matrix.product }}-report
+          path: |
+            ${{ runner.temp }}/maestro-artifacts/report/
+            ${{ runner.temp }}/maestro-artifacts/logs/
+          if-no-files-found: warn
+          retention-days: 14
