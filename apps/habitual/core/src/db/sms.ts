@@ -19,8 +19,10 @@ import { type NewSmsMessage, smsMessageScope } from "./scopes";
 /**
  * Send-path write, as the sending user. Never touches `status`/`status_rank`, so a
  * delivery webhook that arrived first keeps its progress. That webhook's row has no
- * owner yet, so the upsert claims it (`claimUnowned`); a row that is already
- * someone else's is left alone instead of being reassigned.
+ * owner yet, so the upsert claims it — but only an *outbound* one. An unowned
+ * inbound row is a message someone sent us; a provider id colliding with it must
+ * not hand its body and numbers to the sender. A row that is already someone
+ * else's is left alone too, instead of being reassigned.
  */
 export const recordSend = (
   rows: ReadonlyArray<NewSmsMessage>,
@@ -38,7 +40,7 @@ export const recordSend = (
         idempotencyKey: sql`excluded.idempotency_key`,
         updatedAt: sql`now()`,
       },
-      claimUnowned: true,
+      claimUnowned: { where: eq(smsMessages.direction, "outbound") },
     });
   });
 

@@ -171,6 +171,38 @@ describe("send/webhook race", () => {
     expect(row).toMatchObject({ userId: SENDER.userId, status: "delivered" });
   });
 
+  it("never claims an unowned inbound row whose provider id collides with a send", async () => {
+    await database.orm.insert(smsMessages).values({
+      messageId: "msg_1",
+      direction: "inbound",
+      userId: null,
+      toNumber: "+27830000000",
+      fromNumber: "+27839999999",
+      status: "received",
+      statusRank: SmsStatusRank.received,
+      body: "a stranger's inbound text",
+    });
+
+    await send(SENDER, () => Effect.succeed(result));
+
+    const [inbound] = await database.orm
+      .select()
+      .from(smsMessages)
+      .where(eq(smsMessages.messageId, "msg_1"));
+    expect(inbound).toMatchObject({
+      direction: "inbound",
+      userId: null,
+      fromNumber: "+27839999999",
+      body: "a stranger's inbound text",
+    });
+    // The non-colliding recipient is still recorded for the sender.
+    const [other] = await database.orm
+      .select()
+      .from(smsMessages)
+      .where(eq(smsMessages.messageId, "msg_2"));
+    expect(other?.userId).toBe(SENDER.userId);
+  });
+
   it("never reassigns a row that already belongs to another user", async () => {
     await database.orm.insert(smsMessages).values({
       messageId: "msg_1",
