@@ -185,7 +185,11 @@ export const clerkSyncHandler: ClerkSyncHandler<DbError, Database> = {
         })
         .onConflictDoUpdate({
           target: [organizationMembers.tenantId, organizationMembers.clerkUserId],
+          // The deletion carries the membership's final state; writing it makes the
+          // tombstone identical whatever order the earlier events arrived in.
           set: {
+            clerkMembershipId: sql`excluded.clerk_membership_id`,
+            role: sql`excluded.role`,
             clerkUpdatedAt: sql`excluded.clerk_updated_at`,
             deletedAt: sql`excluded.deleted_at`,
             updatedAt: sql`now()`,

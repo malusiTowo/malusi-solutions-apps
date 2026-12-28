@@ -1,3 +1,50 @@
+"""
+An organization API key. The secret itself is only ever returned at creation.
+"""
+type ApiKey {
+  createdAt: DateTime!
+  createdBy: String!
+  expiresAt: DateTime
+  id: ID!
+  lastFour: String!
+  lastUsedAt: DateTime
+  masked: String!
+  name: String!
+  prefix: String!
+  revokedAt: DateTime
+  scopes: [Permission!]!
+}
+
+enum ApiKeyEnvironment {
+  live
+  test
+}
+
+enum AuthMethod {
+  anonymous
+  api_key
+  session
+}
+
+input CreateApiKeyInput {
+  environment: ApiKeyEnvironment
+
+  """1–365; omit for a key that never expires."""
+  expiresInDays: Int
+  name: String!
+  scopes: [Permission!]!
+}
+
+type CreateApiKeyPayload {
+  apiKey: ApiKey!
+  environment: ApiKeyEnvironment!
+
+  """
+  The full key. Shown once: it is not stored and cannot be retrieved again.
+  """
+  secret: String!
+}
+
 input CreateHabitInput {
   color: HabitColor!
   dailyGoal: String
@@ -47,8 +94,42 @@ The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](
 scalar JSONObject
 
 type Mutation {
+  """
+  Create a key. The response is the only time its secret is ever returned.
+  """
+  createApiKey(input: CreateApiKeyInput!): CreateApiKeyPayload!
   createHabit(input: CreateHabitInput!): Habit!
+
+  """
+  Revoke a key. Null when no key with that id belongs to the active organization.
+  """
+  revokeApiKey(id: ID!): ApiKey
   sendSms(input: SendSmsInput!): SendResult!
+}
+
+enum OrgRole {
+  admin
+  member
+  owner
+}
+
+"""The active organization, as last synced from Clerk."""
+type Organization {
+  """The Clerk organization id."""
+  id: String!
+  name: String!
+  plan: String!
+  slug: String
+}
+
+enum Permission {
+  API_KEYS_MANAGE
+  BILLING_MANAGE
+  MEMBERS_MANAGE
+  MEMBERS_READ
+  ORG_DELETE
+  ORG_MANAGE
+  ORG_READ
 }
 
 type Ping {
@@ -56,11 +137,14 @@ type Ping {
 }
 
 type Query {
+  apiKeys: [ApiKey!]!
   dbPing: Ping!
   habits: [Habit!]!
   health: Health!
+  organization: Organization
   smsMessage(messageId: String!): SmsMessage
   smsMessages: [SmsMessage!]!
+  viewer: Viewer!
 }
 
 type SendRecipient {
@@ -146,4 +230,13 @@ enum SmsStatus {
   routed
   scheduled
   sent
+}
+
+"""The caller as the server authenticated it."""
+type Viewer {
+  authMethod: AuthMethod!
+  orgId: String
+  orgRole: OrgRole
+  permissions: [Permission!]!
+  userId: String
 }
