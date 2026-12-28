@@ -13,12 +13,7 @@ const ALLOWED: ReadonlyArray<string> = [
   "src/db/billing.ts: billing.applySubscription",
   "src/db/billing.ts: billing.findTenantByCustomer",
   "src/db/habits.ts: db.ping",
-  "src/db/identity.ts: clerk.deleteMembership",
-  "src/db/identity.ts: clerk.deleteOrganization",
-  "src/db/identity.ts: clerk.deleteUser",
-  "src/db/identity.ts: clerk.upsertMembership",
-  "src/db/identity.ts: clerk.upsertOrganization",
-  "src/db/identity.ts: clerk.upsertUser",
+  "src/db/identity.ts: clerk.sync",
   "src/db/sms.ts: sms.applyStatusEvent",
 ];
 

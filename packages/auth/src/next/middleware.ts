@@ -1,5 +1,6 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { type NextMiddleware, NextResponse } from "next/server";
+import { isPublicPath } from "./routes";
 
 /**
  * Route protection for a product's `middleware.ts`.
@@ -10,17 +11,15 @@ import { type NextMiddleware, NextResponse } from "next/server";
  * redirect; it is never what authorizes data access.
  */
 
-export const ALWAYS_PUBLIC_ROUTES: ReadonlyArray<string> = [
-  "/sign-in(.*)",
-  "/sign-up(.*)",
-  "/api/webhooks(.*)",
-  "/api/graphql(.*)",
-];
+export { ALWAYS_PUBLIC_ROUTES, isPublicPath, matchesRoute } from "./routes";
 
 export interface AuthMiddlewareOptions {
   /** False when Clerk keys are absent: every route passes through, as before auth shipped. */
   readonly enabled: boolean;
-  /** Extra public routes, as `createRouteMatcher` patterns (e.g. the landing page, `"/"`). */
+  /**
+   * Extra public routes: exact paths (`"/"`) or subtrees (`"/docs/*"`). See
+   * `isPublicPath` for the matching rule.
+   */
   readonly publicRoutes?: ReadonlyArray<string>;
   readonly signInUrl?: string;
   readonly signUpUrl?: string;
@@ -28,10 +27,9 @@ export interface AuthMiddlewareOptions {
 
 export const createAuthMiddleware = (options: AuthMiddlewareOptions): NextMiddleware => {
   if (!options.enabled) return () => NextResponse.next();
-  const isPublic = createRouteMatcher([...ALWAYS_PUBLIC_ROUTES, ...(options.publicRoutes ?? [])]);
   return clerkMiddleware(
     async (auth, request) => {
-      if (!isPublic(request)) await auth.protect();
+      if (!isPublicPath(request.nextUrl.pathname, options.publicRoutes)) await auth.protect();
     },
     { signInUrl: options.signInUrl ?? "/sign-in", signUpUrl: options.signUpUrl ?? "/sign-up" },
   );

@@ -38,6 +38,28 @@ export const items = pgTable(
 );
 
 /**
+ * Clerk users, mirrored by the Clerk webhook with minimal profile data. `clerk_id`
+ * is the user tenant id. Kept as a tombstone after deletion, so a late membership
+ * event can be recognised as older than the user's deletion.
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clerkId: text("clerk_id").notNull(),
+    displayName: text("display_name"),
+    clerkUpdatedAt: timestamp("clerk_updated_at", { withTimezone: true, mode: "date" }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [uniqueIndex("users_clerk_id_key").on(t.clerkId)],
+);
+
+/**
  * Clerk organizations, mirrored by the Clerk webhook. `clerk_org_id` is the org
  * tenant id — the value `CurrentTenant` carries for `kind: "org"`.
  */
@@ -127,6 +149,7 @@ export const apiKeys = pgTable(
 
 export * from "./billing-schema";
 
+export type UserRow = typeof users.$inferSelect;
 export type OrganizationRow = typeof organizations.$inferSelect;
 export type OrganizationMemberRow = typeof organizationMembers.$inferSelect;
 export type ApiKeyRow = typeof apiKeys.$inferSelect;

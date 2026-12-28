@@ -222,6 +222,12 @@ describe("creating keys", () => {
     expect(
       failure(await run(create(["org:read"], { expiresAt: new Date(-1) }), admin())),
     ).toMatchObject({ reason: "invalid_request" });
+    // QA finding: an Invalid Date compared false and slipped through as "not past".
+    for (const expiresAt of [new Date(Number.NaN), new Date("not a date")]) {
+      expect(failure(await run(create(["org:read"], { expiresAt }), admin()))).toMatchObject({
+        reason: "invalid_request",
+      });
+    }
     expect(
       value(await run(create(["org:read"], { name: "  Zoë’s ERP 🚀 " }), admin())).key.name,
     ).toBe("Zoë’s ERP 🚀");

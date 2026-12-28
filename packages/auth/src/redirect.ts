@@ -29,9 +29,33 @@ const sameOriginPath = (value: string, origin: string | undefined): string | nul
 };
 
 /**
+ * A path a browser will resolve on this origin: one leading slash, never two, no
+ * backslash and no control character — checked on the raw text and on its
+ * percent-decoding, so `%2F%2F` and `%5C` cannot smuggle either in.
+ */
+const isPlainPath = (candidate: string): boolean => {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(candidate);
+  } catch {
+    return false;
+  }
+  return [candidate, decoded].every(
+    (form) => form.startsWith("/") && !form.startsWith("//") && !UNSAFE_CHARACTERS.test(form),
+  );
+};
+
+const BASE = "https://same-origin.invalid";
+
+/**
  * `value` when it is a plain absolute path on this origin (`/account?tab=keys`),
  * otherwise `fallback`. Rejects scheme-relative (`//evil`), backslash tricks
  * (`/\evil`), encoded variants of either, schemes, and control characters.
+ *
+ * The check runs twice: on the input, and again on the path `URL` resolves it to.
+ * Resolution collapses dot segments, so `/.//evil`, `/a/..//evil` and their
+ * encoded forms only turn into `//evil` *after* parsing — the second check is the
+ * one that catches them.
  */
 export const safeRedirectPath = (
   value: unknown,
@@ -42,23 +66,15 @@ export const safeRedirectPath = (
     return fallback;
   }
   const own = sameOriginPath(value, options.origin);
-  if (own !== null) return own === "" ? fallback : safeRedirectPath(own, fallback);
-  let decoded: string;
+  if (own !== null) return safeRedirectPath(own, fallback);
+  if (!isPlainPath(value)) return fallback;
+  let resolved: string;
   try {
-    decoded = decodeURIComponent(value);
+    const url = new URL(value, BASE);
+    if (url.origin !== BASE) return fallback;
+    resolved = `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return fallback;
   }
-  for (const candidate of [value, decoded]) {
-    if (!candidate.startsWith("/") || candidate.startsWith("//")) return fallback;
-    if (UNSAFE_CHARACTERS.test(candidate)) return fallback;
-  }
-  // Resolve against a throwaway origin: anything that escapes it was not relative.
-  try {
-    const url = new URL(value, "https://same-origin.invalid");
-    if (url.origin !== "https://same-origin.invalid") return fallback;
-    return `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    return fallback;
-  }
+  return isPlainPath(resolved) ? resolved : fallback;
 };
