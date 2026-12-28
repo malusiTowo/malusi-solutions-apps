@@ -58,7 +58,8 @@ export default defineConfig({
   test: {
     // Mirrors pnpm-workspace.yaml. Any workspace package is a Vitest project, so
     // new packages are covered by `vp test` from birth — no per-package test
-    // script or --passWithNoTests needed.
-    projects: ["apps/*/*", "packages/*", "tooling/*"],
+    // script or --passWithNoTests needed. The negation skips the factory's
+    // apps/<product>/product.manifest.ts, which `apps/*/*` would otherwise match.
+    projects: ["apps/*/*", "!apps/*/*.ts", "packages/*", "tooling/*"],
   },
 });
