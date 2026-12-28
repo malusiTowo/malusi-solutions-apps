@@ -85,20 +85,31 @@ schema must keep answering the operations older builds send.
   field (or an optional argument) alongside the old one instead of editing it in place.
   Removing an enum value or input field, or renaming anything, is a removal.
 - The `schema-compat` workflow (`.github/workflows/schema-compat.yml`) diffs every
-  `apps/*/core/schema.graphql` against the PR's target branch with GraphQL Inspector
-  and fails on breaking changes. Dangerous changes (e.g. an added enum value, a new
-  default) are listed in the job summary but pass. A schema missing on the base is
-  reported as new; a deleted schema is breaking. Changes to types no root field can
-  reach are downgraded to non-breaking. Run it locally with
+  `apps/*/core/schema.graphql` with GraphQL Inspector and fails on breaking changes.
+  The comparison is against the **merge base** of `HEAD` and the target branch (the
+  commit the PR's merge commit was built on, or a local branch's fork point), not the
+  branch tip, so base commits that landed later never show up as reverted. Base
+  schemas and base approvals are both read at that commit. Run it locally with
   `vp run @tooling/schema-compat#compat --base origin/develop`.
+- Dangerous changes (e.g. an added enum value, a new default) are listed in the job
+  summary but pass. A schema missing on the base is reported as new; a deleted schema
+  is breaking. Changes inside a type no root field can reach are downgraded to
+  non-breaking; directive changes never are, since a directive is not a type.
 - **Approving an intentional break**: add one entry per breaking change to
   `.github/schema-breaking-approvals.json` in the same PR. The failing job summary
   prints the entries to paste; fill in each `reason` (empty is rejected):
   `{ "product": "habitual", "type": "FIELD_REMOVED", "path": "Query.habit", "reason": "…" }`.
-  Matching on product, type and path is exact and case-sensitive.
-- Only entries **added by the PR** count; entries already on the target branch are
+  Matching on product, type and path is exact and case-sensitive, and **one entry
+  approves exactly one change**. Every change has its own path: union members,
+  implemented interfaces and directive locations/arguments are addressed as
+  `Result.Member`, `Type.Interface`, `@directive.LOCATION` / `@directive.arg`, and any
+  other collision gets a `#2` suffix. Two entries for the same product, type and path,
+  or a key repeated inside an object, are rejected.
+- Only entries **added by the PR** count; entries already at the merge base are
   history and approve nothing, so a stale approval cannot wave through a later PR.
-  Leave merged entries in place as the audit trail. A malformed file fails the job.
+  Leave merged entries in place as the audit trail. A malformed file in the PR fails
+  the job. A malformed file on the base only warns, so it cannot block its own repair;
+  while it is broken, a PR entry whose values all appear in it counts as stale.
 - **Who approves:** a reviewer other than the author, by approving the PR whose
   diff contains the entry. `.github/CODEOWNERS` routes the file to the repo owner.
   The allow-list was chosen over a PR label because GitHub cannot limit labelling
