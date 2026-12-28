@@ -17,9 +17,30 @@ export type MalformedReason = "empty_bearer" | "unsupported_scheme" | "ambiguous
 
 const BEARER = /^bearer(?:\s+(.*))?$/i;
 
-const sessionCookie = (cookie: string | null): boolean =>
-  cookie !== null &&
-  cookie.split(";").some((part) => /^\s*(__session|__client_uat)(_[A-Za-z0-9-]+)?=/.test(part));
+const SESSION_COOKIE = /^__session(_[A-Za-z0-9-]+)?$/;
+const CLIENT_UAT_COOKIE = /^__client_uat(_[A-Za-z0-9-]+)?$/;
+
+/**
+ * Whether the cookies carry a Clerk session worth verifying. `__client_uat=0` is
+ * how Clerk marks a signed-out browser, so when every `__client_uat` says so the
+ * request is anonymous — a leftover `__session` from before sign-out included —
+ * rather than a failed verification.
+ */
+const sessionCookie = (cookie: string | null): boolean => {
+  if (cookie === null) return false;
+  const pairs = cookie.split(";").map((part) => {
+    const index = part.indexOf("=");
+    return index === -1
+      ? { name: part.trim(), value: "" }
+      : { name: part.slice(0, index).trim(), value: part.slice(index + 1).trim() };
+  });
+  const uats = pairs.filter((pair) => CLIENT_UAT_COOKIE.test(pair.name));
+  if (uats.length > 0 && uats.every((pair) => pair.value === "0" || pair.value === ""))
+    return false;
+  return (
+    uats.length > 0 || pairs.some((pair) => SESSION_COOKIE.test(pair.name) && pair.value !== "")
+  );
+};
 
 /**
  * `x-api-key: mso_…` or `Authorization: Bearer mso_…` is an API key; any other

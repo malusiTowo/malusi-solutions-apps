@@ -27,6 +27,25 @@ describe("readCredentials", () => {
     });
   });
 
+  it("treats Clerk's signed-out marker __client_uat=0 as no session", () => {
+    expect(readCredentials(headers({ cookie: "__client_uat=0" }))).toEqual({ kind: "none" });
+    expect(readCredentials(headers({ cookie: "__client_uat_Ab1=0; theme=dark" }))).toEqual({
+      kind: "none",
+    });
+    expect(readCredentials(headers({ cookie: "__session=a.b.c; __client_uat=0" }))).toEqual({
+      kind: "none",
+    });
+    expect(readCredentials(headers({ cookie: "__session=" }))).toEqual({ kind: "none" });
+    expect(readCredentials(headers({ cookie: "__client_uat=1735388400" }))).toEqual({
+      kind: "session",
+    });
+    expect(
+      readCredentials(headers({ cookie: "__session=a.b.c; __client_uat=1735388400" })),
+    ).toEqual({
+      kind: "session",
+    });
+  });
+
   it("reads an API key from either header", () => {
     expect(readCredentials(headers({ "x-api-key": "mso_live_k" }))).toEqual({
       kind: "api_key",
