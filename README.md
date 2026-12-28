@@ -46,6 +46,7 @@ tooling/
   typescript/  shared tsconfigs
   factory/     the project factory — provisioning drivers + `pnpm factory` CLI
   generators/  file scaffolding (pnpm gen — plain Plop)
+  mutation/    StrykerJS mutation testing — `pnpm test:mutation`
 ```
 
 Per product, the factory also writes:
@@ -87,6 +88,7 @@ pnpm lint          # vp lint (oxlint)
 pnpm format        # vp fmt --check   (pnpm format:fix to write)
 pnpm test          # vp test (Vitest, all packages from the root config)
 pnpm test:fuzz     # only *.fuzz.test.ts (fast-check), at FUZZ_RUNS=1000 by default
+pnpm test:mutation # StrykerJS on @repo/api + @repo/sms — see Mutation testing below
 pnpm codegen       # schema.graphql from Pothos, then typed documents for mobile
 pnpm build         # vp run: Next build + Expo export, cached
 ```
@@ -237,6 +239,71 @@ Infisical is the source of truth (one project per product; `dev`/`preview`/`prod
 folders `/api` and `/mobile`). Edit values there, then `pnpm factory sync <product>`.
 Local keys the factory doesn't own — a LAN IP for `EXPO_PUBLIC_API_URL`, say — survive
 a sync.
+
+## Mutation testing
+
+Coverage shows which code ran, not whether a test would notice it breaking.
+[StrykerJS](https://stryker-mutator.io/) makes small changes ("mutants") to production
+code and reruns the related tests; a mutant that no test fails on points to a missing
+or weak assertion. It covers `@repo/api` and `@repo/sms` (the list lives in
+`tooling/mutation/src/targets.ts`), using the Vitest runner and the TypeScript checker.
+
+```bash
+pnpm test:mutation                          # every production source in both packages
+pnpm test:mutation --package @repo/sms      # one package
+pnpm test:mutation --since origin/develop   # only files changed since the merge base
+```
+
+Reports land in `reports/mutation/<package>/mutation.{html,json}` (gitignored). A full
+run takes roughly ten minutes per package on a two-core machine, most of it in the
+TypeScript checker.
+
+**What is mutated.** Production sources only: `src/**/*.ts`, excluding `*.test.ts`
+(and so `*.fuzz.test.ts`), `*.d.ts` and `*.gen.ts`. Mutants that do not type-check are
+reported as _compile errors_ by the checker and count neither for nor against the
+score. The fuzz tests stay in the test run, at their default `FUZZ_RUNS=100`, because
+they kill mutants the example tests miss; their random seeds mean a score can move by
+a point or two between identical runs.
+
+**In CI** (`.github/workflows/mutation.yml`, on PRs into `main`, `develop` and
+`staging`), the job mutates only the production sources the PR changes in the target
+packages, and passes with "nothing to mutate" when there are none. A change to the
+harness itself (`tooling/mutation/` or the workflow) mutates everything instead. The
+HTML and JSON reports are uploaded as the `mutation-reports` artifact (kept 14 days),
+and the job summary lists the score per package and file and every surviving or
+uncovered mutant.
+
+**Report-only for now.** Every package's `breakThreshold` is `null`, so a low score
+never fails the job. A Stryker crash or configuration error still does.
+
+### Baseline
+
+Full runs on `develop` at `2d0b367` (no source changes since), 28 December 2026:
+
+| Package     |  Score | Killed | Timeout | Survived | No coverage | Compile errors | Mutants |
+| ----------- | -----: | -----: | ------: | -------: | ----------: | -------------: | ------: |
+| `@repo/api` | 30.26% |     23 |       0 |        0 |          53 |             58 |     134 |
+| `@repo/sms` | 31.50% |     39 |       1 |       23 |          64 |            152 |     279 |
+
+The low totals are mostly untested files, not weak assertions. In `@repo/api`, every
+covered mutant is killed (`errors.ts` scores 95.83%); `builder.ts`, `plugins.ts` and
+`yoga.ts` have no tests. In `@repo/sms`, `webhook.ts` scores 69.23% with 16
+survivors, and `providers/sent.ts` has no tests. A second `@repo/sms` run scored
+29.92%: one mutant timed out instead of being killed and one more survived, which is
+the fuzz-seed variance described above.
+
+### Enforcing a minimum score
+
+After the baseline period, once the surviving mutants have been reviewed and tests
+added:
+
+1. Set `breakThreshold` for each package in `tooling/mutation/src/targets.ts` to the
+   agreed minimum, at or a little below its baseline. A score below it makes Stryker,
+   and therefore the job, exit 1.
+2. Ask a repo admin to add the `mutation` check to the required status checks for
+   `develop` in branch protection. A PR cannot change that setting.
+
+To unblock PRs quickly, set the thresholds back to `null` or remove the required check.
 
 ## Mobile ops (EAS)
 
