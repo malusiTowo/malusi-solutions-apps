@@ -187,6 +187,128 @@ describe("compareSchemas — dangerous and unreachable", () => {
   });
 });
 
+const unionSchema = (members: string): string =>
+  `type A { a: Int }\ntype B { b: Int }\ntype C { c: Int }\nunion Result = ${members}\n` +
+  "type Query { result: Result a: A b: B c: C }";
+
+const interfaceSchema = (implementsClause: string): string =>
+  `interface I { x: Int }\ninterface J { x: Int }\ninterface K { x: Int }\n` +
+  `type T ${implementsClause} { x: Int }\ntype Query { t: T i: I j: J k: K }`;
+
+describe("compareSchemas — change identity", () => {
+  it("gives each removed union member its own path", async () => {
+    const report = await compare(
+      unionSchema("A | B | C"),
+      `${unionSchema("A | D")}\ntype D { d: Int }`,
+    );
+    expect(levels(report)).toMatchObject({
+      "UNION_MEMBER_REMOVED Result.B": "BREAKING",
+      "UNION_MEMBER_REMOVED Result.C": "BREAKING",
+      "UNION_MEMBER_ADDED Result.D": "DANGEROUS",
+    });
+  });
+
+  it("gives each removed interface its own path", async () => {
+    const report = await compare(
+      interfaceSchema("implements I & J"),
+      interfaceSchema("implements K"),
+    );
+    expect(levels(report)).toEqual({
+      "OBJECT_TYPE_INTERFACE_REMOVED T.I": "BREAKING",
+      "OBJECT_TYPE_INTERFACE_REMOVED T.J": "BREAKING",
+      "OBJECT_TYPE_INTERFACE_ADDED T.K": "DANGEROUS",
+    });
+  });
+
+  it("gives directive locations and added directive arguments their own paths", async () => {
+    const report = await compare(
+      "directive @d(a: Int) on FIELD | QUERY | MUTATION\ntype Query { a: Int }",
+      "directive @d(a: Int, b: Int!, c: Int) on FIELD | SUBSCRIPTION\ntype Query { a: Int }",
+    );
+    expect(levels(report)).toMatchObject({
+      "DIRECTIVE_LOCATION_REMOVED @d.QUERY": "BREAKING",
+      "DIRECTIVE_LOCATION_REMOVED @d.MUTATION": "BREAKING",
+      "DIRECTIVE_LOCATION_ADDED @d.SUBSCRIPTION": "NON_BREAKING",
+      "DIRECTIVE_ARGUMENT_ADDED @d.b": "BREAKING",
+      "DIRECTIVE_ARGUMENT_ADDED @d.c": "NON_BREAKING",
+    });
+  });
+
+  it("suffixes any remaining collision so no two changes share a type and path", async () => {
+    const tag = "directive @tag(name: String) repeatable on FIELD_DEFINITION\n";
+    const report = await compare(
+      `${tag}type Query { a: Int @tag(name: "x") @tag(name: "y") }`,
+      `${tag}type Query { a: Int }`,
+    );
+    expect(report.changes.map((c) => c.path)).toEqual(["Query.a.@tag", "Query.a.@tag#2"]);
+  });
+
+  it("never repeats a type and path, across a diff touching every kind of definition", async () => {
+    const base = `${BASE}
+      directive @d(a: Int) on FIELD | QUERY
+      interface I { x: Int } interface J { x: Int }
+      type T implements I & J { x: Int }
+      union U = T | Habit
+      extend type Query { t: T u: U i: I j: J }`;
+    const head = `${BASE.replace("{ blue lime }", "{ blue }").replace("  name: String!\n", "")}
+      directive @d(a: Int, b: Int!) on FIELD
+      interface I { x: Int } interface J { x: Int }
+      type T { x: Int }
+      union U = Habit
+      extend type Query { t: T u: U i: I j: J }`;
+    const keys = (await compare(base, head)).changes.map((c) => `${c.type} ${c.path}`);
+    expect(keys.length).toBeGreaterThan(5);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe("compareSchemas — directives are never 'unreachable'", () => {
+  const withDirectives = (directives: string) => `${directives}\n${BASE}`;
+
+  it.each([
+    [
+      "a removed directive",
+      "directive @cached(ttl: Int) on FIELD",
+      "",
+      "DIRECTIVE_REMOVED @cached",
+    ],
+    [
+      "a removed directive location",
+      "directive @cached on FIELD | QUERY",
+      "directive @cached on FIELD",
+      "DIRECTIVE_LOCATION_REMOVED @cached.QUERY",
+    ],
+    [
+      "a required directive argument",
+      "directive @cached on FIELD",
+      "directive @cached(ttl: Int!) on FIELD",
+      "DIRECTIVE_ARGUMENT_ADDED @cached.ttl",
+    ],
+    [
+      "a removed directive argument",
+      "directive @cached(ttl: Int) on FIELD",
+      "directive @cached on FIELD",
+      "DIRECTIVE_ARGUMENT_REMOVED @cached.ttl",
+    ],
+  ])("keeps %s breaking", async (_, base, head, key) => {
+    const report = await compare(withDirectives(base), withDirectives(head));
+    expect(levels(report)).toEqual({ [key]: "BREAKING" });
+    expect(report.changes[0]?.reason).not.toBe("Unreachable from root");
+  });
+
+  it("still downgrades a removed type that no root field reaches", async () => {
+    const report = await compare(`${BASE}\ntype Orphan { a: Int }`, BASE);
+    expect(report.changes).toMatchObject([
+      {
+        type: "TYPE_REMOVED",
+        path: "Orphan",
+        level: "NON_BREAKING",
+        reason: "Unreachable from root",
+      },
+    ]);
+  });
+});
+
 describe("compareSchemas — presence and validity", () => {
   it("reports a schema missing on the base as new, with no changes", async () => {
     expect(await compare(null, BASE)).toMatchObject({ status: "new", changes: [], error: null });

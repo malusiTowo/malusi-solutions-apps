@@ -1,4 +1,12 @@
-import { CriticalityLevel, diff, DiffRule, type Change, type Rule } from "@graphql-inspector/core";
+import {
+  ChangeType,
+  CriticalityLevel,
+  diff,
+  DiffRule,
+  type Change,
+  type Rule,
+  type TypeOfChangeType,
+} from "@graphql-inspector/core";
 import { buildSchema, validateSchema, type GraphQLSchema } from "graphql";
 import { SchemaCompatError, type Level, type ProductReport, type SchemaChange } from "./types";
 
@@ -44,24 +52,85 @@ export function parseSchema(sdl: string): Parsed {
 
 /**
  * Inspector's `safeUnreachable` downgrades breaking changes to types no root
- * operation can reach (no client can have queried them), but it also replaces the
- * message with "Unreachable from root", which hides what changed. Keep the original
- * message and move the explanation into `reason`. The rule maps changes 1:1; if a
- * future version stops doing so, its output is used unchanged.
+ * operation can reach, since no client can have queried them. Two corrections:
+ *
+ * - It treats any path whose first segment is not a reachable type as unreachable,
+ *   including directive paths (`@cached`) and schema-level usages (`.@tag`), which
+ *   name no type at all. A downgrade is kept only when that segment is a type that
+ *   really exists in the base schema.
+ * - It replaces the message with "Unreachable from root", hiding what changed. The
+ *   original message is kept and the explanation moved into `reason`.
+ *
+ * The rule maps changes 1:1. If a future version stops doing so, no downgrade is
+ * applied at all (fail closed).
  */
 const safeUnreachable: Rule = async (input) => {
   const ruled = await DiffRule.safeUnreachable(input);
-  if (ruled.length !== input.changes.length) return ruled;
+  if (ruled.length !== input.changes.length) return input.changes;
   return ruled.map((change, index) => {
     const original = input.changes[index];
-    if (original === undefined || change.message === original.message) return change;
+    if (original === undefined) return change;
+    if (change.criticality.level === original.criticality.level) return original;
+    const typeName = original.path?.split(".")[0] ?? "";
+    if (typeName === "" || input.oldSchema?.getType(typeName) == null) return original;
     return {
-      ...change,
-      message: original.message,
+      ...original,
       criticality: { ...change.criticality, reason: change.message },
     };
   });
 };
+
+function isChange<T extends TypeOfChangeType>(change: Change, type: T): change is Change<T> {
+  return change.type === type;
+}
+
+/**
+ * The coordinate a change is identified (and approved) by. Inspector puts the
+ * parent's coordinate in `path` for a few change types and the distinguishing name
+ * only in `meta`: removing two members from one union gives two changes with the
+ * same path. Those get the member appended, so each change has its own coordinate.
+ */
+function coordinate(change: Change): string | null {
+  if (isChange(change, ChangeType.UnionMemberRemoved)) {
+    return `${change.meta.unionName}.${change.meta.removedUnionMemberTypeName}`;
+  }
+  if (isChange(change, ChangeType.UnionMemberAdded)) {
+    return `${change.meta.unionName}.${change.meta.addedUnionMemberTypeName}`;
+  }
+  if (isChange(change, ChangeType.ObjectTypeInterfaceRemoved)) {
+    return `${change.meta.objectTypeName}.${change.meta.removedInterfaceName}`;
+  }
+  if (isChange(change, ChangeType.ObjectTypeInterfaceAdded)) {
+    return `${change.meta.objectTypeName}.${change.meta.addedInterfaceName}`;
+  }
+  if (isChange(change, ChangeType.DirectiveLocationRemoved)) {
+    return `@${change.meta.directiveName}.${change.meta.removedDirectiveLocation}`;
+  }
+  if (isChange(change, ChangeType.DirectiveLocationAdded)) {
+    return `@${change.meta.directiveName}.${change.meta.addedDirectiveLocation}`;
+  }
+  if (isChange(change, ChangeType.DirectiveArgumentAdded)) {
+    return `@${change.meta.directiveName}.${change.meta.addedDirectiveArgumentName}`;
+  }
+  return change.path ?? null;
+}
+
+/**
+ * Guarantee one change per (type, path), so one approval can never cover two
+ * changes. `coordinate` handles every collision known from Inspector's change
+ * constructors; anything left (a future change type, a repeated directive usage)
+ * gets an ordinal suffix rather than sharing an identity.
+ */
+function disambiguate(changes: readonly SchemaChange[]): SchemaChange[] {
+  const seen = new Map<string, number>();
+  return changes.map((change) => {
+    const key = JSON.stringify([change.type, change.path]);
+    const count = (seen.get(key) ?? 0) + 1;
+    seen.set(key, count);
+    if (count === 1) return change;
+    return { ...change, path: `${change.path ?? ""}#${count}` };
+  });
+}
 
 const LEVELS: Readonly<Record<CriticalityLevel, Level>> = {
   [CriticalityLevel.Breaking]: "BREAKING",
@@ -72,7 +141,7 @@ const LEVELS: Readonly<Record<CriticalityLevel, Level>> = {
 function toSchemaChange(change: Change): SchemaChange {
   return {
     type: String(change.type),
-    path: change.path ?? null,
+    path: coordinate(change),
     message: change.message,
     level: LEVELS[change.criticality.level],
     reason: change.criticality.reason ?? null,
@@ -120,8 +189,8 @@ export async function compareSchemas(pair: SchemaPair): Promise<ProductReport> {
     ]);
   }
 
-  const changes = (await diff(parsedBase.schema, parsedHead.schema, [safeUnreachable])).map(
-    toSchemaChange,
+  const changes = disambiguate(
+    (await diff(parsedBase.schema, parsedHead.schema, [safeUnreachable])).map(toSchemaChange),
   );
   return report(changes.length === 0 ? "unchanged" : "changed", changes);
 }
