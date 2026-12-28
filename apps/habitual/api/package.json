@@ -9,7 +9,7 @@
     "clean": "rm -rf .next node_modules"
   },
   "dependencies": {
-    "@clerk/nextjs": "7.5.13",
+    "@clerk/nextjs": "7.15.3",
     "@habitual/core": "workspace:*",
     "@repo/annotate": "workspace:*",
     "@repo/api": "workspace:*",
@@ -24,20 +24,20 @@
     "@xstate/react": "6.1.0",
     "effect": "3.22.6",
     "graphql": "16.14.2",
-    "lucide-react": "1.23.0",
+    "lucide-react": "1.96.0",
     "next": "16.2.10",
-    "react": "19.2.7",
-    "react-dom": "19.2.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "xstate": "5.33.5",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "4.3.2",
+    "@tailwindcss/postcss": "4.3.5",
     "@tooling/typescript": "workspace:*",
     "@types/node": "22.13.9",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "tailwindcss": "4.3.2",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3"
   }
 }

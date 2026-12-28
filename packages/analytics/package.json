@@ -13,12 +13,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "posthog-js": "1.398.2",
+    "posthog-js": "1.467.13",
     "posthog-react-native": "4.54.4"
   },
   "devDependencies": {
     "@tooling/typescript": "workspace:*",
-    "@types/react": "19.2.7",
+    "@types/react": "19.3.4",
     "typescript": "6.0.3"
   },
   "peerDependencies": {
