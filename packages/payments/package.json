@@ -15,7 +15,7 @@
   "dependencies": {
     "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
-    "effect": "3.22.6",
+    "effect": "4.2.2",
     "stripe": "22.3.0"
   },
   "devDependencies": {

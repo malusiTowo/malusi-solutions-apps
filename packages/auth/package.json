@@ -22,7 +22,7 @@
     "@clerk/backend": "3.11.1",
     "@repo/db": "workspace:*",
     "@repo/design": "workspace:*",
-    "effect": "3.22.6",
+    "effect": "4.2.2",
     "xstate": "5.33.5"
   },
   "devDependencies": {

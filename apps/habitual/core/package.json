@@ -33,7 +33,7 @@
     "@repo/sms": "workspace:*",
     "@repo/webhooks": "workspace:*",
     "drizzle-orm": "0.45.2",
-    "effect": "3.22.6",
+    "effect": "4.2.2",
     "graphql": "16.14.2"
   },
   "devDependencies": {

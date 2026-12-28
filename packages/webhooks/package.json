@@ -20,7 +20,7 @@
     "@repo/db": "workspace:*",
     "@repo/payments": "workspace:*",
     "@repo/sms": "workspace:*",
-    "effect": "3.22.6"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
