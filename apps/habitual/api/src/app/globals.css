@@ -1,6 +1,20 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+/* `max-w-*` resolves --max-width, then --spacing, then --container. The design
+   preset's named spacing tokens (xs…4xl) would otherwise win, making
+   `max-w-md` 12px instead of 28rem, so the container sizes are restated here. */
+@theme {
+  --max-width-xs: 20rem;
+  --max-width-sm: 24rem;
+  --max-width-md: 28rem;
+  --max-width-lg: 32rem;
+  --max-width-xl: 36rem;
+  --max-width-2xl: 42rem;
+  --max-width-3xl: 48rem;
+  --max-width-4xl: 56rem;
+}
+
 :root {
   color-scheme: dark;
 }
