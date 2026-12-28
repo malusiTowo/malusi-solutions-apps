@@ -20,12 +20,12 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Installs vp, Node, and the package manager (pnpm, detected from
       # `packageManager`), and caches the pnpm store. Pin an exact release —
       # the floating v1 tag is unmaintained (per the Vite+ CI guide).
-      - uses: voidzero-dev/setup-vp@v1.17.0
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
           node-version: 22
           cache: true
@@ -37,7 +37,7 @@ jobs:
       # from the newest compatible cache. Cached tasks restore their outputs on
       # a hit, so the codegen artifacts below always materialize.
       - name: Restore Vite Task cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: node_modules/.vite/task-cache
           key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
@@ -78,7 +78,7 @@ jobs:
         run: vp run annotate:check-bundles
 
       - name: Save Vite Task cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         if: always()
         with:
           path: node_modules/.vite/task-cache
@@ -90,9 +90,9 @@ jobs:
   fuzz:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: voidzero-dev/setup-vp@v1.17.0
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
           node-version: 22
           cache: true
@@ -111,7 +111,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/dependency-review-action@v5.0.1
         with:
@@ -124,9 +124,9 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: voidzero-dev/setup-vp@v1.17.0
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
           node-version: 22
           cache: true
