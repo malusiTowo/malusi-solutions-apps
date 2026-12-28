@@ -4,7 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./permissions": "./src/permissions.ts",
+    "./redirect": "./src/redirect.ts",
+    "./flows": "./src/flows/index.ts",
+    "./webhook": "./src/webhook.ts",
+    "./next": "./src/next/index.tsx",
+    "./next/client": "./src/next/client.tsx",
+    "./next/middleware": "./src/next/middleware.ts",
+    "./expo": "./src/expo/index.tsx"
   },
   "scripts": {
     "clean": "rm -rf node_modules",
@@ -12,10 +20,43 @@
   },
   "dependencies": {
     "@clerk/backend": "3.11.1",
-    "effect": "3.21.4"
+    "@repo/db": "workspace:*",
+    "@repo/design": "workspace:*",
+    "effect": "3.22.6",
+    "xstate": "5.33.5"
   },
   "devDependencies": {
+    "@clerk/clerk-expo": "2.19.31",
+    "@clerk/nextjs": "7.5.13",
     "@tooling/typescript": "workspace:*",
+    "@types/react": "19.2.7",
+    "@xstate/react": "6.1.0",
+    "next": "16.2.10",
+    "react": "19.2.7",
     "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "@clerk/clerk-expo": "*",
+    "@clerk/nextjs": "*",
+    "@xstate/react": "*",
+    "next": "*",
+    "react": "*"
+  },
+  "peerDependenciesMeta": {
+    "@clerk/clerk-expo": {
+      "optional": true
+    },
+    "@clerk/nextjs": {
+      "optional": true
+    },
+    "@xstate/react": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   }
 }

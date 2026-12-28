@@ -1,0 +1,21 @@
+{
+  "name": "@tooling/schema-compat",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "compat": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@graphql-inspector/core": "9.1.0",
+    "graphql": "16.14.2"
+  },
+  "devDependencies": {
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "tsx": "4.23.11",
+    "typescript": "6.0.3"
+  }
+}

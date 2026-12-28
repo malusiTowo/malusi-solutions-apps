@@ -29,3 +29,16 @@ export const CreateHabitMutation = graphql(`
     }
   }
 `);
+
+/** Who the server authenticated: proves the active organization reached the API. */
+export const ViewerQuery = graphql(`
+  query Viewer {
+    viewer {
+      authMethod
+      userId
+      orgId
+      orgRole
+      permissions
+    }
+  }
+`);

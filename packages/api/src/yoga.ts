@@ -1,4 +1,5 @@
 import { useDisableIntrospection } from "@graphql-yoga/plugin-disable-introspection";
+import type { Authenticator } from "@repo/auth";
 import type { ManagedRuntime } from "effect";
 import type { GraphQLSchema } from "graphql";
 import { createYoga, type Plugin } from "graphql-yoga";
@@ -8,7 +9,8 @@ import { useMaxDocumentSize, useTiming } from "./plugins";
 
 export interface GraphQLHandlerOptions<R> {
   readonly schema: GraphQLSchema;
-  readonly runtime: ManagedRuntime.ManagedRuntime<R, never>;
+  /** Must provide an `Authenticator`, which turns each request into an `AuthContext`. */
+  readonly runtime: ManagedRuntime.ManagedRuntime<R | Authenticator, never>;
   /** Must match the route segment the handler is mounted at. */
   readonly graphqlEndpoint?: string;
   readonly isDev?: boolean;

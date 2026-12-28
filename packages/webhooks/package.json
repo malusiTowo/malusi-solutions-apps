@@ -1,0 +1,30 @@
+{
+  "name": "@repo/webhooks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./drizzle": "./src/drizzle.ts",
+    "./stripe": "./src/adapters/stripe.ts",
+    "./sent": "./src/adapters/sent.ts",
+    "./clerk": "./src/adapters/clerk.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/auth": "workspace:*",
+    "@repo/db": "workspace:*",
+    "@repo/payments": "workspace:*",
+    "@repo/sms": "workspace:*",
+    "effect": "3.22.6"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@tooling/typescript": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}

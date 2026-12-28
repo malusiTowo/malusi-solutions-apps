@@ -1,6 +1,13 @@
 import { palette } from "@repo/design/tokens";
 import type { ReactNode } from "react";
-import { Pressable, type PressableProps, Text, View } from "react-native";
+import {
+  Pressable,
+  type PressableProps,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
 
@@ -301,13 +308,44 @@ export function PrimaryButton({
         styles.button,
         variant === "outline" && styles.buttonOutline,
         pressed && styles.buttonPressed,
+        props.disabled === true && styles.buttonDisabled,
       ]}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: props.disabled === true }}
       {...props}
     >
       <Text style={[styles.buttonLabel, variant === "outline" && styles.buttonLabelOutline]}>
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+/** Labelled text input on the elevated surface, matching the web `Input`. */
+export function TextField({
+  label,
+  invalid,
+  ...props
+}: TextInputProps & { label: string; invalid?: boolean }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        placeholderTextColor={palette.textMuted}
+        style={[styles.input, invalid && styles.inputInvalid]}
+        accessibilityLabel={label}
+        {...props}
+      />
+    </View>
+  );
+}
+
+/** A form or flow error, announced to screen readers. */
+export function ErrorText({ children }: { children: ReactNode }) {
+  return (
+    <Text style={styles.error} accessibilityRole="alert">
+      {children}
+    </Text>
   );
 }
 
@@ -529,6 +567,9 @@ const styles = StyleSheet.create((theme) => ({
   buttonPressed: {
     opacity: 0.85,
   },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
   buttonLabel: {
     color: theme.colors.onAccent,
     fontSize: theme.fontSize.base,
@@ -536,6 +577,31 @@ const styles = StyleSheet.create((theme) => ({
   },
   buttonLabelOutline: {
     color: theme.colors.text,
+  },
+  field: {
+    gap: theme.spacing.sm,
+  },
+  fieldLabel: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.sm,
+    fontWeight: theme.fontWeight.medium,
+  },
+  input: {
+    backgroundColor: theme.colors.surfaceElevated,
+    borderColor: theme.colors.border,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    color: theme.colors.text,
+    fontSize: theme.fontSize.base,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+  },
+  inputInvalid: {
+    borderColor: theme.colors.danger,
+  },
+  error: {
+    color: theme.colors.danger,
+    fontSize: theme.fontSize.sm,
   },
   card: {
     backgroundColor: theme.colors.surface,

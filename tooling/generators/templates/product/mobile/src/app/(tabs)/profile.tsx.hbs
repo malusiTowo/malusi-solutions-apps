@@ -1,11 +1,49 @@
-import { H1, Muted, Screen } from "~/components/ui";
+import { useAuth, useOrganization, useUser } from "@clerk/clerk-expo";
+import { useRouter } from "expo-router";
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { H1, Muted, PrimaryButton, Screen, SettingRow } from "~/components/ui";
 import { clerkConfigured } from "~/lib/auth";
 
 export default function Profile() {
+  return clerkConfigured ? <SignedInProfile /> : <UnconfiguredProfile />;
+}
+
+function SignedInProfile() {
+  const router = useRouter();
+  const { signOut } = useAuth();
+  const { user } = useUser();
+  const { organization } = useOrganization();
   return (
     <Screen>
       <H1>Profile</H1>
-      <Muted>Auth is {clerkConfigured ? "configured with Clerk" : "not configured yet"}.</Muted>
+      <Muted>{user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? "Signed in"}</Muted>
+      <SettingRow
+        label="Workspace"
+        value={organization?.name ?? "Personal"}
+        onPress={() => router.push("/organizations")}
+      />
+      <View style={styles.spacer} />
+      <PrimaryButton
+        label="Sign out"
+        variant="outline"
+        onPress={() => {
+          void signOut().then(() => router.replace("/"));
+        }}
+      />
     </Screen>
   );
 }
+
+function UnconfiguredProfile() {
+  return (
+    <Screen>
+      <H1>Profile</H1>
+      <Muted>Auth is not configured yet — add Clerk keys to sign in and use organizations.</Muted>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create(() => ({
+  spacer: { flex: 1 },
+}));

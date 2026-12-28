@@ -7,8 +7,34 @@ export {
   Database,
   DatabaseLive,
   type {{titleCase name}}Schema,
-  query,
-  transaction,
-  transactionPromise,
+  scopedQuery,
+  scopedTransaction,
+  unsafeUnscopedQuery,
+  unsafeUnscopedTransaction,
 } from "./client";
-export { type ItemRow, items, type NewItemRow } from "./schema";
+export { ApiKeyStoreLive, makeApiKeyStore } from "./api-keys";
+export { BillingStoreLive, makeBillingStore } from "./billing";
+export { WebhookLedgerLive } from "./webhooks";
+export { clerkSyncHandler } from "./identity";
+export { createItem, getItem, listItems, ping } from "./items";
+export { getOrganization } from "./organizations";
+export {
+  type ApiKeyRow,
+  apiKeys,
+  type ItemRow,
+  items,
+  type NewItemRow,
+  type OrganizationMemberRow,
+  organizationMembers,
+  type OrganizationRow,
+  organizations,
+  type UserRow,
+  users,
+} from "./schema";
+export {
+  apiKeyScope,
+  itemScope,
+  type NewItem,
+  organizationMemberScope,
+  organizationScope,
+} from "./scopes";

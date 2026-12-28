@@ -1,8 +1,27 @@
+import {
+  type ApiKeyEnvironment,
+  ApiKeyEnvironments,
+  type ApiKeyRecord,
+  type AuthContext,
+  effectiveScopes,
+  maskApiKey,
+  OrgRoles,
+  type Permission,
+  PermissionLabels,
+  permissionEnumName,
+  Permissions,
+} from "@repo/auth";
+import {
+  type BillingOverview,
+  type StoredSubscription,
+  SubscriptionStatuses,
+} from "@repo/payments";
 import type { SendRecipient, SendResult } from "@repo/sms";
 import { SmsChannels, SmsStatuses } from "@repo/sms";
-import { type SmsMessageRow, SmsDirections } from "../db";
+import { type OrganizationRow, type SmsMessageRow, SmsDirections } from "../db";
 import type { Habit } from "../models/habit";
 import { HabitColors } from "../models/habit";
+import { HabitualPlans } from "../billing/plans";
 import { builder } from "./builder";
 
 /**
@@ -18,6 +37,22 @@ export const HabitColorEnum = builder.enumType("HabitColor", { values: HabitColo
 export const SmsStatusEnum = builder.enumType("SmsStatus", { values: SmsStatuses });
 export const SmsChannelEnum = builder.enumType("SmsChannel", { values: SmsChannels });
 export const SmsDirectionEnum = builder.enumType("SmsDirection", { values: SmsDirections });
+
+export const PermissionEnum = builder.enumType("Permission", {
+  values: Object.fromEntries(
+    Permissions.map((permission) => [
+      permissionEnumName(permission),
+      { value: permission, description: PermissionLabels[permission] },
+    ]),
+  ) as Record<string, { value: Permission; description: string }>,
+});
+export const OrgRoleEnum = builder.enumType("OrgRole", { values: OrgRoles });
+export const AuthMethodEnum = builder.enumType("AuthMethod", {
+  values: ["session", "api_key", "anonymous"] as const,
+});
+export const ApiKeyEnvironmentEnum = builder.enumType("ApiKeyEnvironment", {
+  values: ApiKeyEnvironments,
+});
 
 /**
  * `repeatDays` uses `t.field` rather than `t.exposeIntList`: the domain type is a
@@ -119,3 +154,112 @@ export const HealthType = builder
 export const PingType = builder.objectRef<{ readonly ok: true }>("Ping").implement({
   fields: (t) => ({ ok: t.exposeBoolean("ok") }),
 });
+
+/** Who the server resolved the caller as. Never echoes anything the client sent. */
+export const ViewerType = builder.objectRef<AuthContext>("Viewer").implement({
+  description: "The caller as the server authenticated it.",
+  fields: (t) => ({
+    authMethod: t.field({ type: AuthMethodEnum, resolve: (auth) => auth.authMethod }),
+    userId: t.exposeString("userId", { nullable: true }),
+    orgId: t.exposeString("orgId", { nullable: true }),
+    orgRole: t.field({ type: OrgRoleEnum, nullable: true, resolve: (auth) => auth.orgRole }),
+    permissions: t.field({ type: [PermissionEnum], resolve: (auth) => auth.orgPermissions }),
+  }),
+});
+
+export const OrganizationType = builder.objectRef<OrganizationRow>("Organization").implement({
+  description: "The active organization, as last synced from Clerk.",
+  fields: (t) => ({
+    id: t.exposeString("clerkOrgId", { description: "The Clerk organization id." }),
+    name: t.exposeString("name"),
+    slug: t.exposeString("slug", { nullable: true }),
+    plan: t.exposeString("plan"),
+  }),
+});
+
+export const ApiKeyType = builder.objectRef<ApiKeyRecord>("ApiKey").implement({
+  description: "An organization API key. The secret itself is only ever returned at creation.",
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    name: t.exposeString("name"),
+    prefix: t.exposeString("prefix"),
+    lastFour: t.exposeString("lastFour"),
+    masked: t.string({ resolve: (key) => maskApiKey(key) }),
+    scopes: t.field({ type: [PermissionEnum], resolve: (key) => effectiveScopes(key.scopes) }),
+    createdBy: t.exposeString("createdBy"),
+    createdAt: t.field({ type: "DateTime", resolve: (key) => key.createdAt }),
+    expiresAt: t.field({ type: "DateTime", nullable: true, resolve: (key) => key.expiresAt }),
+    revokedAt: t.field({ type: "DateTime", nullable: true, resolve: (key) => key.revokedAt }),
+    lastUsedAt: t.field({ type: "DateTime", nullable: true, resolve: (key) => key.lastUsedAt }),
+  }),
+});
+
+export interface CreatedApiKeyPayload {
+  readonly apiKey: ApiKeyRecord;
+  readonly secret: string;
+  readonly environment: ApiKeyEnvironment;
+}
+
+export const CreateApiKeyPayloadType = builder
+  .objectRef<CreatedApiKeyPayload>("CreateApiKeyPayload")
+  .implement({
+    fields: (t) => ({
+      apiKey: t.field({ type: ApiKeyType, resolve: (payload) => payload.apiKey }),
+      secret: t.exposeString("secret", {
+        description: "The full key. Shown once: it is not stored and cannot be retrieved again.",
+      }),
+      environment: t.field({
+        type: ApiKeyEnvironmentEnum,
+        resolve: (payload) => payload.environment,
+      }),
+    }),
+  });
+
+export const BillingPlanEnum = builder.enumType("BillingPlan", { values: HabitualPlans });
+export const SubscriptionStatusEnum = builder.enumType("SubscriptionStatus", {
+  values: SubscriptionStatuses,
+});
+
+export const SubscriptionType = builder.objectRef<StoredSubscription>("Subscription").implement({
+  description: "A subscription as last synced from Stripe.",
+  fields: (t) => ({
+    status: t.field({ type: SubscriptionStatusEnum, resolve: (sub) => sub.status }),
+    plan: t.field({
+      type: BillingPlanEnum,
+      nullable: true,
+      description: "Null when the subscription's price is not one this environment sells.",
+      resolve: (sub) => HabitualPlans.find((plan) => plan === sub.plan) ?? null,
+    }),
+    currentPeriodEnd: t.field({
+      type: "DateTime",
+      nullable: true,
+      resolve: (sub) => sub.currentPeriodEnd,
+    }),
+    cancelAtPeriodEnd: t.exposeBoolean("cancelAtPeriodEnd"),
+  }),
+});
+
+export const BillingOverviewType = builder.objectRef<BillingOverview>("BillingOverview").implement({
+  fields: (t) => ({
+    plan: t.field({
+      type: BillingPlanEnum,
+      resolve: (overview) => HabitualPlans.find((plan) => plan === overview.plan) ?? "free",
+    }),
+    features: t.field({ type: ["String"], resolve: (overview) => overview.features }),
+    subscription: t.field({
+      type: SubscriptionType,
+      nullable: true,
+      resolve: (overview) => overview.subscription,
+    }),
+  }),
+});
+
+export const CheckoutSessionType = builder
+  .objectRef<{ readonly id: string; readonly url: string }>("CheckoutSession")
+  .implement({
+    fields: (t) => ({ id: t.exposeString("id"), url: t.exposeString("url") }),
+  });
+
+export const BillingPortalSessionType = builder
+  .objectRef<{ readonly url: string }>("BillingPortalSession")
+  .implement({ fields: (t) => ({ url: t.exposeString("url") }) });

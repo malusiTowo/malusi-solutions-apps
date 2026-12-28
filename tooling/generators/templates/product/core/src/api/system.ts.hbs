@@ -1,6 +1,4 @@
-import { sql } from "@repo/db/orm";
-import { Effect } from "effect";
-import { query } from "../db";
+import { ping } from "../db";
 import { builder, runEffect } from "./builder";
 import { HealthType, PingType } from "./types";
 
@@ -20,12 +18,6 @@ builder.queryField("health", (t) =>
 builder.queryField("dbPing", (t) =>
   t.field({
     type: PingType,
-    resolve: (_parent, _args, ctx) =>
-      runEffect(
-        ctx,
-        query("db.ping", ({ read }) => read.execute(sql`select 1`)).pipe(
-          Effect.as({ ok: true } as const),
-        ),
-      ),
+    resolve: (_parent, _args, ctx) => runEffect(ctx, ping()),
   }),
 );

@@ -1,6 +1,6 @@
 import SchemaBuilder from "@pothos/core";
 import ScopeAuthPlugin from "@pothos/plugin-scope-auth";
-import { type AuthContext, CurrentUser } from "@repo/auth";
+import { type AuthContext, CurrentUser, hasPermission, type Permission } from "@repo/auth";
 import { Cause, Effect, Exit, type ManagedRuntime } from "effect";
 import { GraphQLError } from "graphql";
 import { DateTimeISOResolver, JSONObjectResolver } from "graphql-scalars";
@@ -29,9 +29,19 @@ export interface GraphQLContext<R> {
  */
 export interface ApiSchemaTypes<R> {
   Context: GraphQLContext<R>;
-  AuthScopes: { authenticated: boolean };
+  /**
+   * - `authenticated`: a signed-in user (an API key has no user, so it never passes).
+   * - `org`: an active organization — a session's verified `org_id`, or an API key's.
+   * - `permission`: `org`, holding the named permission (an API key: within its scopes).
+   *
+   * Scopes are opt-in per field, so a field that only says `authenticated` keeps
+   * working whatever organization is active.
+   */
+  AuthScopes: { authenticated: boolean; org: boolean; permission: Permission };
   AuthContexts: {
     authenticated: GraphQLContext<R> & { auth: AuthContext & { userId: string } };
+    org: GraphQLContext<R> & { auth: AuthContext & { orgId: string } };
+    permission: GraphQLContext<R> & { auth: AuthContext & { orgId: string } };
   };
   DefaultFieldNullability: false;
   DefaultInputFieldRequiredness: false;
@@ -49,9 +59,17 @@ export function createApi<R>(options: ApiErrorOptions = {}) {
     plugins: [ScopeAuthPlugin],
     defaultFieldNullability: false,
     scopeAuth: {
-      authScopes: (ctx) => ({ authenticated: ctx.auth.userId !== null }),
-      unauthorizedError: () =>
-        new GraphQLError("Not authenticated", { extensions: { code: "UNAUTHENTICATED" } }),
+      authScopes: (ctx) => ({
+        authenticated: ctx.auth.userId !== null,
+        org: ctx.auth.orgId !== null,
+        permission: (permission) => hasPermission(ctx.auth, permission),
+      }),
+      // Signed out is UNAUTHENTICATED; known but not allowed is FORBIDDEN. The
+      // message never says which scope failed.
+      unauthorizedError: (_parent, ctx) =>
+        ctx.auth.authMethod === "anonymous"
+          ? new GraphQLError("Not authenticated", { extensions: { code: "UNAUTHENTICATED" } })
+          : new GraphQLError("Forbidden", { extensions: { code: "FORBIDDEN" } }),
     },
   });
 
