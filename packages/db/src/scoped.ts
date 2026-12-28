@@ -1,4 +1,4 @@
-import { eq, isNull, type SQL, sql } from "drizzle-orm";
+import { eq, is, isNull, SQL, sql } from "drizzle-orm";
 import type {
   IndexColumn,
   LockConfig,
@@ -17,7 +17,10 @@ import { type Tenant, TenantError } from "./tenant";
  * `where` once it has been called, but at runtime a second `.where()` silently
  * *replaces* the first — so a returned builder, reached through a cast, could shed
  * the tenant predicate. A wrapper exposes only methods that cannot: ordering,
- * paging, locking and `returning`. Anything a wrapper cannot express (joins,
+ * paging, locking and `returning`. Every way of *running* a statement — awaiting a
+ * builder or its `returning()` — goes through `sealed`, which exposes nothing but
+ * `then` and resolves to a native promise, so no drizzle object is ever reachable
+ * from a scoped callback. Anything a wrapper cannot express (joins,
  * aggregates across tenants) is a job for `unsafeUnscopedQuery`, where it is
  * visible in review.
  */
@@ -66,8 +69,12 @@ export interface ScopedConflictUpdate<
    * Also take over a conflicting row whose tenant column is NULL — one a system
    * path wrote before its owner was known, such as a delivery webhook that beat
    * the send it reports on. A row owned by another tenant is never touched.
+   *
+   * `{ where }` narrows which unowned rows may be claimed (it is evaluated against
+   * the existing row): an unowned row a system path wrote for a different reason
+   * should never become a tenant's just because its key collided.
    */
-  readonly claimUnowned?: boolean;
+  readonly claimUnowned?: boolean | { readonly where: SQL };
 }
 
 export interface ScopedSelect<R> extends PromiseLike<Array<R>> {
@@ -104,8 +111,12 @@ export interface TenantTable<T extends PgTable, K extends string, KK extends str
   insert(
     values: ScopedInsertValue<T, K, KK> | ReadonlyArray<ScopedInsertValue<T, K, KK>>,
   ): ScopedInsert<T, K, KK>;
-  /** `where` is required: a whole-tenant update has to be asked for with an explicit `sql\`true\``. */
+  /**
+   * `where` is required, and refused at runtime if it is not a SQL expression: a
+   * whole-tenant update has to be asked for with an explicit `sql\`true\``.
+   */
   update(set: ScopedUpdateSet<T, K, KK>, where: SQL): ScopedMutation<Row<T>>;
+  /** Same `where` rule as `update`. */
   delete(where: SQL): ScopedMutation<Row<T>>;
 }
 
@@ -160,6 +171,21 @@ interface Dynamic<B> {
   $dynamic(): B;
 }
 
+type OnFulfilled<A, B> = ((value: A) => B | PromiseLike<B>) | null | undefined;
+type OnRejected<C> = ((reason: unknown) => C | PromiseLike<C>) | null | undefined;
+
+/**
+ * Execution only. Awaiting runs `statement`; the returned object has no other
+ * member, is frozen, and `Promise.resolve` turns the driver's thenable into a
+ * native promise, so neither it nor its result can lead back to a builder.
+ */
+const sealed = <A>(statement: PromiseLike<unknown>): PromiseLike<A> =>
+  Object.freeze({
+    // oxlint-disable-next-line unicorn/no-thenable
+    then: <B = A, C = never>(onfulfilled?: OnFulfilled<A, B>, onrejected?: OnRejected<C>) =>
+      Promise.resolve(statement as PromiseLike<A>).then(onfulfilled, onrejected),
+  });
+
 class Select<R> implements ScopedSelect<R> {
   readonly #builder: SelectBuilder;
   constructor(builder: SelectBuilder) {
@@ -179,10 +205,10 @@ class Select<R> implements ScopedSelect<R> {
   }
   // oxlint-disable-next-line unicorn/no-thenable
   then<A = Array<R>, B = never>(
-    onfulfilled?: ((rows: Array<R>) => A | PromiseLike<A>) | null,
-    onrejected?: ((reason: unknown) => B | PromiseLike<B>) | null,
+    onfulfilled?: OnFulfilled<Array<R>, A>,
+    onrejected?: OnRejected<B>,
   ): PromiseLike<A | B> {
-    return (this.#builder as PromiseLike<Array<R>>).then(onfulfilled, onrejected);
+    return sealed<Array<R>>(this.#builder).then(onfulfilled, onrejected);
   }
 }
 
@@ -192,14 +218,14 @@ class Mutation<R> implements ScopedMutation<R> {
     this.#builder = builder;
   }
   returning(): PromiseLike<Array<R>> {
-    return this.#builder.returning() as PromiseLike<Array<R>>;
+    return sealed<Array<R>>(this.#builder.returning());
   }
   // oxlint-disable-next-line unicorn/no-thenable
   then<A = unknown, B = never>(
-    onfulfilled?: ((result: unknown) => A | PromiseLike<A>) | null,
-    onrejected?: ((reason: unknown) => B | PromiseLike<B>) | null,
+    onfulfilled?: OnFulfilled<unknown, A>,
+    onrejected?: OnRejected<B>,
   ): PromiseLike<A | B> {
-    return this.#builder.then(onfulfilled, onrejected);
+    return sealed<unknown>(this.#builder).then(onfulfilled, onrejected);
   }
 }
 
@@ -212,6 +238,23 @@ const conjoin = (first: SQL, second: SQL | undefined): SQL =>
 const isList = <A>(value: A | ReadonlyArray<A>): value is ReadonlyArray<A> => Array.isArray(value);
 
 const asList = <A>(value: A | ReadonlyArray<A>): Array<A> => (isList(value) ? [...value] : [value]);
+
+/**
+ * The types already demand a `SQL` filter, but `and()` returns `SQL | undefined`
+ * and a cast gets anything through. Without this an `undefined` filter would widen
+ * an update or delete to every row the tenant owns.
+ */
+const requireWhere = (operation: string, where: unknown): SQL => {
+  if (!is(where, SQL)) {
+    throw new TypeError(
+      `scoped ${operation} needs a SQL where clause; use sql\`true\` for all rows`,
+    );
+  }
+  return where;
+};
+
+const optionalWhere = (where: unknown): SQL | undefined =>
+  where === undefined ? undefined : requireWhere("select", where);
 
 /**
  * Reject a value that names an owned column with anything but the current
@@ -247,7 +290,13 @@ export const bindTenantTable = <T extends PgTable, K extends string, KK extends 
       ? eq(columns.tenant, tenant.tenantId)
       : conjoin(eq(columns.tenant, tenant.tenantId), eq(columns.kind, tenant.kind));
 
-  const ownedOrUnowned = sql`((${ownership}) or (${isNull(columns.tenant)}))`;
+  const claimGuard = (claim: true | { readonly where: SQL }): SQL => {
+    const unowned =
+      claim === true
+        ? isNull(columns.tenant)
+        : conjoin(isNull(columns.tenant), requireWhere("claimUnowned", claim.where));
+    return sql`((${ownership}) or (${unowned}))`;
+  };
 
   const stamp = (
     operation: "insert" | "update",
@@ -280,7 +329,11 @@ export const bindTenantTable = <T extends PgTable, K extends string, KK extends 
 
     select: (where) =>
       new Select(
-        executors.read.select().from(scope.table).where(conjoin(ownership, where)).$dynamic(),
+        executors.read
+          .select()
+          .from(scope.table)
+          .where(conjoin(ownership, optionalWhere(where)))
+          .$dynamic(),
       ),
 
     insert: (values) => {
@@ -288,10 +341,13 @@ export const bindTenantTable = <T extends PgTable, K extends string, KK extends 
         stamp("insert", row),
       );
       const builder = executors.write.insert(scope.table).values(rows).$dynamic();
-      return {
-        returning: () => builder.returning() as PromiseLike<Array<Row<T>>>,
+      const insert: ScopedInsert<T, K, KK> = {
+        returning: () => sealed<Array<Row<T>>>(builder.returning()),
         // oxlint-disable-next-line unicorn/no-thenable
-        then: (onfulfilled, onrejected) => builder.then(onfulfilled, onrejected),
+        then: <A = unknown, B = never>(
+          onfulfilled?: OnFulfilled<unknown, A>,
+          onrejected?: OnRejected<B>,
+        ) => sealed<unknown>(builder).then(onfulfilled, onrejected),
         onConflictDoNothing: (config) =>
           new Mutation<Row<T>>(
             builder.onConflictDoNothing(
@@ -304,7 +360,8 @@ export const bindTenantTable = <T extends PgTable, K extends string, KK extends 
             ),
           ),
         onConflictDoUpdate: (config) => {
-          const guard = config.claimUnowned === true ? ownedOrUnowned : ownership;
+          const claim = config.claimUnowned ?? false;
+          const guard = claim === false ? ownership : claimGuard(claim);
           return new Mutation<Row<T>>(
             builder.onConflictDoUpdate({
               target: targets(config.target),
@@ -316,18 +373,25 @@ export const bindTenantTable = <T extends PgTable, K extends string, KK extends 
           );
         },
       };
+      return Object.freeze(insert);
     },
 
-    update: (set, where) =>
-      new Mutation(
+    update: (set, where) => {
+      const filter = requireWhere("update", where);
+      return new Mutation(
         executors.write
           .update(scope.table)
           .set(stripOwned(set))
-          .where(conjoin(ownership, where))
+          .where(conjoin(ownership, filter))
           .$dynamic(),
-      ),
+      );
+    },
 
-    delete: (where) =>
-      new Mutation(executors.write.delete(scope.table).where(conjoin(ownership, where)).$dynamic()),
+    delete: (where) => {
+      const filter = requireWhere("delete", where);
+      return new Mutation(
+        executors.write.delete(scope.table).where(conjoin(ownership, filter)).$dynamic(),
+      );
+    },
   };
 };
