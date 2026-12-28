@@ -255,8 +255,8 @@ pnpm test:mutation --since origin/develop   # only files changed since the merge
 ```
 
 Reports land in `reports/mutation/<package>/mutation.{html,json}` (gitignored). A full
-run takes roughly ten minutes per package on a two-core machine, most of it in the
-TypeScript checker.
+run takes about two minutes per package on a GitHub-hosted runner and roughly ten on a
+two-core machine, most of it in the TypeScript checker.
 
 **What is mutated.** Production sources only: `src/**/*.ts`, excluding `*.test.ts`
 (and so `*.fuzz.test.ts`), `*.d.ts` and `*.gen.ts`. Mutants that do not type-check are
@@ -278,19 +278,23 @@ never fails the job. A Stryker crash or configuration error still does.
 
 ### Baseline
 
-Full runs on `develop` at `2d0b367` (no source changes since), 28 December 2026:
+Full runs on `develop` at `2d0b367` (no source changes since), 28 December 2026. These
+match the CI run on [#15](https://github.com/malusiTowo/malusi-solutions-apps/pull/15),
+the PR that added mutation testing:
 
 | Package     |  Score | Killed | Timeout | Survived | No coverage | Compile errors | Mutants |
 | ----------- | -----: | -----: | ------: | -------: | ----------: | -------------: | ------: |
 | `@repo/api` | 30.26% |     23 |       0 |        0 |          53 |             58 |     134 |
-| `@repo/sms` | 31.50% |     39 |       1 |       23 |          64 |            152 |     279 |
+| `@repo/sms` | 29.92% |     38 |       0 |       25 |          64 |            152 |     279 |
 
 The low totals are mostly untested files, not weak assertions. In `@repo/api`, every
 covered mutant is killed (`errors.ts` scores 95.83%); `builder.ts`, `plugins.ts` and
-`yoga.ts` have no tests. In `@repo/sms`, `webhook.ts` scores 69.23% with 16
-survivors, and `providers/sent.ts` has no tests. A second `@repo/sms` run scored
-29.92%: one mutant timed out instead of being killed and one more survived, which is
-the fuzz-seed variance described above.
+`yoga.ts` have no tests. In `@repo/sms`, `webhook.ts` scores 67.31% with 17 survivors,
+and `providers/sent.ts` has no tests.
+
+`@repo/api` scored the same in all three runs. One of three `@repo/sms` runs scored
+31.50%, with one more mutant killed and one more timed out; that is the fuzz-seed
+variance described above, so set thresholds a couple of points below the baseline.
 
 ### Enforcing a minimum score
 
