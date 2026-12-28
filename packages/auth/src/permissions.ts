@@ -102,3 +102,21 @@ export const permissionsFor = (
     ...(role === null ? [] : RolePermissions[role]),
     ...claimed.map(permissionFromClerk).filter((p): p is Permission => p !== null),
   ]);
+
+/** `billing:manage` → `BILLING_MANAGE`: the GraphQL enum name of a permission. */
+export const permissionEnumName = (permission: Permission): string =>
+  permission.toUpperCase().replace(/[^A-Z0-9]/g, "_");
+
+export const permissionFromEnumName = (name: string): Permission | null =>
+  Permissions.find((permission) => permissionEnumName(permission) === name) ?? null;
+
+/** What each permission lets someone do, in words a person reads in a UI. */
+export const PermissionLabels: Readonly<Record<Permission, string>> = {
+  "org:read": "View the organization",
+  "org:manage": "Edit organization settings",
+  "org:delete": "Delete the organization",
+  "members:read": "View members",
+  "members:manage": "Invite and remove members",
+  "billing:manage": "Manage billing",
+  "api_keys:manage": "Manage API keys",
+};

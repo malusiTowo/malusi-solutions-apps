@@ -20,7 +20,7 @@ const runtime = ManagedRuntime.make(
   Layer.succeed(Authenticator, {
     authenticate: (request) =>
       Effect.succeed(
-        request.headers.get("x-test-user") === "alice"
+        request.headers.get("authorization") === "Bearer alice.jwt.token"
           ? sessionAuth({ userId: "user_alice", sessionId: "sess_alice" })
           : anonymous,
       ),
@@ -118,7 +118,9 @@ describe("createGraphQLContext", () => {
   it("authenticates the request through the runtime's Authenticator", async () => {
     const signedIn = await createGraphQLContext({
       runtime,
-      request: new Request("http://api/graphql", { headers: { "x-test-user": "alice" } }),
+      request: new Request("http://api/graphql", {
+        headers: { authorization: "Bearer alice.jwt.token" },
+      }),
     });
     expect(signedIn.auth.userId).toBe("user_alice");
     const nobody = await createGraphQLContext({
@@ -127,5 +129,31 @@ describe("createGraphQLContext", () => {
     });
     expect(nobody.auth).toEqual(anonymous);
     expect((await createGraphQLContext({ runtime })).auth).toEqual(anonymous);
+  });
+
+  it("stays anonymous, without building the runtime, for a request with no credentials", async () => {
+    let built = 0;
+    const lazy = ManagedRuntime.make(
+      Layer.effect(
+        Authenticator,
+        Effect.sync(() => {
+          built += 1;
+          return { authenticate: () => Effect.succeed(anonymous) };
+        }),
+      ),
+    );
+    await createGraphQLContext({ runtime: lazy, request: new Request("http://api/graphql") });
+    expect(built).toBe(0);
+  });
+
+  it("degrades to anonymous when the runtime cannot be built (e.g. no DATABASE_URL)", async () => {
+    const broken = ManagedRuntime.make(
+      Layer.effect(Authenticator, Effect.dieMessage("Expected DATABASE_URL to exist")),
+    );
+    const context = await createGraphQLContext({
+      runtime: broken,
+      request: new Request("http://api/graphql", { headers: { "x-api-key": "mso_live_x" } }),
+    });
+    expect(context.auth).toEqual(anonymous);
   });
 });

@@ -23,12 +23,15 @@ export interface AuthPageProps {
   readonly appearance?: ClerkAppearance;
   readonly signInPath?: string;
   readonly signUpPath?: string;
+  /** This app's origin, so Clerk's absolute same-origin return URLs are honoured. */
+  readonly origin?: string;
 }
 
 const target = (props: AuthPageProps): string =>
   safeRedirectPath(
     typeof props.redirectUrl === "string" ? props.redirectUrl : undefined,
     props.fallbackRedirect ?? "/",
+    { origin: props.origin },
   );
 
 export function SignInPage(props: AuthPageProps) {

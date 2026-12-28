@@ -11,6 +11,14 @@ export const env = createEnv({
     /** Optional comma-separated read replicas. */
     DATABASE_REPLICA_URLS: z.string().optional(),
     CLERK_SECRET_KEY: z.string().optional(),
+    /** `whsec_…` signing secret of the Clerk webhook endpoint (Clerk dashboard → Webhooks). */
+    CLERK_WEBHOOK_SIGNING_SECRET: z.string().optional(),
+    /** PEM public key of the Clerk instance; verifies sessions without fetching JWKS. */
+    CLERK_JWT_KEY: z.string().optional(),
+    /** Comma-separated origins allowed as a browser session's `azp`. */
+    CLERK_AUTHORIZED_PARTIES: z.string().optional(),
+    /** Optional HMAC pepper for API key hashes. Set before the first key is issued. */
+    API_KEY_PEPPER: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),

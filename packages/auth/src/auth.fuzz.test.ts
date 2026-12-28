@@ -113,7 +113,9 @@ describe("redirects", () => {
           fc.string().map((s) => `//${s}`),
         ),
         (candidate) => {
-          const result = safeRedirectPath(candidate, "/fallback");
+          const result = safeRedirectPath(candidate, "/fallback", {
+            origin: "https://app.example",
+          });
           expect(result.startsWith("/")).toBe(true);
           expect(result.startsWith("//")).toBe(false);
           expect(result).not.toMatch(/\\/);

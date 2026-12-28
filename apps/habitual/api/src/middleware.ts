@@ -1,10 +1,15 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { createAuthMiddleware } from "@repo/auth/next/middleware";
+import { env } from "~/env";
 
-const hasClerk = !!process.env.CLERK_SECRET_KEY && !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-
-// Gracefully no-op when Clerk isn't configured yet (skeleton renders without keys).
-export default hasClerk ? clerkMiddleware() : () => NextResponse.next();
+/**
+ * Pages are protected once Clerk is configured; the landing page stays public.
+ * Sign-in/up, webhooks and `/api/graphql` are always public — the API authorizes
+ * every field itself. Without keys this passes everything through, as before.
+ */
+export default createAuthMiddleware({
+  enabled: !!env.CLERK_SECRET_KEY && !!env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+  publicRoutes: ["/"],
+});
 
 export const config = {
   matcher: ["/((?!_next|.*\\..*).*)", "/(api)(.*)"],
