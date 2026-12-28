@@ -73,6 +73,40 @@
   (`Habit.user`, a per-habit list, anything resolving by id inside a list) inherits
   both a DataLoader task and a depth-limiting task.
 
+## GraphQL compatibility (`tooling/schema-compat`)
+
+Installed mobile apps lag the API (store review, EAS Update adoption), so a merged
+schema must keep answering the operations older builds send.
+
+- **Deprecate before removing.** Mark a field `deprecationReason` first, ship the
+  client that stops using it, and remove it only once mobile adoption allows.
+  Removing a deprecated field is still a breaking change and still needs approval.
+- **Add, don't change.** Need a different type or a required argument? Add a new
+  field (or an optional argument) alongside the old one instead of editing it in place.
+  Removing an enum value or input field, or renaming anything, is a removal.
+- The `schema-compat` workflow (`.github/workflows/schema-compat.yml`) diffs every
+  `apps/*/core/schema.graphql` against the PR's target branch with GraphQL Inspector
+  and fails on breaking changes. Dangerous changes (e.g. an added enum value, a new
+  default) are listed in the job summary but pass. A schema missing on the base is
+  reported as new; a deleted schema is breaking. Changes to types no root field can
+  reach are downgraded to non-breaking. Run it locally with
+  `vp run @tooling/schema-compat#compat --base origin/develop`.
+- **Approving an intentional break**: add one entry per breaking change to
+  `.github/schema-breaking-approvals.json` in the same PR. The failing job summary
+  prints the entries to paste; fill in each `reason` (empty is rejected):
+  `{ "product": "habitual", "type": "FIELD_REMOVED", "path": "Query.habit", "reason": "…" }`.
+  Matching on product, type and path is exact and case-sensitive.
+- Only entries **added by the PR** count; entries already on the target branch are
+  history and approve nothing, so a stale approval cannot wave through a later PR.
+  Leave merged entries in place as the audit trail. A malformed file fails the job.
+- **Who approves:** a reviewer other than the author, by approving the PR whose
+  diff contains the entry. `.github/CODEOWNERS` routes the file to the repo owner.
+  The allow-list was chosen over a PR label because GitHub cannot limit labelling
+  to reviewers (anyone with triage access can label, and a label leaves no diff).
+- An invalid head schema fails outright and is not approvable. An unparseable base
+  schema becomes an approvable `BASE_SCHEMA_INVALID` change so a repair PR is never
+  locked out. Renaming a product directory reads as a deletion plus a new product.
+
 ## Database (`@repo/db` + `core/src/db`)
 
 - Neon Postgres via Drizzle. `@repo/db` is product-agnostic: it exports
