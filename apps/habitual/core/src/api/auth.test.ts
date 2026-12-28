@@ -241,7 +241,11 @@ describe("API keys", () => {
   it("authenticates as its organization, with only its scopes", async () => {
     const { payload } = await createKey(admin, { name: "ERP", scopes: ["ORG_READ"] });
     const secret = payload?.secret ?? "";
-    for (const headers of [{ "x-api-key": secret }, { authorization: `Bearer ${secret}` }]) {
+    const variants: ReadonlyArray<Record<string, string>> = [
+      { "x-api-key": secret },
+      { authorization: `Bearer ${secret}` },
+    ];
+    for (const headers of variants) {
       const key = await authenticate(headers);
       expect(key).toMatchObject({ authMethod: "api_key", userId: null, orgId: ACME, plan: "free" });
       expect((await harness.execute(key, VIEWER)).data).toMatchObject({

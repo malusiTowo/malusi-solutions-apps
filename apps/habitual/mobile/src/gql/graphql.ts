@@ -30,12 +30,19 @@ export type OrgRole =
   | 'owner';
 
 export type Permission =
+  /** Manage API keys */
   | 'API_KEYS_MANAGE'
+  /** Manage billing */
   | 'BILLING_MANAGE'
+  /** Invite and remove members */
   | 'MEMBERS_MANAGE'
+  /** View members */
   | 'MEMBERS_READ'
+  /** Delete the organization */
   | 'ORG_DELETE'
+  /** Edit organization settings */
   | 'ORG_MANAGE'
+  /** View the organization */
   | 'ORG_READ';
 
 export type HealthQueryVariables = Exact<{ [key: string]: never; }>;
