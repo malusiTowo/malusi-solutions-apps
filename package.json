@@ -25,7 +25,7 @@
     "@stryker-mutator/vitest-runner": "9.6.1",
     "@tooling/factory": "workspace:*",
     "fast-check": "5.0.1",
-    "tsx": "4.20.6",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vite-plus": "0.2.9"
   },
