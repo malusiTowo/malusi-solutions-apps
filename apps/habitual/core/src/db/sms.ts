@@ -1,5 +1,5 @@
 import type { DbError } from "@repo/db";
-import { desc, eq, lt, sql } from "@repo/db/orm";
+import { and, desc, eq, lt, sql } from "@repo/db/orm";
 import type { Effect } from "effect";
 import { type Database, query } from "./client";
 import { type NewSmsMessageRow, type SmsMessageRow, smsMessages } from "./schema";
@@ -71,14 +71,20 @@ export const applyStatusEvent = (row: SmsStatusUpdate): Effect.Effect<void, DbEr
       });
   });
 
+/**
+ * One message, only if `userId` sent it. Someone else's message and an inbound row
+ * with no matched user (`user_id` is null, which `=` never matches) both come back
+ * `undefined`, the same as an unknown id, so a caller cannot probe for existence.
+ */
 export const getSmsMessage = (
+  userId: string,
   messageId: string,
 ): Effect.Effect<SmsMessageRow | undefined, DbError, Database> =>
   query("sms.get", async ({ read }) => {
     const rows = await read
       .select()
       .from(smsMessages)
-      .where(eq(smsMessages.messageId, messageId))
+      .where(and(eq(smsMessages.userId, userId), eq(smsMessages.messageId, messageId)))
       .limit(1);
     return rows[0];
   });

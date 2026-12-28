@@ -116,6 +116,10 @@ builder.mutationField("sendSms", (t) =>
 /**
  * Reads our own row rather than polling the provider: the webhook already keeps it
  * current, and this spends none of the provider's rate limit.
+ *
+ * `authenticated` only proves there is a caller; ownership is enforced by scoping
+ * the lookup to the session's user id. A message that is not the caller's resolves
+ * to `null`, indistinguishable from one that does not exist.
  */
 builder.queryField("smsMessage", (t) =>
   t.withAuth({ authenticated: true }).field({
@@ -123,7 +127,10 @@ builder.queryField("smsMessage", (t) =>
     nullable: true,
     args: { messageId: t.arg.string({ required: true }) },
     resolve: async (_parent, args, ctx) =>
-      (await runEffect(ctx, getSmsMessage(args.messageId))) ?? null,
+      (await runEffect(
+        ctx,
+        Effect.flatMap(requireUserId, (userId) => getSmsMessage(userId, args.messageId)),
+      )) ?? null,
   }),
 );
 
