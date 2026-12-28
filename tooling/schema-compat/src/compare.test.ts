@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BASE_SCHEMA_INVALID, compareSchemas, parseSchema, SCHEMA_DELETED } from "./compare";
+import {
+  BASE_SCHEMA_INVALID,
+  compareSchemas,
+  parseSchema,
+  SCHEMA_DELETED,
+  UNREACHABLE_REASON,
+} from "./compare";
 import type { Level, ProductReport } from "./types";
 
 const FILE = "apps/acme/core/schema.graphql";
@@ -182,7 +188,7 @@ describe("compareSchemas — dangerous and unreachable", () => {
       path: "Orphan.a",
       message: "Object field 'Orphan.a' was removed",
       level: "NON_BREAKING",
-      reason: "Unreachable from root",
+      reason: UNREACHABLE_REASON,
     });
   });
 });
@@ -293,7 +299,7 @@ describe("compareSchemas — directives are never 'unreachable'", () => {
   ])("keeps %s breaking", async (_, base, head, key) => {
     const report = await compare(withDirectives(base), withDirectives(head));
     expect(levels(report)).toEqual({ [key]: "BREAKING" });
-    expect(report.changes[0]?.reason).not.toBe("Unreachable from root");
+    expect(report.changes[0]?.reason).not.toBe(UNREACHABLE_REASON);
   });
 
   it("still downgrades a removed type that no root field reaches", async () => {
@@ -303,9 +309,101 @@ describe("compareSchemas — directives are never 'unreachable'", () => {
         type: "TYPE_REMOVED",
         path: "Orphan",
         level: "NON_BREAKING",
-        reason: "Unreachable from root",
+        reason: UNREACHABLE_REASON,
       },
     ]);
+  });
+});
+
+/**
+ * Types no root field returns but a client can still use. Each case would have
+ * been downgraded to non-breaking by Inspector's `safeUnreachable`.
+ */
+describe("compareSchemas — reachability beyond root fields", () => {
+  const directiveTypes = `
+    enum CachePolicy { PUBLIC PRIVATE }
+    input CacheHint { policy: CachePolicy! scope: CacheScope }
+    input CacheScope { region: String }
+    directive @cached(policy: CachePolicy, hint: CacheHint) on FIELD | QUERY
+  `;
+
+  it.each([
+    [
+      "an enum value removed from an executable directive's argument type",
+      (s: string) => s.replace("{ PUBLIC PRIVATE }", "{ PUBLIC }"),
+      "ENUM_VALUE_REMOVED CachePolicy.PRIVATE",
+    ],
+    [
+      "an input field removed from an executable directive's argument type",
+      (s: string) => s.replace(" scope: CacheScope", ""),
+      "INPUT_FIELD_REMOVED CacheHint.scope",
+    ],
+    [
+      "a required input field added to an executable directive's argument type",
+      (s: string) => s.replace("policy: CachePolicy! ", "policy: CachePolicy! ttl: Int! "),
+      "INPUT_FIELD_ADDED CacheHint.ttl",
+    ],
+    [
+      "a field removed from an input nested inside a directive's argument type",
+      (s: string) => s.replace("{ region: String }", "{ zone: String }"),
+      "INPUT_FIELD_REMOVED CacheScope.region",
+    ],
+  ])("keeps %s breaking", async (_, edit, key) => {
+    const base = `${directiveTypes}
+${BASE}`;
+    const report = await compare(base, edit(base));
+    expect(levels(report)).toMatchObject({ [key]: "BREAKING" });
+  });
+
+  it("treats type-system directive arguments as reachable too (fail closed)", async () => {
+    const base = `enum Scope { A B }
+directive @auth(scope: Scope) on FIELD_DEFINITION
+${BASE}`;
+    const report = await compare(base, base.replace("{ A B }", "{ A }"));
+    expect(levels(report)).toEqual({ "ENUM_VALUE_REMOVED Scope.B": "BREAKING" });
+  });
+
+  it("keeps breaks in an interface that a reachable object implements", async () => {
+    const schema = (nodeFields: string) =>
+      `interface Node { ${nodeFields} }\n` +
+      BASE.replace("type Habit {", "type Habit implements Node {").replace(
+        "  id: String!\n",
+        "  id: String!\n  extra: Int\n",
+      );
+    const report = await compare(schema("id: String! extra: Int"), schema("id: String!"));
+    expect(levels(report)).toEqual({ "FIELD_REMOVED Node.extra": "BREAKING" });
+  });
+
+  it("keeps breaks in a union that contains a reachable object", async () => {
+    const schema = (members: string) =>
+      `type Other { o: Int }
+union SearchResult = ${members}
+${BASE}`;
+    const report = await compare(schema("Habit | Other"), schema("Other"));
+    expect(levels(report)).toEqual({ "UNION_MEMBER_REMOVED SearchResult.Habit": "BREAKING" });
+  });
+
+  it("keeps breaks in an object that only implements a reachable interface", async () => {
+    const schema = (fields: string) =>
+      `interface Node { id: String! }
+type Widget implements Node { id: String! ${fields} }
+` + BASE.replace("  habit(id: String!): Habit\n", "  habit(id: String!): Habit\n  node: Node\n");
+    const report = await compare(schema("size: Int"), schema(""));
+    expect(levels(report)).toEqual({ "FIELD_REMOVED Widget.size": "BREAKING" });
+  });
+
+  it("still downgrades a type that is truly unreachable", async () => {
+    const orphan = "input Orphan { a: Int }\nenum Lonely { X Y }";
+    const report = await compare(
+      `${orphan}
+${BASE}`,
+      `input Orphan { b: Int }
+enum Lonely { X }
+${BASE}`,
+    );
+    expect(
+      new Set(report.changes.filter((c) => c.type.endsWith("_REMOVED")).map((c) => c.level)),
+    ).toEqual(new Set(["NON_BREAKING"]));
   });
 });
 

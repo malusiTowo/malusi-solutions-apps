@@ -2,12 +2,12 @@ import {
   ChangeType,
   CriticalityLevel,
   diff,
-  DiffRule,
   type Change,
   type Rule,
   type TypeOfChangeType,
 } from "@graphql-inspector/core";
 import { buildSchema, validateSchema, type GraphQLSchema } from "graphql";
+import { reachableTypes } from "./reachability";
 import { SchemaCompatError, type Level, type ProductReport, type SchemaChange } from "./types";
 
 /** Synthetic change for a product schema that exists on the base but not the head. */
@@ -50,32 +50,36 @@ export function parseSchema(sdl: string): Parsed {
   return { ok: true, schema };
 }
 
+export const UNREACHABLE_REASON =
+  "No root operation, directive or fragment type condition can reach this type, " +
+  "so no client can have used it.";
+
 /**
- * Inspector's `safeUnreachable` downgrades breaking changes to types no root
- * operation can reach, since no client can have queried them. Two corrections:
+ * Downgrade breaking changes inside types no client can reach (see
+ * `reachableTypes`). Replaces Inspector's `safeUnreachable`, which misses types
+ * reachable through directive arguments, an object's interfaces and the unions it
+ * belongs to, treats directive paths (`@cached`) as unreachable types, and
+ * overwrites the change message.
  *
- * - It treats any path whose first segment is not a reachable type as unreachable,
- *   including directive paths (`@cached`) and schema-level usages (`.@tag`), which
- *   name no type at all. A downgrade is kept only when that segment is a type that
- *   really exists in the base schema.
- * - It replaces the message with "Unreachable from root", hiding what changed. The
- *   original message is kept and the explanation moved into `reason`.
- *
- * The rule maps changes 1:1. If a future version stops doing so, no downgrade is
- * applied at all (fail closed).
+ * Fails closed: without a base schema, without a path, or when the path's first
+ * segment is not a type that exists in the base schema, nothing is downgraded.
  */
-const safeUnreachable: Rule = async (input) => {
-  const ruled = await DiffRule.safeUnreachable(input);
-  if (ruled.length !== input.changes.length) return input.changes;
-  return ruled.map((change, index) => {
-    const original = input.changes[index];
-    if (original === undefined) return change;
-    if (change.criticality.level === original.criticality.level) return original;
-    const typeName = original.path?.split(".")[0] ?? "";
-    if (typeName === "" || input.oldSchema?.getType(typeName) == null) return original;
+const downgradeUnreachable: Rule = ({ changes, oldSchema }) => {
+  if (oldSchema === null) return changes;
+  const reachable = reachableTypes(oldSchema);
+  return changes.map((change) => {
+    if (change.criticality.level !== CriticalityLevel.Breaking) return change;
+    const typeName = change.path?.split(".")[0] ?? "";
+    if (typeName === "" || oldSchema.getType(typeName) == null || reachable.has(typeName)) {
+      return change;
+    }
     return {
-      ...original,
-      criticality: { ...change.criticality, reason: change.message },
+      ...change,
+      criticality: {
+        ...change.criticality,
+        level: CriticalityLevel.NonBreaking,
+        reason: UNREACHABLE_REASON,
+      },
     };
   });
 };
@@ -190,7 +194,7 @@ export async function compareSchemas(pair: SchemaPair): Promise<ProductReport> {
   }
 
   const changes = disambiguate(
-    (await diff(parsedBase.schema, parsedHead.schema, [safeUnreachable])).map(toSchemaChange),
+    (await diff(parsedBase.schema, parsedHead.schema, [downgradeUnreachable])).map(toSchemaChange),
   );
   return report(changes.length === 0 ? "unchanged" : "changed", changes);
 }
