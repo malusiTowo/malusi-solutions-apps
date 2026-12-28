@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+html,
+body {
+  background-color: var(--id-bg);
+  color: var(--id-fg);
+  font-family: var(--id-font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--id-font-display);
+  font-weight: var(--id-heading-weight);
+  letter-spacing: var(--id-heading-tracking);
+  text-wrap: balance;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--id-accent) 32%, transparent);
+  color: var(--id-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--id-accent);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--id-surface-3) transparent;
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--id-accent);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--id-font-figures);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
