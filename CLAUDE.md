@@ -90,6 +90,42 @@
 - Migrations are committed under `core/drizzle/` and applied by the manually
   dispatched `migrate.yml` workflow. Never run them in CI.
 
+## Tenancy (`@repo/db` scoping)
+
+- `CurrentTenant` (`{ tenantId, kind: "user" | "org" }`) lives in `@repo/db` (also
+  `@repo/db/tenant`, effect-only). `@repo/auth` is the only thing that builds one:
+  resolvers wrap programs in `withTenant` / `withUserTenant`, which resolve it from
+  the verified session. A tenant id never comes from a GraphQL argument.
+- Tenant-owned tables are declared with `tenantScope(table, { column, kind })` in
+  `core/src/db/scopes.ts` and accessed only through `scopedQuery` /
+  `scopedTransaction`, which add the predicate to every select/update/delete, stamp
+  the tenant on inserts, and refuse a row or update naming another tenant. Data-layer
+  functions take no owner parameter.
+- New tables use `tenantId: tenantColumn()` (`tenant_id`), plus
+  `tenantKind: tenantKindColumn()` when either kind can own rows. Existing
+  owner-keyed tables (Habitual's `user_id`) name their column in the scope.
+- User-owned data uses `withUserTenant`, so an active org never changes whose rows
+  are read; a scope's `kind` makes a mismatch fail `FORBIDDEN` rather than compare
+  an org id against `user_id`.
+- There is no plain `query`. Everything not tenant-scoped — webhooks, identity
+  tables, probes — uses `unsafeUnscopedQuery(operation, justification, f)`. Habitual's
+  `escape-hatch.test.ts` pins every call site; adding one means editing that list.
+- Scoped builders are wrappers, not drizzle builders: drizzle's runtime lets a
+  second `.where()` replace the first, so nothing that could drop the predicate is
+  exposed. Joins and cross-table SQL go through the escape hatch.
+- `DbError.reason` is classified from the SQLSTATE anywhere in the cause chain
+  (`23505` conflict, `23503`/`23502`/`23514` invalid_request, `42501` forbidden) with
+  fixed messages; everything else stays unclassified and masked. `requireRow` turns
+  an empty required lookup into `not_found`, identical for missing and foreign rows.
+- Row-level security is **not** enabled. It needs a non-owner, non-`BYPASSRLS` role
+  (Neon's default `neondb_owner` bypasses policies), its own connection string, and
+  `set_config('app.tenant_id', $1, true)` inside every statement's transaction — which
+  the HTTP driver cannot do outside a batch. Until then the scoped helpers are the
+  enforcement layer.
+- Integration tests use `@repo/db/testing` (PGlite, migrated with the committed
+  migrations). PGlite boots slowly under load, so its `beforeAll` needs a raised
+  `hookTimeout`.
+
 ## Messaging (`@repo/sms`)
 
 - Sent.dm adapter behind an `SmsProvider` tag, mirroring `@repo/ai`'s provider
