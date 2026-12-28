@@ -26,8 +26,12 @@ export const MAX_TENANT_ID_LENGTH = 255;
  * identical while comparing different: every control character (`Cc`: C0, DEL and
  * C1), every format character (`Cf`: zero-width space/joiners, word joiner, BOM,
  * soft hyphen, bidi overrides) and the line/paragraph separators.
+ *
+ * Lone UTF-16 surrogates (`Cs`; with the `u` flag a valid pair is one astral code
+ * point and does not match) are refused too: UTF-8 cannot encode them, so the
+ * driver sends each as U+FFFD and every such id would address the same tenant.
  */
-const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/u;
 
 /**
  * Compared byte-for-byte, so ids differing only by case or padding are different
@@ -42,7 +46,8 @@ export const TenantId = Schema.String.pipe(
     message: () => "tenant id must not have surrounding whitespace",
   }),
   Schema.filter((id) => !INVISIBLE_CHARACTERS.test(id), {
-    message: () => "tenant id must not contain control, format or separator characters",
+    message: () =>
+      "tenant id must be well-formed and contain no control, format or separator characters",
   }),
   Schema.brand("TenantId"),
 );

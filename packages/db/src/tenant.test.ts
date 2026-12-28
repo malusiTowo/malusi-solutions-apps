@@ -52,8 +52,29 @@ describe("makeTenant", () => {
     expect(exit).toMatchObject({ cause: { error: { _tag: "TenantError", reason: "forbidden" } } });
   });
 
+  it.each([
+    ["a lone high surrogate", "user_\uD800"],
+    ["the last high surrogate", "user_\uDBFF"],
+    ["a lone low surrogate", "user_\uDC00"],
+    ["the last low surrogate", "user_\uDFFF"],
+    ["a reversed pair", "user_\uDC00\uD800"],
+    ["a high surrogate before ASCII", "user_\uD83Dx"],
+    ["a trailing high surrogate after a valid pair", "user_\uD83D\uDE00\uD83D"],
+  ])("refuses an id containing %s", (_label, tenantId) => {
+    const exit = run(makeTenant({ tenantId, kind: "user" }));
+    expect(exit).toMatchObject({ cause: { error: { _tag: "TenantError", reason: "forbidden" } } });
+  });
+
+  it("refuses ids that would collide as U+FFFD once encoded", () => {
+    // Both encode to the same UTF-8 bytes, so accepting either would merge tenants.
+    expect(Buffer.from("user_\uD800").equals(Buffer.from("user_\uDBFF"))).toBe(true);
+    for (const tenantId of ["user_\uD800", "user_\uDBFF"]) {
+      expect(Exit.isFailure(run(makeTenant({ tenantId, kind: "user" }))), tenantId).toBe(true);
+    }
+  });
+
   it("still accepts printable non-ASCII ids", () => {
-    for (const tenantId of ["user_ålice", "org_東京", "user_😀"]) {
+    for (const tenantId of ["user_ålice", "org_東京", "user_😀", "user_\uD83D\uDE00", "org_𝔘"]) {
       expect(Exit.isSuccess(run(makeTenant({ tenantId, kind: "user" }))), tenantId).toBe(true);
     }
   });

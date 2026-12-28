@@ -875,6 +875,9 @@ describe("failing closed", () => {
     ["trailing newline", "user_alice\n"],
     ["NUL", "user_\u0000alice"],
     ["oversized", "u".repeat(256)],
+    // Both would reach Postgres as "user_\uFFFD" and read each other's rows.
+    ["lone high surrogate", "user_\uD800"],
+    ["the last high surrogate", "user_\uDBFF"],
   ])("refuses a %s tenant id", async (_label, tenantId) => {
     const exit = await Effect.runPromiseExit(
       Effect.provideService(
