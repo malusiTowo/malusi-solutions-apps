@@ -43,3 +43,5 @@ yarn-error.*
 
 # testing
 coverage/
+reports/mutation/
+.stryker-tmp/

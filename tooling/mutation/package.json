@@ -1,0 +1,22 @@
+{
+  "name": "@tooling/mutation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stryker-mutator/core": "9.6.1",
+    "minimatch": "10.2.5",
+    "mutation-testing-metrics": "3.7.3"
+  },
+  "devDependencies": {
+    "@stryker-mutator/api": "9.6.1",
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "mutation-testing-report-schema": "3.7.3",
+    "typescript": "6.0.3"
+  }
+}
