@@ -26,6 +26,10 @@
 - **Database connection + Effect query helpers** → `@repo/db` (generic, no tables).
   A product declares its own `Database` tag and drizzle schema in `core/src/db/`.
 - **SMS/WhatsApp/RCS transport** → `@repo/sms` (generic, no templates or numbers).
+- **Webhook pipeline + processed-events ledger** → `@repo/webhooks` (generic, no
+  table). A product declares `webhook_events` with `webhookEventColumns()`.
+- **Stripe billing, plans, entitlements** → `@repo/payments` (generic, no tables or
+  prices). A product supplies a `BillingStore`, its plan catalog and its tables.
 - **Design tokens** → `@repo/design`; they feed the Unistyles theme (native) and the
   Tailwind preset (web). Do not hardcode colors in apps.
 
@@ -162,9 +166,8 @@ authMethod, apiKeyId?, plan? }`. Build it with `anonymous`, `sessionAuth` and
   the organization row). The hash lookup reads the primary, not a replica, so a
   revocation takes effect on the next request.
 - `@repo/auth/webhook` is SDK-free: `readSvixHeaders`, `verifySvixSignature`,
-  `isFreshSvixTimestamp`, `decodeClerkEvent` are separate so a generic webhook
-  pipeline can wrap them; `receiveClerkWebhook` + `clerkWebhookResponse` is the
-  whole flow for a route. A product implements `ClerkSyncHandler`; every write is
+  `isFreshSvixTimestamp`, `decodeClerkEvent` are separate so `@repo/webhooks/clerk`
+  can wrap them; the route itself is a `defineWebhook`. A product implements `ClerkSyncHandler`; every write is
   version-guarded (upserts need a strictly newer Clerk version, deletions an equal or
   newer one) and deletions are tombstones, so redelivered and reordered events
   converge. Sync never writes `organizations.plan` — billing owns it.
@@ -186,6 +189,46 @@ authMethod, apiKeyId?, plan? }`. Build it with `anonymous`, `sessionAuth` and
   missing key must not take down unrelated procedures.
 - Delivery webhooks are unordered. Status is advanced only by a rank-guarded upsert
   (`SmsStatusRank`), so a late `sent` can never overwrite a `delivered`.
+
+## Webhooks (`@repo/webhooks`)
+
+- Every webhook route is `export const POST = defineWebhook({ ...adapter, secret,
+runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
+  Status codes are fixed there: 501 unconfigured (or `enabled: false`), 400 missing
+  signature headers, 413 oversized, 401 invalid or stale signature, 200 `ignored` for
+  shapes not modelled (and for a missing event id), 200 `duplicate` when already
+  processed, **409 while another delivery holds the claim** (a 200 would stop the
+  provider retrying an event nobody finished), 500 only for handler or ledger failures.
+- Everything before the claim is pure and runs outside the product runtime, so
+  unsigned traffic never builds a layer or touches the database. Adapter throws fail
+  closed (401 / ignored), never 500.
+- The ledger claims with one `INSERT … ON CONFLICT DO UPDATE`: exactly one concurrent
+  delivery wins; `failed` rows and `processing` rows past their lease
+  (`DEFAULT_LEASE_SECONDS`, database clock) are re-claimed; settling needs the claim
+  token. It stores ids, type, attempts, duplicates, a body SHA-256 and a short error
+  summary — never the payload. Handlers must still be idempotent: a crash after side
+  effects and before settling is retried.
+
+## Payments (`@repo/payments`)
+
+- `Payments` (`PaymentsLive` reads `STRIPE_SECRET_KEY` at construction; a missing key
+  fails the first call with `not_configured`, like `SentLive`). Stripe errors become
+  `PaymentsError` with fixed messages; transient ones are retried with backoff under
+  one idempotency key. `@repo/payments/model` is the SDK-free subpath for schemas.
+- State lives in the product's `billing_customers`, `subscriptions`, `entitlements`,
+  keyed by `@repo/db`'s tenant (`tenant_id` + `tenant_kind`) behind a `BillingStore`.
+  `organizations.plan` (and so an API key's `AuthContext.plan`) is written only by
+  `applySubscription`, in the transaction that derives entitlements. Sessions carry no
+  plan; gate with `requirePlan` / `requireEntitlement`, which read the database.
+- A webhook's tenant comes from `billing_customers`, linked by `ensureCustomer` before
+  any checkout exists — never from Stripe metadata. Subscription rows only move
+  forward (`last_event_at`), never leave a terminal status (`canceled`), never change
+  tenant; a same-second tie re-fetches from Stripe.
+- Checkout and the portal require a signed-in member holding `billing:manage` (API
+  keys are refused), take the tenant from the verified org, validate return URLs
+  against the allow-list (`NEXT_PUBLIC_APP_URL`, `STRIPE_PORTAL_RETURN_URL`), refuse a
+  second subscription (`CONFLICT`) and are rate-limited per tenant.
+- Tests use `@repo/payments/testing` (`makeMemoryBillingStore`, `makeFakePayments`).
 
 ## AI engine (`@repo/ai`)
 

@@ -1,0 +1,17 @@
+import type { PlanDefinition } from "@repo/payments";
+
+/**
+ * {{titleCase name}}'s plans. Dependency-free so the GraphQL enum and any UI read
+ * the same tuple. Which Stripe price sells `pro` is per environment
+ * (`STRIPE_PRICE_ID`, written by the factory's `stripe` driver).
+ *
+ * Features are recorded as entitlements on sync; gate a resolver on one with
+ * `requireEntitlement` / `requirePlan` from `@repo/payments`.
+ */
+export const {{titleCase name}}Plans = ["free", "pro"] as const;
+export type {{titleCase name}}Plan = (typeof {{titleCase name}}Plans)[number];
+
+export const {{titleCase name}}PlanDefinitions: Readonly<Record<{{titleCase name}}Plan, PlanDefinition>> = {
+  free: { rank: 0, features: [] },
+  pro: { rank: 1, features: ["pro"] },
+};

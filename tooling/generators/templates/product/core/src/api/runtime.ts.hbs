@@ -8,8 +8,26 @@ import {
   AuthenticatorWithApiKeysLive,
 } from "@repo/auth";
 import { AnthropicLive } from "@repo/ai/anthropic";
+import {
+  type BillingCatalog,
+  type BillingConfig,
+  BillingConfigLive,
+  type BillingStore,
+  type Entitlements,
+  EntitlementsLive,
+  type Payments,
+  PaymentsLive,
+} from "@repo/payments";
+import type { WebhookLedger } from "@repo/webhooks";
 import { Layer, ManagedRuntime } from "effect";
-import { ApiKeyStoreLive, type Database, DatabaseLive } from "../db";
+import { BillingCatalogLive } from "../billing";
+import {
+  ApiKeyStoreLive,
+  BillingStoreLive,
+  type Database,
+  DatabaseLive,
+  WebhookLedgerLive,
+} from "../db";
 
 /**
  * {{titleCase name}}'s service environment. `AppEnv` is the set of Effect services
@@ -25,7 +43,18 @@ import { ApiKeyStoreLive, type Database, DatabaseLive } from "../db";
  * schema must never construct a runtime, so that `scripts/schema.ts` can emit
  * `schema.graphql` on a box with no environment at all.
  */
-export type AppEnv = Database | AiEngine | AuthConfig | Authenticator | ApiKeyService;
+export type AppEnv =
+  | Database
+  | AiEngine
+  | AuthConfig
+  | Authenticator
+  | ApiKeyService
+  | Payments
+  | BillingStore
+  | BillingCatalog
+  | BillingConfig
+  | Entitlements
+  | WebhookLedger;
 
 /** Add this product's AI modules here as they land. */
 const AiRegistryLive = registryLayer([]);
@@ -36,7 +65,8 @@ const AiLive = AiEngineLive.pipe(Layer.provide(Layer.merge(AiRegistryLive, Anthr
  * The app layer over a given database and auth config — production passes the
  * env-reading layers, tests pass PGlite and an explicit config. Every branch must
  * be constructible without credentials: `AuthConfigLive` treats each Clerk
- * variable as optional.
+ * variable as optional, and `PaymentsLive` defers a missing Stripe key to the
+ * first billing call.
  */
 export const makeAppLayer = (layers: {
   readonly database: Layer.Layer<Database>;
@@ -51,7 +81,20 @@ export const makeAppLayer = (layers: {
     Layer.provideMerge(apiKeys),
     Layer.provideMerge(layers.authConfig),
   );
-  return Layer.mergeAll(layers.database, AiLive, auth);
+  const billing = EntitlementsLive.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(BillingStoreLive.pipe(Layer.provide(layers.database)), BillingCatalogLive),
+    ),
+  );
+  return Layer.mergeAll(
+    layers.database,
+    AiLive,
+    auth,
+    billing,
+    PaymentsLive,
+    BillingConfigLive,
+    WebhookLedgerLive.pipe(Layer.provide(layers.database)),
+  );
 };
 
 export const AppLive: Layer.Layer<AppEnv> = makeAppLayer({

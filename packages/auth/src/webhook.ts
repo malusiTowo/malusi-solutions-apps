@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Data, Effect, Either, Exit, ParseResult, Schema } from "effect";
+import { Data, type Effect, Either, ParseResult, Schema } from "effect";
 
 /**
  * Clerk webhooks, delivered by Svix.
@@ -8,8 +8,8 @@ import { Data, Effect, Either, Exit, ParseResult, Schema } from "effect";
  * shape as `@repo/sms/webhook` — so a route can verify and decode without
  * bundling a client. Each step is a separate pure function (`readSvixHeaders`,
  * `verifySvixSignature`, `isFreshSvixTimestamp`, `decodeClerkEvent`) so a generic
- * webhook pipeline can call them one at a time; `receiveClerkWebhook` strings them
- * together for a route that wants the whole flow.
+ * webhook pipeline can call them one at a time: `@repo/webhooks/clerk` wires them
+ * into `defineWebhook`, which owns the route's status codes and the ledger.
  *
  * Events are normalised into `ClerkSyncEvent`s carrying a `version`: Clerk's
  * `updated_at` for upserts and the event time for deletions. A product's
@@ -345,111 +345,3 @@ export const applyClerkEvent = <E, R>(
       return handler.deleteMembership(event.membership, event.version);
   }
 };
-
-// -- the whole flow ----------------------------------------------------------------
-
-export type ClerkWebhookOutcome =
-  | { readonly _tag: "NotConfigured" }
-  | { readonly _tag: "Rejected"; readonly reason: ClerkWebhookRejection | "too_large" }
-  | { readonly _tag: "Ignored"; readonly eventId: string; readonly reason: ClerkDecodeFailure }
-  | { readonly _tag: "Processed"; readonly eventId: string; readonly event: ClerkSyncEvent["_tag"] }
-  | { readonly _tag: "Failed"; readonly eventId: string; readonly cause: unknown };
-
-export interface ReceiveClerkWebhookOptions {
-  readonly secret: string | undefined;
-  /** Runs the sync on the product's runtime. A failed `Exit` becomes a 500 so Svix retries. */
-  readonly handle: (event: ClerkSyncEvent) => Promise<Exit.Exit<unknown, unknown>>;
-  readonly toleranceSeconds?: number;
-  readonly now?: () => Date;
-}
-
-const tooLarge = (request: Request): boolean => {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  return Number.isFinite(declared) && declared > MAX_WEBHOOK_BODY_BYTES;
-};
-
-/**
- * 501 unconfigured, 400 missing signature headers, 413 oversized, 401 invalid or
- * stale signature, 200 (`ignored`) for shapes not modelled, 500 only when the
- * handler fails.
- */
-export const receiveClerkWebhook = async (
-  request: Request,
-  options: ReceiveClerkWebhookOptions,
-): Promise<ClerkWebhookOutcome> => {
-  const secret = options.secret?.trim();
-  if (!secret) return { _tag: "NotConfigured" };
-  if (readSvixHeaders(request.headers) === null) {
-    return { _tag: "Rejected", reason: "missing_headers" };
-  }
-  if (tooLarge(request)) return { _tag: "Rejected", reason: "too_large" };
-
-  // The signature covers the exact bytes, and a body can be read only once.
-  const rawBody = await request.text();
-  if (Buffer.byteLength(rawBody, "utf8") > MAX_WEBHOOK_BODY_BYTES) {
-    return { _tag: "Rejected", reason: "too_large" };
-  }
-
-  const verified = verifyClerkWebhook({
-    rawBody,
-    headers: request.headers,
-    secret,
-    ...(options.toleranceSeconds === undefined
-      ? {}
-      : { toleranceSeconds: options.toleranceSeconds }),
-    now: options.now?.() ?? new Date(),
-  });
-  if (Either.isLeft(verified)) return { _tag: "Rejected", reason: verified.left.reason };
-
-  const eventId = verified.right.id;
-  const decoded = decodeClerkEvent(rawBody, new Date(Number(verified.right.timestamp) * 1000));
-  if (Either.isLeft(decoded)) return { _tag: "Ignored", eventId, reason: decoded.left.reason };
-
-  let exit: Exit.Exit<unknown, unknown>;
-  try {
-    exit = await options.handle(decoded.right);
-  } catch (cause) {
-    return { _tag: "Failed", eventId, cause };
-  }
-  return Exit.isSuccess(exit)
-    ? { _tag: "Processed", eventId, event: decoded.right._tag }
-    : { _tag: "Failed", eventId, cause: exit.cause };
-};
-
-const STATUS: Readonly<Record<ClerkWebhookOutcome["_tag"], number>> = {
-  NotConfigured: 501,
-  Rejected: 401,
-  Ignored: 200,
-  Processed: 200,
-  Failed: 500,
-};
-
-export const clerkWebhookResponse = (outcome: ClerkWebhookOutcome): Response => {
-  switch (outcome._tag) {
-    case "NotConfigured":
-      return new Response("Clerk webhooks not configured", { status: STATUS.NotConfigured });
-    case "Rejected":
-      if (outcome.reason === "missing_headers") {
-        return new Response("Missing signature headers", { status: 400 });
-      }
-      if (outcome.reason === "too_large") return new Response("Payload too large", { status: 413 });
-      return new Response(outcome.reason === "stale" ? "Stale webhook" : "Invalid signature", {
-        status: STATUS.Rejected,
-      });
-    case "Ignored":
-      return Response.json({ received: true, ignored: true });
-    case "Processed":
-      return Response.json({ received: true });
-    case "Failed":
-      return new Response("Handler failed", { status: STATUS.Failed });
-  }
-};
-
-/** Effect-flavoured run helper for `ReceiveClerkWebhookOptions.handle`. */
-export const runSync =
-  <E, R>(
-    handler: ClerkSyncHandler<E, R>,
-    run: (effect: Effect.Effect<void, E, R>) => Promise<Exit.Exit<void, E>>,
-  ) =>
-  (event: ClerkSyncEvent): Promise<Exit.Exit<void, E>> =>
-    run(applyClerkEvent(handler, event));

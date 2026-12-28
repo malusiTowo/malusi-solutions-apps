@@ -1,22 +1,16 @@
 import { randomBytes } from "node:crypto";
-import { Effect, Either, Exit } from "effect";
+import { Either } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   type ClerkSyncEvent,
-  clerkWebhookResponse,
   decodeClerkEvent,
   isFreshSvixTimestamp,
-  MAX_WEBHOOK_BODY_BYTES,
-  receiveClerkWebhook,
   verifyClerkWebhook,
   verifySvixSignature,
 } from "./webhook";
 import { svixSign, TEST_WEBHOOK_SECRET } from "./testing/svix";
 
 const SECRET = TEST_WEBHOOK_SECRET;
-
-const post = (body: string, headers: Record<string, string>) =>
-  new Request("http://localhost/api/webhooks/clerk", { method: "POST", body, headers });
 
 const userCreated = JSON.stringify({
   type: "user.created",
@@ -202,72 +196,5 @@ describe("decoding", () => {
     ]) {
       expect(decode(payload)).toMatchObject({ left: { reason: "unknown_event" } });
     }
-  });
-});
-
-describe("receiveClerkWebhook", () => {
-  const handled: Array<ClerkSyncEvent> = [];
-  const ok = (event: ClerkSyncEvent) => {
-    handled.push(event);
-    return Effect.runPromiseExit(Effect.void);
-  };
-  const status = async (
-    request: Request,
-    handle: (event: ClerkSyncEvent) => Promise<Exit.Exit<unknown, unknown>> = ok,
-    options: { readonly secret: string | undefined } = { secret: SECRET },
-  ) =>
-    clerkWebhookResponse(await receiveClerkWebhook(request, { secret: options.secret, handle }))
-      .status;
-
-  it("answers 501 when unconfigured and 400 without signature headers", async () => {
-    expect(await status(post(userCreated, svixSign(userCreated)), ok, { secret: undefined })).toBe(
-      501,
-    );
-    expect(await status(post(userCreated, svixSign(userCreated)), ok, { secret: "   " })).toBe(501);
-    expect(await status(post(userCreated, {}))).toBe(400);
-    const { "svix-signature": _omit, ...partial } = svixSign(userCreated);
-    expect(await status(post(userCreated, partial))).toBe(400);
-  });
-
-  it("answers 401 for a bad or stale signature and runs nothing", async () => {
-    handled.length = 0;
-    expect(
-      await status(post(userCreated, { ...svixSign(userCreated), "svix-signature": "v1,AAAA" })),
-    ).toBe(401);
-    expect(
-      await status(
-        post(userCreated, svixSign(userCreated, { at: Math.floor(Date.now() / 1000) - 3600 })),
-      ),
-    ).toBe(401);
-    expect(handled).toEqual([]);
-  });
-
-  it("answers 413 for an oversized body", async () => {
-    const body = JSON.stringify({ type: "user.created", pad: "x".repeat(MAX_WEBHOOK_BODY_BYTES) });
-    expect(await status(post(body, svixSign(body)))).toBe(413);
-  });
-
-  it("acknowledges unknown events with 200 ignored", async () => {
-    const body = JSON.stringify({ type: "email.created", data: {} });
-    const response = clerkWebhookResponse(
-      await receiveClerkWebhook(post(body, svixSign(body)), { secret: SECRET, handle: ok }),
-    );
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ received: true, ignored: true });
-  });
-
-  it("processes a valid event, and answers 500 only when the handler fails", async () => {
-    handled.length = 0;
-    expect(await status(post(userCreated, svixSign(userCreated)))).toBe(200);
-    expect(handled).toHaveLength(1);
-    const failing = () => Effect.runPromiseExit(Effect.fail("db down"));
-    expect(await status(post(userCreated, svixSign(userCreated)), failing)).toBe(500);
-    const throwing = () => Promise.reject(new Error("boom"));
-    expect(await status(post(userCreated, svixSign(userCreated)), throwing)).toBe(500);
-    const outcome = await receiveClerkWebhook(post(userCreated, svixSign(userCreated)), {
-      secret: SECRET,
-      handle: () => Effect.runPromiseExit(Effect.die("x")),
-    });
-    expect(outcome._tag).toBe("Failed");
   });
 });

@@ -11,11 +11,17 @@ import {
   permissionEnumName,
   Permissions,
 } from "@repo/auth";
+import {
+  type BillingOverview,
+  type StoredSubscription,
+  SubscriptionStatuses,
+} from "@repo/payments";
 import type { SendRecipient, SendResult } from "@repo/sms";
 import { SmsChannels, SmsStatuses } from "@repo/sms";
 import { type OrganizationRow, type SmsMessageRow, SmsDirections } from "../db";
 import type { Habit } from "../models/habit";
 import { HabitColors } from "../models/habit";
+import { HabitualPlans } from "../billing/plans";
 import { builder } from "./builder";
 
 /**
@@ -208,3 +214,52 @@ export const CreateApiKeyPayloadType = builder
       }),
     }),
   });
+
+export const BillingPlanEnum = builder.enumType("BillingPlan", { values: HabitualPlans });
+export const SubscriptionStatusEnum = builder.enumType("SubscriptionStatus", {
+  values: SubscriptionStatuses,
+});
+
+export const SubscriptionType = builder.objectRef<StoredSubscription>("Subscription").implement({
+  description: "A subscription as last synced from Stripe.",
+  fields: (t) => ({
+    status: t.field({ type: SubscriptionStatusEnum, resolve: (sub) => sub.status }),
+    plan: t.field({
+      type: BillingPlanEnum,
+      nullable: true,
+      description: "Null when the subscription's price is not one this environment sells.",
+      resolve: (sub) => HabitualPlans.find((plan) => plan === sub.plan) ?? null,
+    }),
+    currentPeriodEnd: t.field({
+      type: "DateTime",
+      nullable: true,
+      resolve: (sub) => sub.currentPeriodEnd,
+    }),
+    cancelAtPeriodEnd: t.exposeBoolean("cancelAtPeriodEnd"),
+  }),
+});
+
+export const BillingOverviewType = builder.objectRef<BillingOverview>("BillingOverview").implement({
+  fields: (t) => ({
+    plan: t.field({
+      type: BillingPlanEnum,
+      resolve: (overview) => HabitualPlans.find((plan) => plan === overview.plan) ?? "free",
+    }),
+    features: t.field({ type: ["String"], resolve: (overview) => overview.features }),
+    subscription: t.field({
+      type: SubscriptionType,
+      nullable: true,
+      resolve: (overview) => overview.subscription,
+    }),
+  }),
+});
+
+export const CheckoutSessionType = builder
+  .objectRef<{ readonly id: string; readonly url: string }>("CheckoutSession")
+  .implement({
+    fields: (t) => ({ id: t.exposeString("id"), url: t.exposeString("url") }),
+  });
+
+export const BillingPortalSessionType = builder
+  .objectRef<{ readonly url: string }>("BillingPortalSession")
+  .implement({ fields: (t) => ({ url: t.exposeString("url") }) });

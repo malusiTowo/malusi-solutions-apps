@@ -21,6 +21,10 @@ export const env = createEnv({
     API_KEY_PEPPER: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    /** Price that sells the `pro` plan. Written by the factory's `stripe` driver. */
+    STRIPE_PRICE_ID: z.string().optional(),
+    /** Optional: where the billing portal returns to. Defaults to `/account`. */
+    STRIPE_PORTAL_RETURN_URL: z.string().url().optional(),
     RESEND_API_KEY: z.string().optional(),
     ANTHROPIC_API_KEY: z.string().optional(),
     SENT_DM_API_KEY: z.string().optional(),
