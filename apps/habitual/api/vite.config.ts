@@ -1,6 +1,10 @@
-import { defineConfig } from "vite-plus";
+import { defaultExclude, defineConfig } from "vite-plus";
 
 export default defineConfig({
+  test: {
+    // Playwright specs; `pnpm test:e2e` runs them, not Vitest.
+    exclude: [...defaultExclude, "e2e/**"],
+  },
   run: {
     tasks: {
       build: {
