@@ -1,5 +1,3 @@
-import path from "node:path";
-import { minimatch } from "minimatch";
 import { describe, expect, it } from "vitest";
 import {
   isProductionSource,
@@ -7,20 +5,21 @@ import {
   selectSources,
   toMutatePattern,
   touchesHarness,
+  unaddressableReason,
 } from "./sources";
 import type { MutationTarget } from "./targets";
+import { strykerMatches } from "./testing";
 
 const api: MutationTarget = { name: "@repo/api", dir: "packages/api", breakThreshold: null };
 const sms: MutationTarget = { name: "@repo/sms", dir: "packages/sms", breakThreshold: null };
 
-/** How Stryker matches a `mutate` entry: both sides resolved, hidden files off. */
-const strykerMatches = (pattern: string, file: string) =>
-  minimatch(path.resolve("/pkg", file), path.resolve("/pkg", pattern), { dot: false });
-
 describe("isProductionSource", () => {
-  it.each(["src/index.ts", "src/providers/sent.ts", "src/a b ü.ts"])("accepts %s", (file) => {
-    expect(isProductionSource(file)).toBe(true);
-  });
+  it.each(["src/index.ts", "src/providers/sent.ts", "src/a b ü.ts", "src/.cache/index.ts"])(
+    "accepts %s",
+    (file) => {
+      expect(isProductionSource(file)).toBe(true);
+    },
+  );
 
   it.each([
     "src/errors.test.ts",
@@ -34,10 +33,86 @@ describe("isProductionSource", () => {
     "src",
     "src/",
     "src//index.ts",
-    "src/.cache/index.ts",
-    "src/.index.ts",
   ])("rejects %s", (file) => {
     expect(isProductionSource(file)).toBe(false);
+  });
+});
+
+// Names whose glob syntax Stryker can be made to match literally.
+const addressable = [
+  "src/*.ts",
+  "src/a?.ts",
+  "src/[id].ts",
+  "src/[!a].ts",
+  "src/[[].ts",
+  "src/a]b.ts",
+  "src/(group).ts",
+  "src/{x}.ts",
+  "src/{a}{b}.ts",
+  "src/{1..3}.ts",
+  "src/{a..c}.ts",
+  "src/!negated.ts",
+  "src/!(x).ts",
+  "src/+(a|b).ts",
+  "src/@(a).ts",
+  "src/?(a).ts",
+  "src/*(a).ts",
+  "src/#hash.ts",
+  "src/a,b.ts",
+  "src/a..b.ts",
+  "src/a b ü.ts",
+  "src/**/x.ts",
+];
+
+describe("toMutatePattern", () => {
+  it.each(addressable)("makes Stryker's FileMatcher select %s", (file) => {
+    expect(strykerMatches(toMutatePattern(file), file)).toBe(true);
+  });
+
+  it.each(addressable)("makes Stryker's FileMatcher select nothing but %s", (file) => {
+    const others = [
+      "src/index.ts",
+      "src/a.ts",
+      "src/b.ts",
+      "src/x.ts",
+      "src/id.ts",
+      "src/ab.ts",
+      "src/group.ts",
+      "src/negated.ts",
+      "src/errors.test.ts",
+      "src/nested/x.ts",
+      ...addressable,
+    ].filter((other) => other !== file);
+    for (const other of others) {
+      expect(strykerMatches(toMutatePattern(file), other), other).toBe(false);
+    }
+  });
+
+  it("emits no backslash for Stryker's path normalisation to rewrite", () => {
+    for (const file of addressable) {
+      expect(toMutatePattern(file)).not.toContain("\\");
+    }
+  });
+});
+
+describe("unaddressableReason", () => {
+  it.each(addressable)("accepts %s", (file) => {
+    expect(unaddressableReason(file)).toBeUndefined();
+  });
+
+  it.each([
+    ["src/{a,b}.ts", "brace"],
+    ["src/{a,b}{c}.ts", "brace"],
+    ["src/x{a,b}y{c}.ts", "brace"],
+    ["src/back\\slash.ts", "backslash"],
+    ["src/.cache/index.ts", "hidden"],
+    ["src/.index.ts", "hidden"],
+  ])("rejects %s (%s)", (file, reason) => {
+    expect(unaddressableReason(file)).toContain(reason);
+  });
+
+  it("guards a real gap: Stryker cannot select a brace-expanding name", () => {
+    expect(strykerMatches(toMutatePattern("src/{a,b}.ts"), "src/{a,b}.ts")).toBe(false);
   });
 });
 
@@ -55,19 +130,19 @@ describe("selectSources", () => {
       ],
       [api, sms],
     );
-    expect(selected.get(api)).toEqual(["src/errors.ts"]);
-    expect(selected.get(sms)).toEqual(["src/webhook.ts"]);
+    expect(selected.get(api)).toEqual({ files: ["src/errors.ts"], unaddressable: [] });
+    expect(selected.get(sms)).toEqual({ files: ["src/webhook.ts"], unaddressable: [] });
   });
 
-  it("gives a target with no production changes an empty list", () => {
+  it("gives a target with no production changes an empty selection", () => {
     const selected = selectSources(["packages/api/src/errors.test.ts"], [api, sms]);
-    expect(selected.get(api)).toEqual([]);
-    expect(selected.get(sms)).toEqual([]);
+    expect(selected.get(api)).toEqual({ files: [], unaddressable: [] });
+    expect(selected.get(sms)).toEqual({ files: [], unaddressable: [] });
   });
 
   it("does not treat a sibling directory sharing the prefix as the target", () => {
     const selected = selectSources(["packages/api-client/src/index.ts"], [api]);
-    expect(selected.get(api)).toEqual([]);
+    expect(selected.get(api)?.files).toEqual([]);
   });
 
   it("deduplicates and sorts", () => {
@@ -75,12 +150,21 @@ describe("selectSources", () => {
       ["packages/api/src/yoga.ts", "packages/api/src/builder.ts", "packages/api/src/yoga.ts"],
       [api],
     );
-    expect(selected.get(api)).toEqual(["src/builder.ts", "src/yoga.ts"]);
+    expect(selected.get(api)?.files).toEqual(["src/builder.ts", "src/yoga.ts"]);
   });
 
   it("keeps paths with spaces and unicode intact", () => {
     const selected = selectSources(["packages/sms/src/nouveau fichier é.ts"], [sms]);
-    expect(selected.get(sms)).toEqual(["src/nouveau fichier é.ts"]);
+    expect(selected.get(sms)?.files).toEqual(["src/nouveau fichier é.ts"]);
+  });
+
+  it("sets aside sources Stryker cannot select instead of dropping them", () => {
+    const selected = selectSources(
+      ["packages/api/src/{a,b}.ts", "packages/api/src/errors.ts"],
+      [api],
+    );
+    expect(selected.get(api)?.files).toEqual(["src/errors.ts"]);
+    expect(selected.get(api)?.unaddressable.map(({ file }) => file)).toEqual(["src/{a,b}.ts"]);
   });
 });
 
@@ -104,29 +188,6 @@ describe("touchesHarness", () => {
         harness,
       ),
     ).toBe(false);
-  });
-});
-
-describe("toMutatePattern", () => {
-  it.each([
-    "src/[id].ts",
-    "src/{a,b}.ts",
-    "src/*.ts",
-    "src/a?.ts",
-    "src/(group).ts",
-    "src/+(a|b).ts",
-    "src/!negated.ts",
-    "src/back\\slash.ts",
-    "src/a b ü.ts",
-  ])("matches %s literally", (file) => {
-    expect(strykerMatches(toMutatePattern(file), file)).toBe(true);
-  });
-
-  it("does not let glob syntax in a name match other files", () => {
-    expect(strykerMatches(toMutatePattern("src/*.ts"), "src/index.ts")).toBe(false);
-    expect(strykerMatches(toMutatePattern("src/{a,b}.ts"), "src/a.ts")).toBe(false);
-    expect(strykerMatches(toMutatePattern("src/[ab].ts"), "src/a.ts")).toBe(false);
-    expect(strykerMatches(toMutatePattern("src/a?.ts"), "src/ab.ts")).toBe(false);
   });
 });
 

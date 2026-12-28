@@ -8,19 +8,19 @@
  * reports/mutation/<dir>/; on GitHub Actions a summary is appended to the job
  * summary.
  *
- * Exits non-zero when Stryker cannot run, or when a package scores below its
- * `breakThreshold` (every threshold is `null` during the baseline, so never).
+ * Exits non-zero when Stryker cannot run for any package (after still running and
+ * summarising the others), or when a package scores below its `breakThreshold`
+ * (every threshold is `null` during the baseline, so never).
  */
-import { appendFile, readFile, rm } from "node:fs/promises";
+import { appendFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { Stryker } from "@stryker-mutator/core";
-import type { MutationTestResult } from "mutation-testing-report-schema";
 import { changedFiles, listFiles } from "./git";
-import { strykerOptions } from "./options";
+import { mutatePackage, runTargets } from "./run";
+import { escapeWorkflowCommandData } from "./github";
 import { selectSources, touchesHarness } from "./sources";
-import { renderSummary, summarize, type PackageOutcome, type PackageSummary } from "./summary";
+import { renderSummary } from "./summary";
 import { HARNESS_PATHS, TARGETS, type MutationTarget } from "./targets";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -35,43 +35,6 @@ function selectTargets(names: readonly string[] | undefined): readonly MutationT
     throw new Error(`Unknown package(s): ${unknown.join(", ")}. Expected one of: ${known}`);
   }
   return TARGETS.filter((target) => names.includes(target.name));
-}
-
-function parseReport(text: string, file: string): MutationTestResult {
-  const report: unknown = JSON.parse(text);
-  if (
-    typeof report !== "object" ||
-    report === null ||
-    !("schemaVersion" in report) ||
-    typeof report.schemaVersion !== "string" ||
-    !("files" in report) ||
-    typeof report.files !== "object" ||
-    report.files === null
-  ) {
-    throw new Error(`${file} is not a mutation testing report.`);
-  }
-  return report as MutationTestResult;
-}
-
-async function mutate(target: MutationTarget, files: readonly string[]): Promise<PackageSummary> {
-  const reportDir = path.join(REPO_ROOT, "reports", "mutation", path.basename(target.dir));
-  const reports = {
-    html: path.join(reportDir, "mutation.html"),
-    json: path.join(reportDir, "mutation.json"),
-  };
-  // A stale report from an earlier run must never be summarised as this run's.
-  await rm(reportDir, { recursive: true, force: true });
-
-  const previousDir = process.cwd();
-  process.chdir(path.join(REPO_ROOT, target.dir));
-  try {
-    await new Stryker(strykerOptions(target, files, reports)).runMutationTest();
-  } finally {
-    process.chdir(previousDir);
-  }
-
-  const report = parseReport(await readFile(reports.json, "utf8"), reports.json);
-  return summarize(target.name, `${target.dir}/`, report);
 }
 
 interface Scope {
@@ -117,23 +80,32 @@ async function main(): Promise<void> {
   const { repoPaths, scope } = await resolveScope(values.since, targets);
   console.log(scope);
 
-  const outcomes: PackageOutcome[] = [];
-  for (const [target, files] of selectSources(repoPaths, targets)) {
-    if (files.length === 0) {
-      console.log(`${target.name}: nothing to mutate.`);
-      outcomes.push({ kind: "skipped", name: target.name });
-    } else {
-      outcomes.push({ kind: "mutated", summary: await mutate(target, files) });
-    }
+  const selection = selectSources(repoPaths, targets);
+  const notMutated = [...selection].flatMap(([target, { unaddressable }]) =>
+    unaddressable.map(({ file, reason }) => ({ file: `${target.dir}/${file}`, reason })),
+  );
+  for (const { file, reason } of notMutated) {
+    console.log(`::warning title=Not mutated::${escapeWorkflowCommandData(`${file} ${reason}.`)}`);
   }
+
+  const reportRoot = path.join(REPO_ROOT, "reports", "mutation");
+  const outcomes = await runTargets(
+    new Map([...selection].map(([target, { files }]) => [target, files])),
+    (target, files) => mutatePackage({ repoRoot: REPO_ROOT, reportRoot }, target, files),
+  );
 
   if (outcomes.every((outcome) => outcome.kind === "skipped")) {
     console.log("Nothing to mutate in the target packages.");
   }
 
+  // Written before reporting failure, so the packages that did finish still show up.
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
   if (summaryFile) {
-    await appendFile(summaryFile, renderSummary(outcomes, scope));
+    await appendFile(summaryFile, renderSummary(outcomes, scope, notMutated));
+  }
+
+  if (outcomes.some((outcome) => outcome.kind === "failed")) {
+    process.exitCode = 1;
   }
 }
 

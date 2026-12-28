@@ -110,6 +110,14 @@ describe("escapeMarkdown", () => {
   });
 });
 
+/** The part of a summary between the surviving and uncovered mutant sections. */
+function survivorRows(markdown: string): string {
+  return markdown.slice(
+    markdown.indexOf("Surviving mutants"),
+    markdown.indexOf("Uncovered mutants"),
+  );
+}
+
 describe("renderSummary", () => {
   const sms = summarize(
     "@repo/sms",
@@ -125,12 +133,47 @@ describe("renderSummary", () => {
     const markdown = renderSummary(outcomes, "Mutated changed files.");
     expect(markdown).toContain("| &#64;repo/api | Nothing to mutate |");
     expect(markdown).toContain("| &#64;repo/sms | 50.00% | 1 | 0 | 1 | 0 | 0 | 2 |");
+    expect(markdown).toContain("<summary>Surviving mutants (1)</summary>");
     expect(markdown).toContain(
-      "| packages/sms/src/webhook.ts:2:3 | Survived | ConditionalExpression | <code>a &#124;&#124; b</code> |",
+      "| packages/sms/src/webhook.ts:2:3 | ConditionalExpression | <code>a &#124;&#124; b</code> |",
     );
   });
 
-  it("caps the listed mutants and points at the HTML report", () => {
+  it("reports a crashed package as failed alongside the packages that finished", () => {
+    const outcomes: PackageOutcome[] = [
+      { kind: "mutated", summary: sms },
+      { kind: "failed", name: "@repo/api" },
+    ];
+    const markdown = renderSummary(outcomes, "Mutated changed files.");
+    expect(markdown).toContain("| &#64;repo/sms | 50.00% |");
+    expect(markdown).toContain("| &#64;repo/api | Stryker failed, see the job log |");
+  });
+
+  it("never lets uncovered mutants crowd out surviving ones", () => {
+    const crowded = summarize(
+      "@repo/sms",
+      "packages/sms/",
+      report({
+        "src/a.ts": Array.from({ length: MAX_LISTED_MUTANTS + 10 }, (_, i) =>
+          mutant("NoCoverage", i + 1),
+        ),
+        "src/z.ts": [mutant("Survived", 7), mutant("Survived", 8)],
+      }),
+    );
+    const markdown = renderSummary([{ kind: "mutated", summary: crowded }], "All files.");
+    expect(markdown).toContain("<summary>Surviving mutants (2)</summary>");
+    expect(survivorRows(markdown).match(/^\| packages\/sms\/src\/z\.ts:\d+:3 \|/gm)).toHaveLength(
+      2,
+    );
+    expect(markdown).toContain(`<summary>Uncovered mutants (${MAX_LISTED_MUTANTS + 10})</summary>`);
+    expect(markdown).toContain("…and 10 more. See the HTML report artifact.");
+    // Survivors are listed before the uncovered section starts.
+    expect(markdown.indexOf("Surviving mutants")).toBeLessThan(
+      markdown.indexOf("Uncovered mutants"),
+    );
+  });
+
+  it("caps each section separately and points at the HTML report", () => {
     const many = summarize(
       "@repo/api",
       "packages/api/",
@@ -141,7 +184,8 @@ describe("renderSummary", () => {
       }),
     );
     const markdown = renderSummary([{ kind: "mutated", summary: many }], "All files.");
-    expect(markdown).toContain(`Undetected mutants (${MAX_LISTED_MUTANTS + 5})`);
+    expect(markdown).toContain(`Surviving mutants (${MAX_LISTED_MUTANTS + 5})`);
+    expect(markdown).not.toContain("Uncovered mutants");
     expect(markdown).toContain("…and 5 more. See the HTML report artifact.");
     expect(markdown.match(/^\| packages\/api\/src\/errors\.ts:\d+:3 \|/gm)).toHaveLength(
       MAX_LISTED_MUTANTS,
