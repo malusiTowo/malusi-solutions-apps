@@ -410,7 +410,9 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
 ## Mobile (Expo + Unistyles)
 
 - Styling is **Unistyles v3**, not NativeWind. Theme is registered once in
-  `src/theme/unistyles.ts` (imported at the top of `app/_layout.tsx`).
+  `src/theme/unistyles.ts`, imported by the `index.ts` entry (`main`) **before**
+  `expo-router/entry`. Importing it only from `_layout.tsx` is not enough: Expo Router
+  evaluates route modules first in release builds, and the app opens on a blank screen.
 - Breakpoints are intentionally **not** registered (keeps style types assignable to RN).
 - Data layer is **Apollo Client**, mounted by `ApiProvider` in `src/lib/api.tsx`; the
   Clerk session token is attached with a `SetContextLink`. Operations live in
@@ -421,6 +423,19 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   contract arrives through generated GraphQL types instead of an inferred router type.
 - New arch is default (SDK 57). Unistyles needs `react-native-nitro-modules` +
   `react-native-edge-to-edge`.
+
+## Mobile UI tests (Maestro)
+
+- Flows live in `apps/<product>/mobile/.maestro/` (top-level `*.yaml`; shared steps in
+  `subflows/`). A PR that significantly changes a mobile screen adds or updates a Flow;
+  QA reviews it. How to run and author them: `apps/habitual/mobile/.maestro/README.md`.
+- Select by `testID` where text is dynamic, make data unique per run, and assert the
+  resulting state rather than a screen closing.
+- `maestro.yml` validates Flows with `@tooling/maestro` (`flows check`), then runs them
+  on an Android emulator against a release APK with no `EXPO_PUBLIC_*` keys, so Flows
+  must pass with the relaxed auth gate and no API. The e2e job is **report-only**
+  (`continue-on-error`, not required) during the pilot; it uploads an `.mp4`,
+  screenshots and the JUnit report. `workflow.test.ts` guards its security shape.
 
 ## Scaffolding
 

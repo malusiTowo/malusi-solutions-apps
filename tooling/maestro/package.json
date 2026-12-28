@@ -1,0 +1,20 @@
+{
+  "name": "@tooling/maestro",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "flows": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "tsx": "4.23.11",
+    "typescript": "6.0.3"
+  }
+}

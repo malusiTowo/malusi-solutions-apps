@@ -41,6 +41,7 @@ export default function SignIn() {
         {step === "identifier" || step === "starting" ? (
           <View style={styles.form}>
             <TextField
+              testID="sign-in-identifier"
               label="Email or username"
               value={identifier}
               onChangeText={setIdentifier}
@@ -52,6 +53,7 @@ export default function SignIn() {
               onSubmitEditing={() => send({ type: "SUBMIT_IDENTIFIER", identifier })}
             />
             <PrimaryButton
+              testID="sign-in-continue"
               label={busy ? "Checking…" : "Continue"}
               disabled={!ready || busy}
               onPress={() => send({ type: "SUBMIT_IDENTIFIER", identifier })}
@@ -62,6 +64,7 @@ export default function SignIn() {
         {step === "password" || step === "checkingPassword" ? (
           <View style={styles.form}>
             <TextField
+              testID="sign-in-password"
               label="Password"
               value={password}
               onChangeText={setPassword}
@@ -72,6 +75,7 @@ export default function SignIn() {
               onSubmitEditing={() => send({ type: "SUBMIT_PASSWORD", password })}
             />
             <PrimaryButton
+              testID="sign-in-submit"
               label={busy ? "Signing in…" : "Sign in"}
               disabled={busy}
               onPress={() => send({ type: "SUBMIT_PASSWORD", password })}

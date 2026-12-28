@@ -11,7 +11,13 @@ function TabIcon({ icon, color }: { icon: string; color: ColorValue }) {
 function CenterButton() {
   const router = useRouter();
   return (
-    <Pressable style={styles.centerButton} onPress={() => router.push("/new-habit")}>
+    <Pressable
+      testID="tab-new-habit"
+      accessibilityRole="button"
+      accessibilityLabel="New habit"
+      style={styles.centerButton}
+      onPress={() => router.push("/new-habit")}
+    >
       <Text style={styles.centerButtonLabel}>+</Text>
     </Pressable>
   );

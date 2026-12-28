@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Muted, Pill, PrimaryButton, SettingRow } from "~/components/ui";
 import { CreateHabitMutation } from "~/lib/queries";
+import { addSessionHabit, habitNameForCreate } from "~/lib/session-habits";
 
 const COLOR_HEX: Record<(typeof HabitColors)[number], string> = {
   lime: "#C8F135",
@@ -34,22 +35,37 @@ export default function NewHabit() {
   const [goal, setGoal] = useState(GOALS[1]!);
 
   // Apollo has no `onSettled`, so the close-regardless behaviour is spelled out on
-  // both outcomes.
+  // both outcomes. Either way the attempt lands on Home, marked with its outcome.
   const [createHabit, create] = useMutation(CreateHabitMutation, {
-    onCompleted: () => router.back(),
-    onError: () => router.back(),
+    onCompleted: (data) => {
+      addSessionHabit({
+        key: data.createHabit.id,
+        name: data.createHabit.name,
+        color: COLOR_HEX[data.createHabit.color],
+        status: "saved",
+      });
+      router.back();
+    },
+    onError: (_error, options) => {
+      const input = options?.variables?.input;
+      if (input) {
+        addSessionHabit({ name: input.name, color: COLOR_HEX[input.color], status: "not-synced" });
+      }
+      router.back();
+    },
   });
 
   const toggleDay = (i: number) =>
     setDays((prev) => (prev.includes(i) ? prev.filter((d) => d !== i) : [...prev, i]));
 
   const onCreate = () => {
-    if (!name.trim()) return router.back();
+    const habitName = habitNameForCreate(name);
+    if (!habitName) return router.back();
     // Fires against the API when auth is configured; closes regardless (skeleton).
     void createHabit({
       variables: {
         input: {
-          name: name.trim(),
+          name: habitName,
           color,
           repeatDays: days,
           reminderAt: reminder,
@@ -60,10 +76,20 @@ export default function NewHabit() {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={styles.content}
+      // Otherwise the first tap on Create or ✕ while typing only hides the keyboard.
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.header}>
         <Text style={styles.title}>New habit</Text>
-        <Pressable onPress={() => router.back()}>
+        <Pressable
+          testID="new-habit-close"
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={() => router.back()}
+        >
           <Text style={styles.close}>✕</Text>
         </Pressable>
       </View>
@@ -79,6 +105,8 @@ export default function NewHabit() {
 
       <Muted>HABIT NAME</Muted>
       <TextInput
+        testID="new-habit-name"
+        accessibilityLabel="Habit name"
         style={styles.input}
         placeholder="Meditate"
         placeholderTextColor="#6B6B70"
@@ -130,6 +158,7 @@ export default function NewHabit() {
 
       <View style={styles.spacer} />
       <PrimaryButton
+        testID="new-habit-create"
         label={create.loading ? "Creating…" : "Create habit"}
         onPress={onCreate}
         disabled={create.loading}

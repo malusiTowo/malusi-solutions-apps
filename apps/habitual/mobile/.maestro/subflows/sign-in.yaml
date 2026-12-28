@@ -1,0 +1,22 @@
+# Password sign-in with a Clerk *test* account. Credentials come from the
+# environment (`maestro test -e MAESTRO_TEST_EMAIL=... -e MAESTRO_TEST_PASSWORD=...`)
+# and are never committed. Never point this at a production account.
+appId: com.malusisolutions.habitual
+---
+# Fails fast with a readable condition when the build has Clerk configured but
+# no test account was passed in.
+- assertTrue: ${typeof MAESTRO_TEST_EMAIL === 'string' && MAESTRO_TEST_EMAIL.length > 0}
+- tapOn:
+    id: sign-in-identifier
+- inputText: ${MAESTRO_TEST_EMAIL}
+- tapOn:
+    id: sign-in-continue
+- extendedWaitUntil:
+    visible:
+      id: sign-in-password
+    timeout: 20000
+- tapOn:
+    id: sign-in-password
+- inputText: ${MAESTRO_TEST_PASSWORD}
+- tapOn:
+    id: sign-in-submit

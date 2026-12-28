@@ -270,15 +270,17 @@ export function HabitRow({
   done,
   color,
   onPress,
+  testID,
 }: {
   name: string;
   meta: string;
   done?: boolean;
   color?: string;
   onPress?: () => void;
+  testID?: string;
 }) {
   return (
-    <Pressable style={styles.habitRow} onPress={onPress} disabled={!onPress}>
+    <Pressable testID={testID} style={styles.habitRow} onPress={onPress} disabled={!onPress}>
       <View
         style={[
           styles.checkbox,
