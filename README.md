@@ -41,7 +41,7 @@ apps/
     api/      @habitual/api  — Next.js: hosts /api/graphql + Stripe webhooks + landing page
     mobile/   @habitual/mobile — Expo app
 packages/     generic logic bricks — no product-specific code
-  api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms
+  api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms  webhooks
 tooling/
   typescript/  shared tsconfigs
   factory/     the project factory — provisioning drivers + `pnpm factory` CLI
@@ -232,6 +232,16 @@ Delivery status arrives by webhook at `/api/webhooks/sent`. `@repo/sms/webhook` 
 the HMAC signature and decodes the event; the product upserts it into `sms_messages`
 under a rank guard, so redelivered and out-of-order events converge on the right status
 rather than overwriting a `delivered` with a late `sent`.
+
+## Webhooks and billing
+
+Every webhook route is a `defineWebhook` from `@repo/webhooks`: it verifies the
+signature, records the event in the product's `webhook_events` ledger and runs the
+handler once, however often the provider redelivers. Stripe events sync into
+`subscriptions` and `entitlements` through `@repo/payments`; owners and admins start a
+checkout or open the billing portal with the `createCheckoutSession` and
+`createBillingPortalSession` mutations, and resolvers gate paid features with
+`requirePlan` / `requireEntitlement`.
 
 ## Auth and organizations
 
