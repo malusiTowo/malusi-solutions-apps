@@ -21,10 +21,13 @@ export type TenantKind = (typeof TenantKinds)[number];
 /** Clerk ids are well under this; the cap only bounds what a bad caller can send. */
 export const MAX_TENANT_ID_LENGTH = 255;
 
-// C0 controls and DEL. Postgres rejects NUL outright, and none of the others can
-// appear in an id an identity provider issued.
-// oxlint-disable-next-line no-control-regex
-const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/;
+/**
+ * Characters no identity provider puts in an id, and that would let two ids look
+ * identical while comparing different: every control character (`Cc`: C0, DEL and
+ * C1), every format character (`Cf`: zero-width space/joiners, word joiner, BOM,
+ * soft hyphen, bidi overrides) and the line/paragraph separators.
+ */
+const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 /**
  * Compared byte-for-byte, so ids differing only by case or padding are different
@@ -38,8 +41,8 @@ export const TenantId = Schema.String.pipe(
   Schema.filter((id) => id.trim() === id, {
     message: () => "tenant id must not have surrounding whitespace",
   }),
-  Schema.filter((id) => !CONTROL_CHARACTERS.test(id), {
-    message: () => "tenant id must not contain control characters",
+  Schema.filter((id) => !INVISIBLE_CHARACTERS.test(id), {
+    message: () => "tenant id must not contain control, format or separator characters",
   }),
   Schema.brand("TenantId"),
 );
