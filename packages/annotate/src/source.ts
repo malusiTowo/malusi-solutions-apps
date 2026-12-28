@@ -3,6 +3,9 @@ import { SourceLocation } from "./schema";
 
 const decodeSource = Schema.decodeUnknownOption(SourceLocation, { onExcessProperty: "error" });
 
+const numeric = (part: string | undefined): part is string =>
+  part !== undefined && /^\d{1,7}$/.test(part);
+
 /**
  * Parse a `data-source` value (`path/to/file.tsx:12`, optionally `:column`). Anything
  * malformed — or a path that could climb out of the repo — yields `undefined`, so the
@@ -10,9 +13,14 @@ const decodeSource = Schema.decodeUnknownOption(SourceLocation, { onExcessProper
  */
 export function parseSourceAttribute(value: string | null | undefined): SourceLocation | undefined {
   if (!value) return undefined;
-  const match = /^(.+?):(\d+)(?::(\d+))?$/.exec(value.trim());
-  if (!match) return undefined;
-  const [, file, line, column] = match;
+  // Split from the end instead of matching one regex: values come from the page, and
+  // a lazy `(.+?):(\d+)` backtracks on long runs of ":1".
+  const parts = value.trim().split(":");
+  let column: string | undefined;
+  if (parts.length >= 3 && numeric(parts.at(-1)) && numeric(parts.at(-2))) column = parts.pop();
+  const line = parts.pop();
+  const file = parts.join(":");
+  if (!numeric(line) || file === "") return undefined;
   return Option.getOrUndefined(
     decodeSource({
       file,

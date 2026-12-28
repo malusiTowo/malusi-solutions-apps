@@ -153,5 +153,8 @@ export function createAnnotationClient(options: AnnotationClientOptions): Annota
 
 /** Join an API origin (e.g. `EXPO_PUBLIC_API_URL`) and the dev route. */
 export function annotationsEndpoint(baseUrl: string, path = "/api/dev/annotations"): string {
-  return `${baseUrl.replace(/\/+$/, "")}${path}`;
+  // A linear scan rather than /\/+$/, which backtracks polynomially on runs of "/".
+  let end = baseUrl.length;
+  while (end > 0 && baseUrl.charCodeAt(end - 1) === 0x2f) end--;
+  return `${baseUrl.slice(0, end)}${path}`;
 }
