@@ -5,6 +5,6 @@
     "lib": ["ES2023"],
     "types": ["node"]
   },
-  "include": ["src", "vitest.stryker.config.ts", "vitest.stryker.setup.ts"],
+  "include": ["src", "vite.config.ts", "vitest.stryker.config.ts", "vitest.stryker.setup.ts"],
   "exclude": ["node_modules", "dist"]
 }
