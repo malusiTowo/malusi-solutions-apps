@@ -535,9 +535,6 @@ importers:
       graphql:
         specifier: 16.14.2
         version: 16.14.2
-      zod:
-        specifier: 4.4.3
-        version: 4.4.3
     devDependencies:
       '@tooling/typescript':
         specifier: workspace:*

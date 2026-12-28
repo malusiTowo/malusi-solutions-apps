@@ -1,27 +1,64 @@
-import { z } from "zod";
 import { SchemaCompatError, type SchemaChange } from "./types";
 
 /** Repo-relative path of the committed allow-list for intentional breaking changes. */
 export const APPROVALS_FILE = ".github/schema-breaking-approvals.json";
 
-const Approval = z.strictObject({
+export interface Approval {
   /** Product directory name: `apps/<product>/core/schema.graphql`. */
-  product: z.string().min(1),
+  readonly product: string;
   /** The change `type` exactly as the check prints it, e.g. `FIELD_REMOVED`. */
-  type: z.string().regex(/^[A-Z][A-Z0-9_]*$/, "must be an upper-case change type"),
-  /** The change `path` exactly as the check prints it. Omit for changes without one. */
-  path: z.string().min(1).optional(),
-  /** Why breaking existing clients is acceptable, e.g. the migration plan. */
-  reason: z.string().trim().min(1, "must explain why the break is acceptable"),
-});
-export type Approval = z.infer<typeof Approval>;
+  readonly type: string;
+  /** The change `path` exactly as the check prints it. Omitted for changes without one. */
+  readonly path?: string;
+  /** Why breaking existing clients is acceptable, e.g. the migration plan. Trimmed. */
+  readonly reason: string;
+}
 
-const ApprovalsFile = z.strictObject({ approvals: z.array(Approval) });
+const CHANGE_TYPE = /^[A-Z][A-Z0-9_]*$/;
+const FILE_KEYS: ReadonlySet<string> = new Set(["approvals"]);
+const ENTRY_KEYS: ReadonlySet<string> = new Set(["product", "type", "path", "reason"]);
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function unknownKeys(
+  value: Readonly<Record<string, unknown>>,
+  allowed: ReadonlySet<string>,
+): string[] {
+  return Object.keys(value).filter((key) => !allowed.has(key));
+}
+
+/** Strictly validate one entry, pushing every problem found onto `issues`. */
+function parseEntry(entry: unknown, at: string, issues: string[]): Approval | null {
+  if (!isRecord(entry)) {
+    issues.push(`${at}: must be an object`);
+    return null;
+  }
+  const extra = unknownKeys(entry, ENTRY_KEYS);
+  const { product, type, path, reason } = entry;
+  const productOk = typeof product === "string" && product !== "";
+  const typeOk = typeof type === "string" && CHANGE_TYPE.test(type);
+  const pathOk = path === undefined || (typeof path === "string" && path !== "");
+  const reasonOk = typeof reason === "string" && reason.trim() !== "";
+
+  for (const key of extra) {
+    issues.push(`${at}.${key}: unknown key (expected product, type, path, reason)`);
+  }
+  if (!productOk) issues.push(`${at}.product: must be a non-empty string`);
+  if (!typeOk) issues.push(`${at}.type: must be an upper-case change type such as FIELD_REMOVED`);
+  if (!pathOk) issues.push(`${at}.path: must be a non-empty string when present`);
+  if (!reasonOk) issues.push(`${at}.reason: must explain why the break is acceptable`);
+
+  if (extra.length > 0 || !productOk || !typeOk || !pathOk || !reasonOk) return null;
+  return { product, type, ...(path === undefined ? {} : { path }), reason: reason.trim() };
+}
 
 /**
  * Parse the allow-list. A malformed file is an error, never "no approvals": failing
  * open would let a typo silently disable the gate, and failing as "nothing approved"
- * would hide why.
+ * would hide why. Unknown keys are rejected so a misspelt `path` cannot widen an
+ * approval to every path.
  */
 export function parseApprovals(text: string, label: string): readonly Approval[] {
   let json: unknown;
@@ -31,11 +68,31 @@ export function parseApprovals(text: string, label: string): readonly Approval[]
     const detail = cause instanceof Error ? cause.message : String(cause);
     throw new SchemaCompatError(`${label} is not valid JSON: ${detail}`);
   }
-  const parsed = ApprovalsFile.safeParse(json);
-  if (!parsed.success) {
-    throw new SchemaCompatError(`${label} is malformed:\n${z.prettifyError(parsed.error)}`);
+
+  const issues: string[] = [];
+  const approvals: Approval[] = [];
+  if (!isRecord(json)) {
+    issues.push('top level: must be an object like { "approvals": [] }');
+  } else {
+    for (const key of unknownKeys(json, FILE_KEYS)) {
+      issues.push(`${key}: unknown key (expected approvals)`);
+    }
+    if (!Array.isArray(json["approvals"])) {
+      issues.push("approvals: must be an array");
+    } else {
+      json["approvals"].forEach((entry: unknown, index) => {
+        const approval = parseEntry(entry, `approvals[${index}]`, issues);
+        if (approval !== null) approvals.push(approval);
+      });
+    }
   }
-  return parsed.data.approvals;
+
+  if (issues.length > 0) {
+    throw new SchemaCompatError(
+      `${label} is malformed:\n${issues.map((i) => `  - ${i}`).join("\n")}`,
+    );
+  }
+  return approvals;
 }
 
 function approvalKey(approval: Approval): string {

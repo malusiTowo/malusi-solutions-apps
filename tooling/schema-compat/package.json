@@ -10,8 +10,7 @@
   },
   "dependencies": {
     "@graphql-inspector/core": "9.1.0",
-    "graphql": "16.14.2",
-    "zod": "4.4.3"
+    "graphql": "16.14.2"
   },
   "devDependencies": {
     "@tooling/typescript": "workspace:*",

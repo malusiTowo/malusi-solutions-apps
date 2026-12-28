@@ -55,6 +55,30 @@ describe("parseApprovals", () => {
     expect(() => parseApprovals(JSON.stringify(value), "f")).toThrow(/f is malformed/);
   });
 
+  it("reports every problem at once, located by entry and key", () => {
+    const text = JSON.stringify({
+      approvals: [approval, { product: "", type: "x", pth: "Query.a", reason: " " }, 7],
+    });
+    expect(() => parseApprovals(text, "f")).toThrow(
+      [
+        "f is malformed:",
+        "  - approvals[1].pth: unknown key (expected product, type, path, reason)",
+        "  - approvals[1].product: must be a non-empty string",
+        "  - approvals[1].type: must be an upper-case change type such as FIELD_REMOVED",
+        "  - approvals[1].reason: must explain why the break is acceptable",
+        "  - approvals[2]: must be an object",
+      ].join("\n"),
+    );
+  });
+
+  it("trims the reason", () => {
+    const [parsed] = parseApprovals(
+      JSON.stringify({ approvals: [{ ...approval, reason: "  Unused.\n" }] }),
+      "f",
+    );
+    expect(parsed?.reason).toBe("Unused.");
+  });
+
   it("rejects the generated template until a reason is filled in", () => {
     const template = approvalTemplate("habitual", removal);
     expect(() => parseApprovals(JSON.stringify({ approvals: [template] }), "f")).toThrow(/reason/);
