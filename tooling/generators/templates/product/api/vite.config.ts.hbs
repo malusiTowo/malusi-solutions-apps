@@ -25,6 +25,7 @@ export default defineConfig({
           "STRIPE_SECRET_KEY",
           "STRIPE_WEBHOOK_SECRET",
           "STRIPE_PRICE_ID",
+          "STRIPE_PORTAL_RETURN_URL",
           "RESEND_API_KEY",
           "RESEND_FROM",
           "ANTHROPIC_API_KEY",

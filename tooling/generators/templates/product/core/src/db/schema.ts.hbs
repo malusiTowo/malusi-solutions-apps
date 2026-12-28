@@ -125,6 +125,8 @@ export const apiKeys = pgTable(
   ],
 );
 
+export * from "./billing-schema";
+
 export type OrganizationRow = typeof organizations.$inferSelect;
 export type OrganizationMemberRow = typeof organizationMembers.$inferSelect;
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
