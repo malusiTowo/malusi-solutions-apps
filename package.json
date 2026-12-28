@@ -13,6 +13,7 @@
     "test:fuzz": "FUZZ_RUNS=${FUZZ_RUNS:-1000} vp test run fuzz.test",
     "test:mutation": "tsx tooling/mutation/src/cli.ts",
     "check": "vp check",
+    "annotate:check-bundles": "tsx packages/annotate/scripts/check-production-bundles.ts",
     "codegen": "vp run -r codegen",
     "clean": "vp run -r clean && git clean -xdf node_modules",
     "gen": "tsx tooling/generators/cli.ts",

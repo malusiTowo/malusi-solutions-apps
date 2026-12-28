@@ -45,3 +45,9 @@ yarn-error.*
 coverage/
 reports/mutation/
 .stryker-tmp/
+
+# annotation overlay — annotations.json is committed so the builder bot can read it on
+# the branch; screenshots may show user data and stay local, as do write temp/lock files.
+**/.prototype/screenshots/
+**/.prototype/.*.tmp
+**/.prototype/*.lock
