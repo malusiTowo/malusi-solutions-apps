@@ -32,6 +32,7 @@
     "graphql": "16.14.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@tooling/typescript": "workspace:*",
     "dotenv": "17.4.2",
     "drizzle-kit": "0.31.10",
