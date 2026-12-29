@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { directionInfo, isDirection } from "~/directions/directions";
-import { directionViews } from "~/directions/views";
+import { loadView } from "~/directions/views";
 import { findCategory, getContent } from "~/lib/content";
 import { prototypesEnabled } from "~/lib/prototypes";
 
@@ -25,6 +25,6 @@ export default async function DirectionCategory({ params }: Props) {
   const { direction, category: slug } = await params;
   const category = findCategory(slug);
   if (!category || !isDirection(direction)) notFound();
-  const { Category } = directionViews[direction];
+  const { Category } = await loadView(direction);
   return <Category content={getContent()} category={category} />;
 }

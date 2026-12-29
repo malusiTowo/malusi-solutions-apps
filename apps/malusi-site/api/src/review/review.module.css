@@ -18,21 +18,22 @@
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  height: var(--review-bar);
+  min-height: var(--review-bar);
   padding-inline: 10px;
 }
 
 .home,
 .toggle {
+  grid-row: 1;
   padding: 8px 10px;
   border-radius: 7px;
 }
 
 .home {
-  justify-self: start;
+  grid-column: 1;
 }
 
 .homeLong {
@@ -40,7 +41,7 @@
 }
 
 .toggle {
-  justify-self: end;
+  grid-column: 3;
   background: var(--review-raised);
   white-space: nowrap;
   cursor: pointer;
@@ -57,33 +58,117 @@
 }
 
 .switcher {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: center;
   display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
   padding: 3px;
   border-radius: 9px;
   background: var(--review-raised);
 }
 
-.switcher a {
-  padding: 6px 11px;
+/* Every direction at a glance, once there is room for all eleven. */
+.tabs {
+  display: none;
+}
+
+.tabs a,
+.pickerList a,
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   border-radius: 6px;
   color: var(--review-muted);
+  white-space: nowrap;
   transition: background 160ms;
 }
 
-.switcher a:hover {
+.tabs a {
+  padding: 6px 8px;
+}
+
+.number {
+  opacity: 0.75;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs a:hover,
+.pickerList a:hover {
   color: var(--review-ink);
 }
 
-.switcher a[data-shown] {
+.tabs a[data-shown],
+.pickerList a[data-shown] {
   background: var(--review-ink);
   color: var(--review-bg);
 }
 
-.switcher[aria-busy="true"] a[data-shown] {
+.switcher[aria-busy="true"] a[data-shown],
+.switcher[aria-busy="true"] .picker {
   opacity: 0.7;
 }
 
+.step {
+  display: grid;
+  place-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+.step:hover,
+.picker:hover {
+  background: var(--review-line);
+}
+
+.chevron {
+  width: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.picker {
+  justify-content: center;
+  min-width: 124px;
+  height: 34px;
+  padding-inline: 10px;
+  color: var(--review-ink);
+  cursor: pointer;
+}
+
+/* A second row of the bar, in the flow, so it pushes the page down. */
+.pickerList {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding-block: 4px 10px;
+}
+
+.pickerList[hidden] {
+  display: none;
+}
+
+.pickerList a {
+  gap: 10px;
+  min-height: 40px;
+  padding-inline: 12px;
+  background: var(--review-raised);
+  color: var(--review-ink);
+}
+
 .page {
+  /* The first screen left for a design once the review bar has taken its row. */
+  --page-height: calc(100dvh - var(--review-bar));
   container: page / inline-size;
   min-width: 0;
 }
@@ -216,5 +301,33 @@
 
   .picking {
     display: grid;
+  }
+}
+
+@media (min-width: 1280px) {
+  .tabs {
+    display: flex;
+    font-size: 13px;
+  }
+
+  .tabs a {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .picker,
+  .pickerList {
+    display: none;
+  }
+}
+
+@media (min-width: 1500px) {
+  .tabs {
+    font-size: inherit;
+  }
+
+  .tabs a {
+    gap: 6px;
+    padding-inline: 9px;
   }
 }

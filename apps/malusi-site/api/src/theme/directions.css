@@ -23,40 +23,273 @@
   --review-bar: 52px;
 }
 
-[data-direction="editorial"] {
-  --site-bg: #ffffff;
-  --site-surface: #f0f1f3;
-  --site-ink: #0b0c0e;
-  --site-muted: #50535a;
-  --site-line: #d9dbdf;
-  --site-accent: #002fa7;
+[data-direction="metro"] {
+  --site-bg: #f1f4f8;
+  --site-surface: #ffffff;
+  --site-ink: #14161b;
+  --site-muted: #4b515d;
+  --site-line: #c9d0da;
+  --site-accent: #e1251b;
   --site-on-accent: #ffffff;
-  --site-focus: #002fa7;
+  --site-focus: #14161b;
+
+  --zone: #e2e8f0;
+  --water: #bfe0f2;
+  --park: #cfe8c9;
+  --board: #14161b;
+  --board-ink: #ffc72c;
+
+  /* Each line colour with the ink that reads on it. */
+  --line-1: #e1251b;
+  --on-line-1: #ffffff;
+  --line-2: #0055b8;
+  --on-line-2: #ffffff;
+  --line-3: #ffb81c;
+  --on-line-3: #14161b;
+  --line-4: #00805e;
+  --on-line-4: #ffffff;
+  --line-5: #8a2f9d;
+  --on-line-5: #ffffff;
 }
 
-[data-direction="gallery"] {
-  --site-bg: #0c0e11;
-  --site-surface: #171a1f;
-  --site-ink: #f3f5f7;
-  --site-muted: #a3abb6;
-  --site-line: #2b3038;
-  --site-accent: #f3f5f7;
-  --site-on-accent: #0c0e11;
-  --site-focus: #9ecbff;
+[data-direction="daylight"] {
+  --site-bg: #101738;
+  --site-surface: #1b2452;
+  --site-ink: #ffffff;
+  --site-muted: #d9def5;
+  --site-line: #4a5490;
+  --site-accent: #ffd27d;
+  --site-on-accent: #101738;
+  --site-focus: #ffffff;
+}
 
-  /* Low-chroma pairs for placeholder frames: light source, then shadow. */
-  --tone-1a: #7e97a8;
-  --tone-1b: #18242e;
-  --tone-2a: #a89b8c;
-  --tone-2b: #2a2320;
-  --tone-3a: #8c9f8f;
-  --tone-3b: #18251f;
-  --tone-4a: #a08ea6;
-  --tone-4b: #251d2c;
-  --tone-5a: #b3a27f;
-  --tone-5b: #2b2618;
-  --tone-6a: #9aa1ad;
-  --tone-6b: #1e2127;
+/* Six hours of one day. A scene ends on the colour the next one starts with. */
+[data-hour="1"] {
+  --sky-top: #53439a;
+  --sky-low: #ff9e8c;
+  --light: #ffe3b0;
+  --hill-far: #c9688f;
+  --hill-near: #8d4a86;
+  --ground: #4c2f6b;
+}
+
+[data-hour="2"] {
+  --sky-top: #4c2f6b;
+  --sky-low: #ffb98a;
+  --light: #fff1c4;
+  --hill-far: #c9775f;
+  --hill-near: #3f5f86;
+  --ground: #19698f;
+}
+
+[data-hour="3"] {
+  --sky-top: #19698f;
+  --sky-low: #bdeee6;
+  --light: #ffffff;
+  --hill-far: #63b79a;
+  --hill-near: #1f7a62;
+  --ground: #0b5552;
+}
+
+[data-hour="4"] {
+  --sky-top: #0b5552;
+  --sky-low: #ffd45e;
+  --light: #fff6c9;
+  --hill-far: #e8923a;
+  --hill-near: #ad4a20;
+  --ground: #8a2738;
+}
+
+[data-hour="5"] {
+  --sky-top: #8a2738;
+  --sky-low: #ff8a5c;
+  --light: #ffd9a0;
+  --hill-far: #b0406a;
+  --hill-near: #6a2a66;
+  --ground: #2b1f58;
+}
+
+[data-hour="6"] {
+  --sky-top: #2b1f58;
+  --sky-low: #4a66bd;
+  --light: #f4f2ff;
+  --hill-far: #2f4490;
+  --hill-near: #1c2a62;
+  --ground: #101738;
+}
+
+[data-direction="crate"] {
+  --site-bg: #2a130b;
+  --site-surface: #3b1d12;
+  --site-ink: #ffe9c7;
+  --site-muted: #e6c08f;
+  --site-line: #6b3b22;
+  --site-accent: #f58a1f;
+  --site-on-accent: #2a130b;
+  --site-focus: #ffe9c7;
+
+  --stripe-1: #f7b32b;
+  --stripe-2: #f58a1f;
+  --stripe-3: #e4572e;
+  --stripe-4: #b3202c;
+  --vinyl: #120806;
+
+  /* Sleeve pairs: ground, figure, second figure. */
+  --sleeve-1a: #f7b32b;
+  --sleeve-1b: #b3202c;
+  --sleeve-1c: #2a130b;
+  --sleeve-2a: #0f7173;
+  --sleeve-2b: #ffe9c7;
+  --sleeve-2c: #f58a1f;
+  --sleeve-3a: #f4a6a0;
+  --sleeve-3b: #6e1423;
+  --sleeve-3c: #f7b32b;
+  --sleeve-4a: #e4572e;
+  --sleeve-4b: #2a130b;
+  --sleeve-4c: #ffe9c7;
+  --sleeve-5a: #b8c480;
+  --sleeve-5b: #0f4c4d;
+  --sleeve-5c: #e4572e;
+}
+
+[data-direction="desktop"] {
+  --site-bg: #46c6a0;
+  --site-surface: #ffffff;
+  --site-ink: #10241d;
+  --site-muted: #46534e;
+  --site-line: #10241d;
+  --site-accent: #ffd02b;
+  --site-on-accent: #10241d;
+  --site-focus: #10241d;
+
+  --chrome: #e6e2f3;
+  --chrome-dark: #b9b2d3;
+  --idle-tab: #cfc8e6;
+  --dither: #2ba784;
+  --hot: #ff5d8f;
+  --cool: #6d5cff;
+}
+
+[data-direction="stretch"] {
+  --site-bg: #ffb3d6;
+  --site-surface: #ffb3d6;
+  --site-ink: #4b0318;
+  --site-muted: #4b0318;
+  --site-line: #4b0318;
+  --site-accent: #ff3a1d;
+  --site-on-accent: #4b0318;
+  --site-focus: #4b0318;
+}
+
+[data-direction="mercury"] {
+  --site-bg: #dfe3f1;
+  --site-surface: #f3f5fc;
+  --site-ink: #15162e;
+  --site-muted: #474a68;
+  --site-line: #b3b9d2;
+  --site-accent: #5b4bff;
+  --site-on-accent: #ffffff;
+  --site-focus: #5b4bff;
+
+  --chrome-1: #ffffff;
+  --chrome-2: #aeb6d6;
+  --chrome-3: #2b2d52;
+  --sheen-1: #ffb8e6;
+  --sheen-2: #a9e4ff;
+  --sheen-3: #d6c4ff;
+  --sheen-4: #c6ffe9;
+}
+
+[data-direction="quilt"] {
+  --site-bg: #1c2fb0;
+  --site-surface: #f4f6fb;
+  --site-ink: #10142e;
+  --site-muted: #10142e;
+  --site-line: #10142e;
+  --site-accent: #ff4b26;
+  --site-on-accent: #10142e;
+  --site-focus: #ff4b26;
+
+  --cloth-1: #1c2fb0;
+  --cloth-2: #ff4b26;
+  --cloth-3: #a7e0c8;
+  --cloth-4: #f4f6fb;
+  --cloth-5: #10142e;
+}
+
+[data-direction="town"] {
+  --site-bg: #ffb49c;
+  --site-surface: #fff4ec;
+  --site-ink: #3a1240;
+  --site-muted: #5d3160;
+  --site-line: #3a1240;
+  --site-accent: #0fa3a3;
+  --site-on-accent: #ffffff;
+  --site-focus: #3a1240;
+
+  --grass: #79cfa0;
+  --grass-side: #3f9b78;
+  --road: #6b3d78;
+  --road-mark: #ffd9c9;
+  --leaf: #1f8a70;
+  --leaf-dark: #14695a;
+  --glass: #bff0f2;
+  --lamp: #ffe07a;
+
+  /* Building faces: top, lit side, shaded side. */
+  --wall-1a: #8fd8f5;
+  --wall-1b: #3e9fd6;
+  --wall-1c: #1f6ba8;
+  --wall-2a: #ffd76a;
+  --wall-2b: #f7a823;
+  --wall-2c: #cc7a12;
+  --wall-3a: #fff4ec;
+  --wall-3b: #f2c9dc;
+  --wall-3c: #c98bb2;
+  --wall-4a: #ff8d7a;
+  --wall-4b: #e4483f;
+  --wall-4c: #a82a3a;
+  --wall-5a: #c5a8f5;
+  --wall-5b: #8f68dc;
+  --wall-5c: #6343ab;
+}
+
+[data-direction="zine"] {
+  --site-bg: #ffe552;
+  --site-surface: #fff6bd;
+  --site-ink: #1f2a8c;
+  --site-muted: #1f2a8c;
+  --site-line: #1f2a8c;
+  --site-accent: #ff4fa3;
+  --site-on-accent: #1f2a8c;
+  --site-focus: #1f2a8c;
+
+  --ink-blue: #2438c0;
+  --ink-pink: #ff4fa3;
+}
+
+[data-direction="postage"] {
+  --site-bg: #0e3a33;
+  --site-surface: #ffffff;
+  --site-ink: #12211e;
+  --site-muted: #41524d;
+  --site-line: #2f6156;
+  --site-accent: #c8202f;
+  --site-on-accent: #ffffff;
+  --site-focus: #ffcf5c;
+
+  --envelope: #cfe6f3;
+  --envelope-ink: #16305c;
+  --air-red: #d22b3a;
+  --air-blue: #1e4fa3;
+  --album-ink: #dff1ea;
+
+  /* One engraving ink per issue. */
+  --issue-1: #b3182d;
+  --issue-2: #1d3f94;
+  --issue-3: #0d6b4f;
+  --issue-4: #6b2a86;
+  --issue-5: #a1480c;
 }
 
 [data-direction="playful"] {

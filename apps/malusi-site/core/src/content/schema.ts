@@ -8,7 +8,19 @@ import { Schema } from "effect";
 export const CategoryLayouts = ["grid", "list", "gallery", "links"] as const;
 export const CategoryIcons = ["companies", "films", "photography", "music", "hobbies"] as const;
 export const ImageAspects = ["3:2", "2:3", "4:5", "1:1", "16:9"] as const;
-export const SiteThemes = ["editorial", "gallery", "playful"] as const;
+export const SiteThemes = [
+  "metro",
+  "daylight",
+  "crate",
+  "desktop",
+  "stretch",
+  "mercury",
+  "quilt",
+  "town",
+  "zine",
+  "postage",
+  "playful",
+] as const;
 
 export type CategoryLayout = (typeof CategoryLayouts)[number];
 export type CategoryIcon = (typeof CategoryIcons)[number];

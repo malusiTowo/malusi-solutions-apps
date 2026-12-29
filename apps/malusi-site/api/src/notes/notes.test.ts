@@ -4,7 +4,7 @@ import { type Note, notesToMarkdown, parseNotes, serializeNotes } from "./note";
 import { notesMachine } from "./notes.machine";
 
 const target = {
-  path: "/prototype/gallery",
+  path: "/prototype/metro",
   selector: "main > h1",
   label: "h1: Malusi Towo",
   viewport: "1440×900",

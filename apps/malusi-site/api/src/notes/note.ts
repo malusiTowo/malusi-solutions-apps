@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 export const NoteTarget = Schema.Struct({
-  /** Path of the page the element is on, e.g. `/prototype/gallery/photography`. */
+  /** Path of the page the element is on, e.g. `/prototype/metro/photography`. */
   path: Schema.String,
   /** CSS path from the prototype page root to the element. */
   selector: Schema.String,

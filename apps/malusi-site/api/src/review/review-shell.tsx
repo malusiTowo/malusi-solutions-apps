@@ -72,16 +72,20 @@ export function ReviewShell({ children }: { children: ReactNode }) {
       mark(event);
       send({ type: "PICKED", target: describeElement(root, event.target) });
     };
+    // Dragging a window or a tile must not start underneath a pick.
+    const hold = (event: Event) => event.stopPropagation();
     const cancel = (event: KeyboardEvent) => {
       if (event.key === "Escape") send({ type: "CANCEL" });
     };
     root.addEventListener("pointerover", mark, true);
     root.addEventListener("focusin", mark, true);
+    root.addEventListener("pointerdown", hold, true);
     root.addEventListener("click", pick, true);
     window.addEventListener("keydown", cancel);
     return () => {
       root.removeEventListener("pointerover", mark, true);
       root.removeEventListener("focusin", mark, true);
+      root.removeEventListener("pointerdown", hold, true);
       root.removeEventListener("click", pick, true);
       window.removeEventListener("keydown", cancel);
     };

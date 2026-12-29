@@ -1,11 +1,7 @@
 import type { Image as ContentImage } from "@malusi-site/core/content";
 import NextImage from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-
-const ratioOf = ({ aspect }: ContentImage): number => {
-  const [width = 1, height = 1] = aspect.split(":").map(Number);
-  return width / height;
-};
+import { ratioOf } from "~/lib/ratio";
 
 /** `--ratio` lets a layout size a box from its image, e.g. for justified rows. */
 export const ratioStyle = (image: ContentImage | undefined, extra?: CSSProperties) =>
