@@ -1,0 +1,40 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 0 34px;
+  border: 0;
+  border-radius: 34px;
+  background: var(--button, var(--green));
+  color: var(--on-button, var(--white));
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-radius 0.35s var(--ease),
+    background-color 0.2s;
+}
+
+.button:hover {
+  border-radius: 14px;
+  background: var(--button-hover, var(--green-deep));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.quiet {
+  padding: 10px 0;
+  font-weight: 650;
+}
+
+.quiet:hover {
+  text-decoration-thickness: 3px;
+}

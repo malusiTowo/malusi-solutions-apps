@@ -1,0 +1,19 @@
+.document {
+  gap: 36px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.document > div {
+  max-width: 40em;
+}
+
+.document h2 {
+  margin-bottom: 14px;
+  font-size: clamp(1.625rem, 2.4vw, 2.125rem);
+}
+
+.document p + p {
+  margin-top: 14px;
+}

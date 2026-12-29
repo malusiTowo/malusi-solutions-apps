@@ -284,6 +284,17 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   second subscription (`CONFLICT`) and are rate-limited per tenant.
 - Tests use `@repo/payments/testing` (`makeMemoryBillingStore`, `makeFakePayments`).
 
+## Company website (`apps/mso-site`)
+
+- Content lives only in `core/src/content/`. Missing content is a labelled
+  `placeholder(...)`, pinned by `content.test.ts`. Never invent clients, quotes or numbers.
+- `core/src/deployment.ts` decides what a deployment may do. Production never becomes a
+  demo: preview mode needs `SITE_PREVIEW_MODE=1` **and** a non-production environment, and
+  `next.config.ts` stops a production build with missing configuration. A Vercel preview
+  uses no live service unless `SITE_PREVIEW_LIVE_SERVICES=1` (`usesLiveServices`).
+- Alerts carry codes and references only, never what a visitor typed. Setup, runbook and
+  end-to-end tests: `apps/mso-site/api/README.md`.
+
 ## AI engine (`@repo/ai`)
 
 - Generic engine + module registry. Products define modules (`defineModule`) in their
@@ -346,6 +357,8 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   Inputs are fingerprinted automatically (actual file reads, across workspace
   packages), so there is no `^topo`-style synthetic task and no manual `inputs` globs.
   Cached tasks run with a **filtered environment** — see Environment below.
+  The exception is Vercel, whose build command is `pnpm exec next build`: Vite Task can't
+  start a command on its build machines.
 - **Mutation testing** is StrykerJS via `pnpm test:mutation` (`tooling/mutation`), run
   on PRs by the separate `mutation.yml` workflow for changed production sources in the
   packages listed in `tooling/mutation/src/targets.ts`. It is report-only

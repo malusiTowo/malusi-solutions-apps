@@ -1,0 +1,52 @@
+.pit {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--pink);
+  user-select: none;
+}
+
+.toy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  overflow: visible;
+  visibility: hidden;
+  /* A layer each, so moving a toy never repaints the page. */
+  will-change: transform;
+  pointer-events: none;
+  touch-action: pan-y;
+}
+
+.toy > * {
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.toy:active > * {
+  cursor: grabbing;
+}
+
+.still {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toy {
+    display: none;
+  }
+
+  .still {
+    display: block;
+  }
+}
+
+@media (scripting: none) {
+  .still {
+    display: block;
+  }
+}

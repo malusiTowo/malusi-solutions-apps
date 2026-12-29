@@ -1,0 +1,43 @@
+.closing {
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--green);
+  color: var(--white);
+  --focus: var(--white);
+  --button: var(--yellow);
+  --on-button: var(--ink);
+  --button-hover: var(--white);
+}
+
+.closing > div:first-child {
+  padding: var(--pad);
+}
+
+.closing h2 {
+  max-width: 8em;
+  font-size: clamp(3rem, 6.4vw, 6rem);
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+
+.closing p {
+  margin: 20px 0 28px;
+  font-size: 1.375rem;
+}
+
+.closing .pit {
+  border-radius: 0;
+  background: #086a37;
+}
+
+@media (min-width: 900px) {
+  .closing {
+    grid-template-columns: 1fr 1fr;
+    min-height: 560px;
+  }
+
+  .closing .pit {
+    height: auto;
+  }
+}

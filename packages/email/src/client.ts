@@ -18,11 +18,15 @@ export interface SendEmailInput {
   readonly subject: string;
   readonly react: ReactElement;
   readonly replyTo?: string;
+  /** Resend sends at most one email per key within 24 hours, which makes retries safe. */
+  readonly idempotencyKey?: string;
 }
 
 export interface SendEmailResult {
   readonly id: string | null;
   readonly error: string | null;
+  /** HTTP status behind `error`. Null on success, or when no response arrived. */
+  readonly statusCode: number | null;
 }
 
 export function createEmailClient(apiKey: string): EmailClient {
@@ -30,14 +34,21 @@ export function createEmailClient(apiKey: string): EmailClient {
   return {
     resend,
     sendEmail: async (message) => {
-      const { data, error } = await resend.emails.send({
-        from: message.from,
-        to: message.to,
-        subject: message.subject,
-        react: message.react,
-        replyTo: message.replyTo,
-      });
-      return { id: data?.id ?? null, error: error ? error.message : null };
+      const { data, error } = await resend.emails.send(
+        {
+          from: message.from,
+          to: message.to,
+          subject: message.subject,
+          react: message.react,
+          replyTo: message.replyTo,
+        },
+        message.idempotencyKey === undefined ? {} : { idempotencyKey: message.idempotencyKey },
+      );
+      return {
+        id: data?.id ?? null,
+        error: error ? error.message : null,
+        statusCode: error?.statusCode ?? null,
+      };
     },
   };
 }

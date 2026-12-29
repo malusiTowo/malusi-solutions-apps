@@ -1,0 +1,19 @@
+.placeholder {
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+}
+
+.hint {
+  display: block;
+  margin-top: 0.5em;
+  font-size: max(0.9375rem, 0.4em);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+.draft {
+  font-size: 0.875rem;
+}

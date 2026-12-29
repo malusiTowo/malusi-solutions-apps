@@ -1,0 +1,39 @@
+.head {
+  align-items: stretch;
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 300px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.pitch[data-tone="yellow"] {
+  background: var(--yellow);
+}
+
+.pitch[data-tone="pink"] {
+  background: var(--pink);
+}
+
+.pitch h1 {
+  max-width: 11em;
+  font-size: clamp(2.75rem, 6.2vw, 5.75rem);
+}
+
+.pitch > div {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+
+.lead {
+  max-width: 30em;
+  font-size: clamp(1.1875rem, 1.7vw, 1.5rem);
+  line-height: 1.35;
+}

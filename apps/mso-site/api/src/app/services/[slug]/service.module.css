@@ -1,0 +1,158 @@
+.hero {
+  align-items: center;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--tile);
+  color: var(--on-tile);
+  --focus: var(--on-tile);
+  --button: var(--yellow);
+  --on-button: var(--ink);
+  --button-hover: var(--white);
+}
+
+.hero[data-service="web-apps"] {
+  --button: var(--green);
+  --on-button: var(--white);
+  --button-hover: var(--green-deep);
+}
+
+.hero[data-service="bespoke-systems"] {
+  --button: var(--ink);
+  --on-button: var(--white);
+  --button-hover: var(--plum);
+}
+
+.hero h1 {
+  margin: 24px 0 30px;
+  font-size: clamp(2.75rem, 5.6vw, 5.25rem);
+  line-height: 0.94;
+}
+
+.intro > * {
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.intro > p {
+  font-size: clamp(1.625rem, 2.9vw, 2.625rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+.intro > div {
+  background: var(--pink);
+}
+
+.intro h2 {
+  margin-bottom: 22px;
+  font-size: 2rem;
+}
+
+.intro li {
+  position: relative;
+  padding-left: 34px;
+}
+
+.intro li + li {
+  margin-top: 14px;
+}
+
+.intro li::before {
+  content: "";
+  position: absolute;
+  top: 0.22em;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.intro li:nth-child(2)::before {
+  border-radius: 5px;
+}
+
+.intro li:nth-child(3)::before {
+  border-radius: 50% 50% 0 0;
+}
+
+.includes {
+  gap: 14px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--yellow);
+}
+
+.includes dl {
+  display: grid;
+  gap: var(--gap);
+}
+
+.includes dl div {
+  padding: 28px 30px 34px;
+  border-radius: 28px;
+  background: var(--white);
+}
+
+.includes dt {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.includes dd {
+  margin-top: 8px;
+}
+
+.related {
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.related > div {
+  padding: var(--pad);
+}
+
+.related h2 {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+}
+
+.related p {
+  margin-top: 14px;
+}
+
+.others > a {
+  padding: clamp(22px, 2.2vw, 34px);
+}
+
+@media (min-width: 700px) {
+  .includes dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .others {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    min-height: clamp(480px, calc(100dvh - var(--header) - 4 * var(--gap)), 760px);
+  }
+
+  .intro,
+  .related {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .includes dl div:is(:nth-child(1), :nth-child(4)) {
+    border-radius: 28px 90px 28px 28px;
+  }
+}

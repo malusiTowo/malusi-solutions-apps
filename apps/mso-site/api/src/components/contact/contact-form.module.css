@@ -1,0 +1,150 @@
+.form,
+.done {
+  display: grid;
+  gap: 22px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.done {
+  justify-items: start;
+}
+
+.done h2 {
+  font-size: clamp(2.25rem, 4.4vw, 4rem);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.done p {
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  padding: 8px 18px;
+  border-radius: 18px;
+  background: var(--yellow);
+  font-weight: 650;
+}
+
+.summary {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.summary:empty {
+  display: none;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.field > label {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.field > label span {
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+.hint {
+  font-size: 1rem;
+}
+
+.field :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 20px;
+  border: 2px solid var(--mauve);
+  border-radius: 18px;
+  background: var(--mist);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.error {
+  color: var(--error);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.trap {
+  position: absolute;
+  left: -9999px;
+}
+
+.consent {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 4px 14px;
+  align-items: start;
+}
+
+.consent input {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.consent input[aria-invalid="true"] {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
+}
+
+.consent input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.consent .error {
+  grid-column: 2;
+}
+
+.failure {
+  display: grid;
+  gap: 12px;
+  padding: 20px 24px;
+  border: 2px solid var(--error);
+  border-radius: 24px;
+  background: #fff0f6;
+}
+
+.submit button:disabled,
+.submit button[aria-disabled="true"] {
+  background: var(--plum);
+  cursor: progress;
+}
+
+.submit button[data-blocked="true"] {
+  background: var(--mist);
+  color: var(--plum);
+  cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form > :not(.field, .trap),
+  .field:is([data-field="company"], [data-field="message"]) {
+    grid-column: 1 / -1;
+  }
+}

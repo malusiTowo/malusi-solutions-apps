@@ -1,0 +1,122 @@
+/* A game path with five stops */
+.process {
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--ink);
+  color: var(--white);
+  --focus: var(--yellow);
+}
+
+.path {
+  position: relative;
+  margin: 24px 0;
+}
+
+.path svg {
+  display: none;
+}
+
+.path ol {
+  display: grid;
+  gap: 28px;
+}
+
+.path li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  align-items: center;
+  gap: 18px;
+}
+
+.path h3 {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--stop);
+  color: var(--ink);
+  font-size: 1.4375rem;
+}
+
+.path li:nth-child(1) {
+  --stop: var(--yellow);
+}
+
+.path li:nth-child(2) {
+  --stop: var(--pink);
+}
+
+.path li:nth-child(3) {
+  --stop: var(--orange);
+}
+
+.path li:nth-child(4) {
+  --stop: var(--lilac);
+}
+
+.path li:nth-child(5) {
+  --stop: var(--white);
+}
+
+.path li:nth-child(2) h3 {
+  border-radius: 24%;
+}
+
+.path li:nth-child(3) h3 {
+  border-radius: 50% 50% 14% 14%;
+}
+
+.path li:nth-child(4) h3 {
+  border-radius: 14% 50% 50% 50%;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+
+.foot a {
+  padding: 8px 0;
+  font-weight: 650;
+}
+
+@media (min-width: 900px) {
+  .path svg {
+    position: absolute;
+    inset: 40px 6% auto;
+    display: block;
+    width: 88%;
+    height: 170px;
+    overflow: visible;
+    fill: none;
+    stroke: #5a3a9c;
+    stroke-width: 26px;
+  }
+
+  .path svg path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .path ol {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 24px;
+  }
+
+  .path li {
+    display: block;
+  }
+
+  .path li:nth-child(even) {
+    margin-top: 84px;
+  }
+
+  .path h3 {
+    width: min(100%, 156px);
+    margin-bottom: 20px;
+    font-size: 1.75rem;
+  }
+}

@@ -105,7 +105,9 @@ export const vercelDriver: Driver = {
           rootDirectory: config.rootDirectory ?? `apps/${ctx.product}/api`,
           gitRepository: { type: "github", repo: `${GITHUB_ORG}/${ctx.product}` },
           installCommand: "pnpm install --frozen-lockfile",
-          buildCommand: `pnpm exec vp run --filter @${ctx.product}/api build`,
+          // Not `vp run`: Vite Task can't start a command on Vercel's build machines ("Exec
+          // format error"). Nothing is skipped, because packages have no build step.
+          buildCommand: "pnpm exec next build",
         },
       });
       ctx.logger.info(`  created Vercel project ${project.name} (${project.id})`);

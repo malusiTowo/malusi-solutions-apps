@@ -1,0 +1,72 @@
+.side {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+}
+
+.pitch,
+.direct,
+.closed {
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.pitch h1 {
+  font-size: clamp(2.75rem, 5.4vw, 5rem);
+}
+
+.pitch p {
+  font-size: clamp(1.1875rem, 1.7vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.direct {
+  display: grid;
+  gap: 16px;
+  background: var(--yellow);
+}
+
+.direct h2 {
+  font-size: 1.75rem;
+}
+
+.closed {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+@media (max-width: 899px) {
+  /* On a phone the form comes straight after the heading. */
+  .side {
+    display: contents;
+  }
+
+  .pit,
+  .direct {
+    order: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  .contact {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+
+  .pitch {
+    min-height: 320px;
+  }
+
+  .side .pit {
+    height: 420px;
+  }
+}
