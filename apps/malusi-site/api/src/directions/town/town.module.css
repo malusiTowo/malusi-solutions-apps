@@ -1,0 +1,877 @@
+.root {
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-x: clip;
+}
+
+.root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Paint. */
+.box[data-paint="1"],
+.room[data-paper="1"] {
+  --lit: var(--wall-1a);
+  --mid: var(--wall-1b);
+  --dim: var(--wall-1c);
+}
+
+.box[data-paint="2"],
+.room[data-paper="2"] {
+  --lit: var(--wall-2a);
+  --mid: var(--wall-2b);
+  --dim: var(--wall-2c);
+}
+
+.box[data-paint="3"],
+.room[data-paper="3"] {
+  --lit: var(--wall-3a);
+  --mid: var(--wall-3b);
+  --dim: var(--wall-3c);
+}
+
+.box[data-paint="4"],
+.room[data-paper="4"] {
+  --lit: var(--wall-4a);
+  --mid: var(--wall-4b);
+  --dim: var(--wall-4c);
+}
+
+.box[data-paint="5"],
+.room[data-paper="5"] {
+  --lit: var(--wall-5a);
+  --mid: var(--wall-5b);
+  --dim: var(--wall-5c);
+}
+
+.box[data-paint="grass"] {
+  --lit: var(--grass);
+  --mid: var(--grass-side);
+  --dim: var(--leaf-dark);
+}
+
+.box[data-paint="road"] {
+  --lit: var(--road);
+  --mid: color-mix(in oklab, var(--road) 60%, var(--site-ink));
+  --dim: var(--site-ink);
+}
+
+.box[data-paint="glass"] {
+  --lit: var(--site-surface);
+  --mid: var(--glass);
+  --dim: var(--wall-1b);
+}
+
+.boxTop {
+  fill: var(--lit);
+}
+
+.boxLeft {
+  fill: var(--mid);
+}
+
+.boxRight {
+  fill: var(--dim);
+}
+
+.marks {
+  fill: var(--road-mark);
+}
+
+.trunk {
+  fill: var(--site-ink);
+}
+
+.leaf {
+  fill: var(--leaf);
+}
+
+.leafDark {
+  fill: var(--leaf-dark);
+}
+
+.lit,
+.bulb {
+  fill: var(--lamp);
+}
+
+.glass {
+  fill: var(--glass);
+}
+
+.shadeWall,
+.lensDeep,
+.lensRim,
+.reel {
+  fill: var(--site-ink);
+}
+
+.lensGlass {
+  fill: var(--wall-1b);
+}
+
+.roofLight {
+  fill: var(--wall-4b);
+}
+
+.roofDark {
+  fill: var(--wall-3c);
+}
+
+.pond {
+  fill: var(--wall-1a);
+}
+
+.legs {
+  stroke: var(--site-ink);
+  stroke-width: 7;
+}
+
+.rim {
+  fill: none;
+  stroke: var(--site-surface);
+  stroke-width: 0.2;
+}
+
+.spoke {
+  stroke: var(--site-surface);
+  stroke-width: 0.11;
+}
+
+.cabin[data-cabin="1"] {
+  fill: var(--wall-4b);
+}
+
+.cabin[data-cabin="2"] {
+  fill: var(--wall-2b);
+}
+
+.cabin[data-cabin="3"] {
+  fill: var(--wall-1b);
+}
+
+.cabin[data-cabin="4"] {
+  fill: var(--wall-5b);
+}
+
+/* The town never quite sits still. */
+.lit[data-flickers] {
+  animation: flicker 7s steps(1) infinite;
+  animation-delay: calc(var(--at) * -1.3s);
+}
+
+@keyframes flicker {
+  50% {
+    fill: var(--glass);
+  }
+}
+
+.bulb {
+  animation: chase 1.6s steps(1) infinite;
+  animation-delay: calc(var(--at) * -0.4s);
+}
+
+@keyframes chase {
+  50% {
+    fill: var(--wall-4b);
+  }
+}
+
+.spin {
+  animation: turn 12s linear infinite;
+}
+
+.wheel {
+  animation: turn 34s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.thump {
+  animation: thump 900ms ease-out infinite;
+  animation-delay: calc(var(--at) * -300ms);
+}
+
+@keyframes thump {
+  0% {
+    transform: scale(1.14);
+  }
+
+  45%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+.car {
+  transform: var(--from);
+  animation: drive calc(17s + var(--at) * 4s) linear infinite;
+  animation-delay: calc(var(--at) * -7s - 5s);
+}
+
+@keyframes drive {
+  from {
+    transform: var(--from);
+  }
+
+  to {
+    transform: var(--to);
+  }
+}
+
+/* Home. */
+.hero {
+  position: relative;
+  padding: 30px 18px 40px;
+}
+
+.hero h1 {
+  position: relative;
+  font-size: 25cqi;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 0.8;
+}
+
+.cloud {
+  position: absolute;
+  top: 190px;
+  right: -40px;
+  width: 170px;
+  fill: var(--site-surface);
+  animation: drift 60s ease-in-out infinite alternate;
+}
+
+.cloudFar {
+  top: 60px;
+  right: auto;
+  left: 62%;
+  width: 90px;
+  opacity: 0.7;
+  animation-duration: 90s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-26cqi);
+  }
+}
+
+.town {
+  display: none;
+}
+
+.islands li {
+  width: 84%;
+}
+
+.islands li + li {
+  margin-top: -13cqi;
+}
+
+.islands li:nth-child(even) {
+  margin-left: auto;
+}
+
+.islands {
+  padding-top: 8px;
+}
+
+.islands a {
+  position: relative;
+  display: block;
+}
+
+.islands a > span {
+  position: absolute;
+  bottom: 13%;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  max-width: 60%;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.islands li:nth-child(even) a > span {
+  right: 0;
+  left: auto;
+}
+
+.islands strong,
+.plotName {
+  justify-self: start;
+  padding: 5px 15px 7px;
+  border-radius: 9px;
+  background: var(--site-ink);
+  color: var(--site-surface);
+  font-size: 23px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.islands a > span > span {
+  display: none;
+}
+
+.root .plotName {
+  color: var(--site-surface);
+}
+
+.words {
+  position: relative;
+  padding-top: 24px;
+}
+
+.headline {
+  padding-bottom: 6px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.stops {
+  padding: 46px 18px 56px;
+  background: var(--grass);
+}
+
+.stops h2 {
+  padding-bottom: 22px;
+  font-size: clamp(40px, 6.6cqi, 100px);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+/* Street signs on posts. */
+.stops ul {
+  display: grid;
+  gap: 12px;
+}
+
+.stops a {
+  display: block;
+  padding: 16px 20px 18px;
+  border-radius: 12px;
+  background: var(--sign);
+  color: var(--on-sign);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.stops [data-paint="1"] {
+  --sign: var(--wall-1c);
+  --on-sign: var(--site-surface);
+}
+
+.stops [data-paint="2"] {
+  --sign: var(--wall-2a);
+  --on-sign: var(--site-ink);
+}
+
+.stops [data-paint="3"] {
+  --sign: var(--site-surface);
+  --on-sign: var(--site-ink);
+}
+
+.stops [data-paint="4"] {
+  --sign: var(--wall-4c);
+  --on-sign: var(--site-surface);
+}
+
+.stops [data-paint="5"] {
+  --sign: var(--wall-5c);
+  --on-sign: var(--site-surface);
+}
+
+.stops a:hover {
+  transform: translateY(-8px);
+}
+
+.foot {
+  display: grid;
+  gap: 18px;
+  padding: 44px 18px;
+  background: var(--road);
+  color: var(--site-surface);
+}
+
+.foot > p {
+  font-size: 15cqi;
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 0.85;
+}
+
+.foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 30px;
+}
+
+/* Category: a house with the front taken off. */
+.top {
+  display: grid;
+  gap: 2px;
+  padding: 14px 18px;
+}
+
+.top > a {
+  font-size: 23px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-left: -10px;
+}
+
+.top nav a {
+  padding: 5px 10px 6px;
+  border-radius: 8px;
+}
+
+.top nav a:hover {
+  background: var(--site-surface);
+}
+
+.top nav a[aria-current] {
+  background: var(--site-ink);
+  color: var(--site-surface);
+}
+
+.street {
+  position: relative;
+  padding: 26px 12px 0;
+  background: linear-gradient(transparent calc(100% - 90px), var(--grass) calc(100% - 90px));
+}
+
+/* Letters standing on a rig on the roof. */
+.sign {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.sign h1 {
+  position: relative;
+  z-index: 1;
+  color: var(--site-surface);
+  font-size: 17.6cqi;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+  /* Depth, so the letters read as solid. */
+  text-shadow:
+    1px 1px 0 var(--wall-4c),
+    2px 2px 0 var(--wall-4c),
+    3px 3px 0 var(--wall-4c),
+    4px 4px 0 var(--wall-4c),
+    5px 5px 0 var(--wall-4c),
+    6px 6px 0 var(--wall-4c);
+}
+
+.sign svg {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+
+.sign path {
+  fill: none;
+  stroke: var(--site-ink);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.house {
+  position: relative;
+  border: 8px solid var(--site-ink);
+  border-bottom-width: 14px;
+  background: var(--site-ink);
+}
+
+/* Eaves. */
+.house::before {
+  content: "";
+  position: absolute;
+  inset: -8px -16px auto;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--wall-4c);
+}
+
+.lintel {
+  padding: 16px 12px 12px;
+  color: var(--site-surface);
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.inside,
+.floors,
+.floor {
+  display: grid;
+  gap: 8px;
+}
+
+.room {
+  position: relative;
+  display: grid;
+  padding: 26px 24px 0;
+  overflow: hidden;
+  scroll-margin-top: calc(var(--review-bar) + 12px);
+  background:
+    linear-gradient(var(--dim), var(--dim)) 0 100% / 100% 12px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 22px,
+      color-mix(in oklab, var(--mid) 26%, transparent) 22px 26px
+    ),
+    var(--lit);
+}
+
+.picture {
+  aspect-ratio: var(--ratio);
+  border: 8px solid var(--site-ink);
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 50% 120%, var(--lamp) 0 52%, transparent 52.5%), var(--site-surface);
+  box-shadow: 0 10px 0 -2px color-mix(in oklab, var(--site-ink) 22%, transparent);
+}
+
+.plaque {
+  padding-top: 20px;
+}
+
+.plaque h2 {
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.plaque p {
+  font-size: 16px;
+}
+
+.furniture {
+  align-self: end;
+  justify-self: end;
+  width: 132px;
+  margin-bottom: 9px;
+}
+
+.room:nth-child(even) .furniture {
+  justify-self: start;
+}
+
+.pot,
+.chair {
+  fill: var(--wall-4b);
+}
+
+.chairDark {
+  fill: var(--wall-4c);
+}
+
+.leg,
+.cat {
+  fill: var(--site-ink);
+}
+
+.lampShade {
+  fill: var(--lamp);
+}
+
+.wood {
+  fill: var(--wall-2c);
+}
+
+.shelfGap {
+  fill: var(--site-ink);
+}
+
+.rug {
+  fill: var(--wall-5b);
+}
+
+.shaft {
+  display: none;
+}
+
+@container page (min-width: 800px) {
+  .hero {
+    min-height: var(--page-height);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .hero h1 {
+    position: absolute;
+    z-index: 1;
+    top: 3.4cqi;
+    left: 3cqi;
+    width: min-content;
+    font-size: 13.4cqi;
+    pointer-events: none;
+  }
+
+  .islands {
+    display: none;
+  }
+
+  .town {
+    display: block;
+    width: min(82cqi, var(--page-height) * 1.24);
+    height: auto;
+    margin: 0 0 0 auto;
+    padding-top: 1cqi;
+    overflow: visible;
+  }
+
+  .cloud {
+    top: 5cqi;
+    right: 5cqi;
+    width: 15cqi;
+  }
+
+  .cloudFar {
+    top: 2cqi;
+    right: auto;
+    left: 52%;
+    width: 8cqi;
+  }
+
+  .plotName {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 9px 24px 13px;
+    border-radius: 14px;
+    font-size: 41px;
+    transition: background 200ms;
+  }
+
+  .lift {
+    transition: transform 420ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+
+  .plot:hover .lift {
+    transform: translateY(-26px);
+  }
+
+  .plotName:hover,
+  .plotName:focus-visible {
+    background: var(--wall-4c);
+  }
+
+  .words {
+    position: absolute;
+    bottom: 3cqi;
+    left: 3cqi;
+    width: 25cqi;
+    padding: 0;
+  }
+
+  .headline {
+    font-size: 34px;
+  }
+
+  .stops {
+    padding: 90px 3cqi 110px;
+  }
+
+  .stops ul {
+    grid-template-columns: repeat(5, 1fr);
+    align-items: start;
+    gap: 1.6cqi;
+  }
+
+  .stops li {
+    position: relative;
+    padding-bottom: 90px;
+  }
+
+  .stops li::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    bottom: 0;
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 100px;
+    background: var(--site-ink);
+  }
+
+  .stops li:nth-child(even) {
+    padding-bottom: 140px;
+  }
+
+  .stops li:nth-child(even)::after {
+    height: 150px;
+  }
+
+  .stops ul {
+    align-items: end;
+  }
+
+  .stops a {
+    position: relative;
+    z-index: 1;
+    padding: 22px 22px 26px;
+    font-size: 24px;
+  }
+
+  .stops a:hover {
+    transform: rotate(-3deg);
+  }
+
+  .foot {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding: 60px 3cqi 44px;
+  }
+
+  .foot > p {
+    font-size: 8cqi;
+  }
+
+  .top {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 16px 3cqi;
+  }
+
+  .street {
+    padding: 40px 7cqi 0;
+    background: linear-gradient(transparent calc(100% - 180px), var(--grass) calc(100% - 180px));
+  }
+
+  .sign h1 {
+    font-size: 14cqi;
+  }
+
+  .sign svg {
+    height: 58px;
+  }
+
+  .house {
+    border-width: 12px;
+    border-bottom-width: 22px;
+  }
+
+  .house::before {
+    inset: -14px -30px auto;
+    height: 20px;
+  }
+
+  .lintel {
+    padding: 24px 24px 18px;
+    font-size: 24px;
+  }
+
+  .inside {
+    grid-template-columns: 1fr 7cqi;
+    gap: 12px;
+  }
+
+  .floors {
+    gap: 12px;
+  }
+
+  .floor {
+    display: flex;
+    gap: 12px;
+  }
+
+  .room {
+    flex: var(--ratio) 1 0;
+    grid-template-rows: auto 1fr auto;
+    padding: 34px 30px 0;
+  }
+
+  .furniture {
+    width: 150px;
+    margin-top: 10px;
+  }
+
+  .shaft {
+    position: relative;
+    display: block;
+    background: repeating-linear-gradient(
+      var(--road) 0 28px,
+      color-mix(in oklab, var(--road) 80%, var(--site-ink)) 28px 32px
+    );
+  }
+
+  .shaft::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 4px;
+    margin-inline: auto;
+    background: var(--site-ink);
+  }
+
+  .cab {
+    position: absolute;
+    right: 10%;
+    left: 10%;
+    display: grid;
+    align-content: end;
+    height: 130px;
+    border: 6px solid var(--site-ink);
+    background: var(--lamp);
+    animation: ride 22s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate;
+  }
+
+  .cab svg {
+    width: 60%;
+    margin-inline: auto;
+    fill: var(--wall-5c);
+  }
+}
+
+@keyframes ride {
+  from,
+  8% {
+    top: 0;
+  }
+
+  46%,
+  54% {
+    top: calc(50% - 65px);
+  }
+
+  92%,
+  to {
+    top: calc(100% - 130px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .car {
+    display: none;
+  }
+}
