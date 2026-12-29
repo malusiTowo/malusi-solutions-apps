@@ -3,6 +3,7 @@ import { Copy } from "~/components/copy";
 import styles from "./testimonials.module.css";
 
 export function Testimonials() {
+  if (testimonials.length === 0) return null;
   return (
     <section className={styles.quotes}>
       <h2 className="sr-only">What clients say</h2>
