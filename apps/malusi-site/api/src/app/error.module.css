@@ -1,0 +1,13 @@
+.error {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.5rem;
+  min-height: 100svh;
+  padding: 3rem var(--gutter);
+}
+
+.error h1 {
+  color: var(--gold);
+  font-size: clamp(3rem, 9vw, 8rem);
+}

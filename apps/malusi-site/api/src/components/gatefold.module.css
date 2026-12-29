@@ -1,0 +1,94 @@
+.gatefold {
+  --focus: var(--sleeve-figure);
+  display: grid;
+  overflow: hidden;
+  background: var(--sleeve-ground);
+  color: var(--sleeve-figure);
+}
+
+.notes {
+  display: grid;
+  align-content: space-between;
+  gap: 3.75rem 0;
+  min-width: 0;
+  padding: 1.125rem var(--gutter);
+}
+
+.home {
+  justify-self: start;
+  padding-block: 0.375rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.home:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.notes h1 {
+  font-size: 14vw;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+}
+
+.notes p {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.art {
+  position: relative;
+  width: 78%;
+  margin-bottom: -8%;
+}
+
+.cover {
+  position: relative;
+  width: 100%;
+  height: auto;
+  outline: 6px solid var(--sleeve-figure);
+}
+
+/* Turns for less than five seconds, then rests, so nothing needs a pause button. */
+.record {
+  position: absolute;
+  top: 2%;
+  left: 34%;
+  width: 96%;
+  animation: spin 4.8s cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+
+@media (min-width: 800px) {
+  .gatefold {
+    grid-template-columns: auto 1fr;
+    min-height: min(46vw, 100svh);
+  }
+
+  /* Half the page, or a little more for a title that would otherwise break mid-word. */
+  .notes {
+    min-width: 50vw;
+    max-width: 62vw;
+    padding-block: 1.875rem 2.5rem;
+  }
+
+  .notes h1 {
+    font-size: 8.8vw;
+  }
+
+  .notes p {
+    max-width: calc(50vw - 2 * var(--gutter));
+    padding-top: 0.75rem;
+    font-size: 1.5rem;
+  }
+
+  .art {
+    align-self: center;
+    width: 70%;
+    margin: 0;
+  }
+
+  .record {
+    left: 46%;
+  }
+}

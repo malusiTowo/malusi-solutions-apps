@@ -1,0 +1,39 @@
+.disc {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* Light catches the grooves in two opposite wedges. */
+  background:
+    conic-gradient(
+      from 20deg,
+      transparent 0 8%,
+      rgb(255 255 255 / 0.17) 13%,
+      transparent 19% 58%,
+      rgb(255 255 255 / 0.17) 63%,
+      transparent 69%
+    ),
+    repeating-radial-gradient(
+      circle,
+      var(--vinyl) 0 2px,
+      color-mix(in oklab, var(--vinyl) 86%, var(--ink)) 2px 3px
+    );
+}
+
+.disc::before,
+.disc::after {
+  content: "";
+  grid-area: 1 / 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.disc::before {
+  width: var(--label-size, 38%);
+  background: var(--sleeve-label);
+}
+
+.disc::after {
+  width: 3.5%;
+  background: var(--ground);
+}

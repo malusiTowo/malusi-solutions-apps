@@ -1,0 +1,51 @@
+.singles {
+  padding: 3.125rem var(--gutter) 3.75rem;
+  background: var(--teal);
+}
+
+.singles h2 {
+  padding-bottom: 1.625rem;
+  font-size: clamp(2.375rem, 6vw, 5.75rem);
+}
+
+.singles ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.625rem 1.125rem;
+}
+
+.singles a {
+  display: grid;
+  gap: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.single {
+  --label-size: 52%;
+}
+
+.singles a:hover .single {
+  animation: spin 1.8s linear infinite;
+}
+
+.singles a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+@media (min-width: 800px) {
+  .singles {
+    padding-block: 5rem 6rem;
+  }
+
+  .singles ul {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2.6vw;
+  }
+
+  .singles li:nth-child(even) {
+    margin-top: 4.5vw;
+  }
+}

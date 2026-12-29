@@ -1,0 +1,62 @@
+.sides {
+  display: grid;
+  gap: 3.125rem;
+  padding: 3.5rem var(--gutter) 4.375rem;
+}
+
+.sides h2 {
+  padding-bottom: 0.875rem;
+  color: var(--gold);
+  font-size: clamp(2.875rem, 6vw, 5.5rem);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: 5.25rem 1fr;
+  align-items: center;
+  column-gap: 1.125rem;
+  padding-block: 1rem;
+  border-top: 2px solid var(--line);
+}
+
+.track h3 {
+  padding-bottom: 0.25rem;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stamp {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--ground) 0 7%,
+    var(--sleeve-accent) 7.5% 38%,
+    var(--sleeve-figure) 38.5%
+  );
+  transition: rotate 700ms var(--ease);
+}
+
+.track:hover .stamp {
+  rotate: 1turn;
+}
+
+@media (min-width: 800px) {
+  .sides {
+    grid-template-columns: 1fr 1fr;
+    gap: 6vw;
+    padding-block: 5.625rem 6.875rem;
+  }
+
+  .track {
+    grid-template-columns: 7.5rem 1fr;
+    column-gap: 1.625rem;
+  }
+
+  .track h3 {
+    font-size: 1.6875rem;
+  }
+}
