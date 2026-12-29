@@ -18,7 +18,14 @@ for (const file of readdirSync(migrations).filter((name) => name.endsWith(".sql"
   await pg.exec(readFileSync(new URL(file, migrations), "utf8"));
 }
 
-const state = { emails: [], refused: [], email: "up", database: "up" };
+const state = { emails: [], refused: [], alerts: [], email: "up", database: "up" };
+
+const logError = console.error;
+console.error = (...line) => {
+  if (String(line[0]).startsWith('{"event":"contact_alert"'))
+    state.alerts.push(JSON.parse(line[0]));
+  logError(...line);
+};
 
 const asText = new Proxy({}, { get: () => (value) => value, has: () => true });
 const asGiven = new Proxy({}, { get: () => (value) => String(value), has: () => true });
@@ -68,6 +75,7 @@ const actions = {
   "GET /": async () => ({
     emails: state.emails,
     refused: state.refused,
+    alerts: state.alerts,
     leads: (await pg.query("select * from contact_leads order by created_at")).rows,
   }),
   "POST /": async (change) => Object.assign(state, change),

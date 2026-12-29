@@ -24,3 +24,12 @@ export const sendEnquiry = async (request: ContactRequest): Promise<SendResult> 
     return { status: "network" };
   }
 };
+
+let widgetFailureReported = false;
+
+/** Tell the server the spam check is broken, once per page load. Nothing about the visitor is sent. */
+export const reportWidgetFailure = (): void => {
+  if (widgetFailureReported) return;
+  widgetFailureReported = true;
+  fetch("/api/contact/widget-failure", { method: "POST", keepalive: true }).catch(() => {});
+};

@@ -63,3 +63,22 @@ describe("handleContactRequest", () => {
     );
   });
 });
+
+it("a widget report can't put anything in an alert, or raise a second one", async () => {
+  const turnstile = { secret: "secret", siteKey: "key" };
+  const site = makeHarness(database, { config: { turnstile } });
+  const headerValue = fc.stringMatching(/^[\x21-\x7e]{1,40}$/);
+  await fc.assert(
+    fc.asyncProperty(
+      fc.oneof(fc.string({ unit: "binary" }), fc.json()),
+      headerValue,
+      headerValue,
+      async (body, address, type) => {
+        const headers = { "x-forwarded-for": address, "content-type": type };
+        const response = await site.reportWidgetFailure(post(body, headers));
+        expect([response.status, await response.text()]).toEqual([204, ""]);
+        expect(site.alerts).toEqual([{ kind: "challenge_unavailable", reason: "widget" }]);
+      },
+    ),
+  );
+});

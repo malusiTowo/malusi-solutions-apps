@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import button from "~/components/cta-link.module.css";
 import { Copy } from "~/components/copy";
 import styles from "./contact-form.module.css";
+import { reportWidgetFailure } from "./send-enquiry";
 import { Turnstile } from "./turnstile";
 import { type Failure, useContactForm } from "./use-contact-form";
 
@@ -50,7 +51,8 @@ export function ContactForm({
   const doneHeading = useRef<HTMLHeadingElement>(null);
   const failureBox = useRef<HTMLDivElement>(null);
   const id = useId();
-  const failure = state.kind === "editing" ? state.failure : undefined;
+  // Every failure message suggests sending again, which can't work without the check.
+  const failure = state.kind === "editing" && !checkUnavailable ? state.failure : undefined;
   const sending = state.kind === "sending";
 
   useEffect(() => {
@@ -62,8 +64,8 @@ export function ContactForm({
   }, [state.kind]);
 
   useEffect(() => {
-    if (failure !== undefined) failureBox.current?.focus();
-  }, [failure]);
+    if (state.kind === "editing" && state.failure !== undefined) failureBox.current?.focus();
+  }, [state]);
 
   if (state.kind === "done") {
     return (
@@ -236,12 +238,22 @@ export function ContactForm({
           <Turnstile
             key={attempt}
             siteKey={turnstileSiteKey}
-            onToken={setToken}
-            onUnavailable={() => setCheckUnavailable(true)}
+            onToken={(next) => {
+              setToken(next);
+              // Turnstile retries by itself, so a failed check can still come good.
+              if (next !== undefined) setCheckUnavailable(false);
+            }}
+            onUnavailable={() => {
+              setCheckUnavailable(true);
+              reportWidgetFailure();
+            }}
           />
           {checkUnavailable && (
             <div className={styles.failure} role="alert">
-              <p>The spam check didn’t load, so the form can’t be sent. Reach us directly:</p>
+              <p>
+                The spam check isn’t working, so the form can’t be sent. Copy your message, reload
+                the page and try again, or reach us directly:
+              </p>
               {details}
             </div>
           )}
@@ -259,7 +271,8 @@ export function ContactForm({
         <button
           type="submit"
           className={button.button}
-          disabled={!ready}
+          disabled={!ready || checkUnavailable}
+          data-blocked={checkUnavailable}
           aria-disabled={sending}
           aria-describedby={`${id}-progress`}
         >

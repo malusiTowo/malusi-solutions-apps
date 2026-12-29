@@ -132,6 +132,12 @@
   cursor: progress;
 }
 
+.submit button[data-blocked="true"] {
+  background: var(--mist);
+  color: var(--plum);
+  cursor: not-allowed;
+}
+
 @media (min-width: 768px) {
   .form {
     grid-template-columns: 1fr 1fr;

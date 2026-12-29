@@ -2,6 +2,8 @@ import { contactForm, fillEnquiry } from "../support/contact-form";
 import { enquiriesFrom, outside, setServices } from "../support/deployment";
 import { declineAnalytics, expect, point, test } from "../support/test";
 
+const CLOUDFLARE = "https://challenges.cloudflare.com/**";
+
 test.beforeEach(({ page }) => declineAnalytics(page));
 test.afterEach(() => setServices({ email: "up", database: "up" }));
 
@@ -116,6 +118,62 @@ test("admits it when nothing worked, keeps the answers, and recovers", async ({
   await expect(page.getByRole("heading", { name: /^Thanks/ })).toBeVisible();
   const { emails, leads } = await enquiriesFrom(email);
   expect([emails.length, leads.length]).toEqual([1, 1]);
+});
+
+test("closes the form and tells the team when the spam check can't load", async ({
+  page,
+  expectedProblems,
+}) => {
+  expectedProblems.push(/Failed to load resource/);
+  await page.route(CLOUDFLARE, (route) => route.abort());
+  const reported = page.waitForResponse("**/api/contact/widget-failure");
+  await page.goto("/contact");
+  const email = await fillEnquiry(page);
+
+  const { form, message, send } = contactForm(page);
+  await expect(send).toBeDisabled();
+  await message.press("Control+Enter");
+  await form.getByLabel("Name").press("Enter");
+  const notice = form.getByRole("alert").filter({ hasText: "The spam check isn’t working" });
+  await notice.scrollIntoViewIfNeeded();
+  await expect(notice).toContainText("[Email address — to be supplied]");
+  await expect(form).not.toContainText("complete it again");
+  await page.waitForTimeout(1500);
+
+  const request = (await reported).request();
+  expect([(await reported).status(), request.postData()]).toEqual([204, null]);
+  expect((await enquiriesFrom(email)).leads).toEqual([]);
+  // One alert for the whole run, however many browsers have reported by now.
+  const alerts = (await outside()).alerts.filter((alert) => alert.reason === "widget");
+  expect(alerts).toEqual([
+    { event: "contact_alert", kind: "challenge_unavailable", reason: "widget" },
+  ]);
+});
+
+test("opens the form again when a failed spam check recovers", async ({ page }) => {
+  await page.route(CLOUDFLARE, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `window.turnstile = {
+        render: (_, options) => {
+          setTimeout(() => options["error-callback"](), 50);
+          window.recover = () => options.callback("test-token");
+        },
+        remove: () => {},
+      };`,
+    }),
+  );
+  await page.goto("/contact");
+  const { form, send } = contactForm(page);
+  await expect(send).toBeDisabled();
+  await expect(form.getByRole("alert")).toContainText("The spam check isn’t working");
+
+  await page.evaluate("window.recover()");
+  await expect(send).toBeEnabled();
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await fillEnquiry(page);
+  await point(send);
+  await expect(page.getByRole("heading", { name: /^Thanks/ })).toBeVisible();
 });
 
 test("explains the limit after too many enquiries", async ({ page, expectedProblems }) => {

@@ -4,9 +4,10 @@ import { Layer, ManagedRuntime } from "effect";
 import { Database, type MsoSiteSchema } from "../db";
 import type { ContactConfig, ContactMode } from "../deployment";
 import { type ContactAlert, ContactAlerts } from "./alerts";
-import { handleContactRequest } from "./handler";
+import { type ContactHandlerOptions, handleContactRequest } from "./handler";
 import { contactServices } from "./runtime";
 import type { ContactRequest } from "./submission";
+import { makeWidgetFailureHandler } from "./widget-failure";
 
 /** Test-only helpers. Nothing on a runtime path may import this file. */
 
@@ -53,6 +54,18 @@ type SendEmail = (message: SendEmailInput) => Promise<SendEmailResult>;
 
 export const delivered: SendEmail = async () => ({ id: "email_1", error: null, statusCode: null });
 
+/** Fails the way drizzle does: with the parameters in the message. */
+const failStatement = () => {
+  throw new Error("Failed query: insert … params: thandi@example.com, 203.0.113.7");
+};
+
+export const brokenDatabase = (
+  database: TestDatabase<MsoSiteSchema>,
+): TestDatabase<MsoSiteSchema> => {
+  const db = { insert: failStatement, update: failStatement };
+  return { ...database, handle: { db, read: db, pool: db } as never };
+};
+
 /** The real handler and services over a test database, with email captured. */
 export const makeHarness = (
   database: TestDatabase<MsoSiteSchema>,
@@ -76,20 +89,23 @@ export const makeHarness = (
     ),
   );
   let built = 0;
+  const handlerOptions: ContactHandlerOptions = {
+    mode: options.mode ?? { kind: "live", config },
+    report,
+    runtime: () => {
+      built += 1;
+      return runtime;
+    },
+  };
   return {
     alerts,
     attempts,
     runtimesBuilt: () => built,
     submit: async (request: Request) => {
-      const response = await handleContactRequest(request, {
-        mode: options.mode ?? { kind: "live", config },
-        report,
-        runtime: () => {
-          built += 1;
-          return runtime;
-        },
-      });
+      const response = await handleContactRequest(request, handlerOptions);
       return { status: response.status, headers: response.headers, body: await response.json() };
     },
+    /** Like one server instance: it remembers what it has already reported. */
+    reportWidgetFailure: makeWidgetFailureHandler(handlerOptions),
   };
 };

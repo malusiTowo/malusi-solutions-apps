@@ -6,7 +6,7 @@ import { makeMsoSiteTestDatabase } from "../db/test-database";
 import type { ContactAlert } from "./alerts";
 import { handleContactRequest, MAX_BODY_BYTES } from "./handler";
 import { INBOX_LIMIT, SENDER_LIMIT } from "./rate-limit";
-import { makeHarness, post, SITE, testConfig, validRequest } from "./testing";
+import { brokenDatabase, makeHarness, post, SITE, testConfig, validRequest } from "./testing";
 
 let database: TestDatabase<MsoSiteSchema>;
 beforeAll(async () => {
@@ -25,14 +25,6 @@ const failing = (statusCode: number | null) => async () => ({
   error: "provider message quoting thandi@example.com",
   statusCode,
 });
-/** Fails the way drizzle does: with the parameters in the message. */
-const failStatement = () => {
-  throw new Error("Failed query: insert … params: thandi@example.com, 203.0.113.7");
-};
-const brokenDatabase = (): TestDatabase<MsoSiteSchema> => {
-  const db = { insert: failStatement, update: failStatement };
-  return { ...database, handle: { db, read: db, pool: db } as never };
-};
 const expectNoPersonalData = (value: unknown) => {
   const text = JSON.stringify(value);
   for (const secret of ["thandi", "Thandi", "203.0.113.7", "stock app", "provider message"]) {
@@ -268,7 +260,7 @@ describe("failures", () => {
   });
 
   it("still emails the enquiry when the database is down", async () => {
-    const site = makeHarness(brokenDatabase());
+    const site = makeHarness(brokenDatabase(database));
     expect(await site.submit(post(validRequest()))).toMatchObject({ body: { status: "accepted" } });
     expect(site.attempts).toHaveLength(1);
     expect(site.alerts.map((alert) => alert.kind)).toContain("storage_failed");
@@ -276,13 +268,13 @@ describe("failures", () => {
   });
 
   it("still limits a burst when the database is down", async () => {
-    const site = makeHarness(brokenDatabase());
+    const site = makeHarness(brokenDatabase(database));
     for (let sent = 0; sent < SENDER_LIMIT.max; sent += 1) await site.submit(post(validRequest()));
     expect(await site.submit(post(validRequest()))).toMatchObject({ status: 429 });
   });
 
   it("says so when the enquiry could be neither stored nor emailed", async () => {
-    const site = makeHarness(brokenDatabase(), { send: failing(null) });
+    const site = makeHarness(brokenDatabase(database), { send: failing(null) });
     expect(await site.submit(post(validRequest()))).toMatchObject({
       status: 503,
       body: { status: "unavailable" },

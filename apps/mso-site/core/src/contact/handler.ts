@@ -32,7 +32,7 @@ const respond = (reply: ContactReply, status = STATUS_CODES[reply.status]): Resp
 const reject = (status: number) => respond({ status: "rejected" }, status);
 
 /** Browsers send `Origin` with every POST, so one that is absent isn't from our page. */
-const isSameOrigin = (headers: Headers): boolean => {
+export const isSameOrigin = (headers: Headers): boolean => {
   const origin = headers.get("origin");
   const host = headers.get("x-forwarded-host") ?? headers.get("host");
   if (origin === null || host === null || !URL.canParse(origin)) return false;
@@ -63,7 +63,7 @@ const parseJson = (text: string): Either.Either<unknown, unknown> =>
 const clientAddress = (headers: Headers): string =>
   headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
-interface ContactHandlerOptions {
+export interface ContactHandlerOptions {
   readonly mode: ContactMode;
   readonly report: ReportAlert;
   /** Called only in live mode, so a preview never builds a service. */

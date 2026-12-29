@@ -22,6 +22,8 @@ export const CONFIRMATION_LIMIT: RateLimit = {
   max: 1,
   windowSeconds: 86_400,
 };
+/** Every browser together: one report says the widget is broken as well as a thousand do. */
+export const WIDGET_LIMIT: RateLimit = { name: "widget", max: 1, windowSeconds: 3600 };
 
 type RateLimitResult =
   | { readonly allowed: true }
