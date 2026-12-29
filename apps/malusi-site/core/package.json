@@ -1,0 +1,25 @@
+{
+  "name": "@malusi-site/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./analytics": "./src/analytics.ts",
+    "./content": "./src/content/index.ts",
+    "./content/data": "./src/content/data/index.ts",
+    "./deployment": "./src/deployment.ts"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/analytics": "workspace:*",
+    "effect": "3.22.6"
+  },
+  "devDependencies": {
+    "@tooling/typescript": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}
