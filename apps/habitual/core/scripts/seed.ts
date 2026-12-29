@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { config as loadEnv } from "dotenv";
+import { provideTenant } from "@repo/db";
 import { Effect } from "effect";
-import { createHabit, DatabaseLive, listHabits, query, users } from "../src/db";
+import { createHabit, DatabaseLive, listHabits, unsafeUnscopedQuery, users } from "../src/db";
 
 /**
  * Development seed: one demo user and a few habits, idempotent so it can be re-run
@@ -38,21 +39,23 @@ const HABITS = [
 ] as const;
 
 const program = Effect.gen(function* () {
-  yield* query("seed.user", ({ db }) =>
-    db
-      .insert(users)
-      .values({ clerkId: DEMO_CLERK_ID, displayName: "Demo" })
-      .onConflictDoNothing({ target: users.clerkId }),
+  yield* unsafeUnscopedQuery(
+    "seed.user",
+    "seed: users is the identity table, keyed by Clerk id rather than owned by a tenant",
+    ({ db }) =>
+      db
+        .insert(users)
+        .values({ clerkId: DEMO_CLERK_ID, displayName: "Demo" })
+        .onConflictDoNothing({ target: users.clerkId }),
   );
 
   // Habits have no natural key, so dedupe by name to keep re-runs a no-op.
-  const existing = yield* listHabits(DEMO_CLERK_ID);
+  const existing = yield* listHabits();
   const present = new Set(existing.map((habit) => habit.name));
 
   for (const habit of HABITS) {
     if (present.has(habit.name)) continue;
     yield* createHabit({
-      userId: DEMO_CLERK_ID,
       name: habit.name,
       color: habit.color,
       repeatDays: [...habit.repeatDays],
@@ -61,9 +64,9 @@ const program = Effect.gen(function* () {
     });
   }
 
-  const all = yield* listHabits(DEMO_CLERK_ID);
+  const all = yield* listHabits();
   console.log(`seeded ${DEMO_CLERK_ID}: ${all.length} habits`);
-});
+}).pipe(provideTenant({ tenantId: DEMO_CLERK_ID, kind: "user" }));
 
 const exit = await Effect.runPromiseExit(Effect.scoped(Effect.provide(program, DatabaseLive)));
 if (exit._tag === "Failure") {

@@ -7,8 +7,10 @@ import { GraphQLError } from "graphql";
  *
  * The lookup is duck-typed on purpose. `@repo/api` must not depend on `@repo/ai`,
  * `@repo/sms`, or any product package, so it recognises the shape rather than the
- * type. An error with no `reason` — `DbError`, for instance — stays an internal
- * error, which is correct: a failed query is not the caller's fault.
+ * type. An error with no `reason` — an unclassified `DbError`, for instance — stays
+ * an internal error, which is correct: a failed query is not the caller's fault.
+ * `DbError` carries a reason only for SQLSTATEs the request caused (a unique
+ * violation is `conflict`), and `TenantError` always does.
  */
 const REASON_CODES: Readonly<Record<string, string>> = {
   invalid_request: "BAD_USER_INPUT",

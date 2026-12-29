@@ -1,13 +1,17 @@
-import { requireUserId } from "@repo/api";
-import { desc, eq } from "@repo/db/orm";
-import { Effect, Schema } from "effect";
-import { items, query } from "../db";
+import { withTenant } from "@repo/api";
+import { Schema } from "effect";
+import { createItem, getItem, listItems } from "../db";
 import { builder, decodeInput, runEffect } from "./builder";
 import { ItemType } from "./types";
 
 /**
  * The example feature module. Each such module registers its own fields on the
  * shared builder and is imported for its side effects by `./schema`.
+ *
+ * `authenticated` only proves there is a caller. Ownership is enforced by the data
+ * layer: `withTenant` resolves the caller's tenant from the verified session, and
+ * the scoped queries in `../db/items` add it to every statement. Never take a
+ * tenant, user or org id from an argument.
  */
 
 /** The wire contract. */
@@ -35,45 +39,34 @@ const _createItemShapesAgree: (input: typeof CreateItemInput.$inferInput) => Cre
 
 const parseCreateItem = decodeInput(CreateItemSchema);
 
+/** Ids are UUIDs; anything else is the caller's mistake, not a database fault. */
+const parseItemId = decodeInput(Schema.UUID);
+
+// A signed-in user, or any caller acting for an organization (including an API
+// key). `withTenant` decides whose items those are: the active org, else the user.
 builder.queryField("items", (t) =>
-  t.withAuth({ authenticated: true }).field({
+  t.withAuth({ $any: { authenticated: true, org: true } }).field({
     type: [ItemType],
-    resolve: (_parent, _args, ctx) =>
-      runEffect(
-        ctx,
-        Effect.flatMap(requireUserId, (userId) =>
-          query("items.list", ({ read }) =>
-            read
-              .select()
-              .from(items)
-              .where(eq(items.userId, userId))
-              .orderBy(desc(items.createdAt)),
-          ),
-        ),
-      ),
+    resolve: (_parent, _args, ctx) => runEffect(ctx, withTenant(listItems())),
+  }),
+);
+
+/** `NOT_FOUND` for a missing id and for another tenant's alike, so existence never leaks. */
+builder.queryField("item", (t) =>
+  t.withAuth({ $any: { authenticated: true, org: true } }).field({
+    type: ItemType,
+    args: { id: t.arg.id({ required: true }) },
+    resolve: (_parent, args, ctx) => runEffect(ctx, withTenant(getItem(parseItemId(args.id)))),
   }),
 );
 
 builder.mutationField("createItem", (t) =>
-  t.withAuth({ authenticated: true }).field({
+  t.withAuth({ $any: { authenticated: true, org: true } }).field({
     type: ItemType,
     args: { input: t.arg({ type: CreateItemInput, required: true }) },
     resolve: (_parent, args, ctx) => {
       const input = parseCreateItem(args.input);
-      return runEffect(
-        ctx,
-        Effect.flatMap(requireUserId, (userId) =>
-          query("items.create", ({ db }) =>
-            db.insert(items).values({ userId, title: input.title }).returning(),
-          ).pipe(
-            Effect.flatMap((rows) =>
-              rows[0] === undefined
-                ? Effect.die(new Error("items.create returned no row"))
-                : Effect.succeed(rows[0]),
-            ),
-          ),
-        ),
-      );
+      return runEffect(ctx, withTenant(createItem({ title: input.title })));
     },
   }),
 );

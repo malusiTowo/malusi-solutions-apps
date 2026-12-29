@@ -1,0 +1,41 @@
+import { type CurrentTenant, DbError, requireRow, type TenantError } from "@repo/db";
+import { desc, eq, sql } from "@repo/db/orm";
+import { Effect } from "effect";
+import { type Database, scopedQuery, unsafeUnscopedQuery } from "./client";
+import { type ItemRow, items } from "./schema";
+import { itemScope, type NewItem } from "./scopes";
+
+/** Item data access. The owner is never a parameter: it is the current tenant. */
+
+export const listItems = (): Effect.Effect<
+  ReadonlyArray<ItemRow>,
+  DbError | TenantError,
+  Database | CurrentTenant
+> => scopedQuery("item.list", itemScope, (t) => t.select().orderBy(desc(items.createdAt)));
+
+/** Missing and someone else's are the same empty result, so both are `NOT_FOUND`. */
+export const getItem = (
+  id: string,
+): Effect.Effect<ItemRow, DbError | TenantError, Database | CurrentTenant> =>
+  scopedQuery("item.get", itemScope, (t) => t.select(eq(items.id, id)).limit(1)).pipe(
+    Effect.flatMap(requireRow("item.get")),
+  );
+
+export const createItem = (
+  input: NewItem,
+): Effect.Effect<ItemRow, DbError | TenantError, Database | CurrentTenant> =>
+  scopedQuery("item.create", itemScope, (t) => t.insert(input).returning()).pipe(
+    Effect.flatMap((rows) => {
+      const row = rows[0];
+      // RETURNING always yields the inserted row; an empty result is a server fault.
+      return row === undefined
+        ? Effect.fail(new DbError({ operation: "item.create", cause: "no row returned" }))
+        : Effect.succeed(row);
+    }),
+  );
+
+/** Readiness probe. Cheapest possible statement that proves the HTTP driver works. */
+export const ping = (): Effect.Effect<{ readonly ok: true }, DbError, Database> =>
+  unsafeUnscopedQuery("db.ping", "readiness probe: reads no table", ({ read }) =>
+    read.execute(sql`select 1`),
+  ).pipe(Effect.as({ ok: true } as const));

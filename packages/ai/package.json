@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.110.0",
-    "effect": "3.21.4"
+    "effect": "3.22.6"
   },
   "devDependencies": {
     "@tooling/typescript": "workspace:*",

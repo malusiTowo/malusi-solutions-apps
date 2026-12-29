@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnalyticsProvider } from "~/lib/analytics";
+import { Annotate } from "~/lib/annotate";
 import { ApiProvider } from "~/lib/api";
 import { AuthProvider } from "~/lib/auth";
 import { initSentry, Sentry } from "~/lib/sentry";
@@ -24,11 +25,17 @@ function RootLayout() {
                   headerShown: false,
                   contentStyle: { backgroundColor: "#0A0A0A" },
                 }}
-              />
+              >
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(auth)" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="organizations" options=\{{ presentation: "modal" }} />
+              </Stack>
             </ApiProvider>
           </AnalyticsProvider>
         </AuthProvider>
       </SafeAreaProvider>
+      <Annotate />
     </GestureHandlerRootView>
   );
 }

@@ -5,5 +5,12 @@ import type { Config } from "tailwindcss";
  *  Colors/spacing/radii come from the shared design preset. */
 export default {
   presets: [createTailwindPreset() as Config],
-  content: ["./src/**/*.{ts,tsx}", "../../../packages/ui/src/**/*.{ts,tsx}"],
+  content: [
+    "./src/**/*.{ts,tsx}",
+    "../../../packages/ui/src/**/*.{ts,tsx}",
+    // The dev-only annotation overlay; production CSS never includes its classes.
+    ...(process.env.NODE_ENV === "production"
+      ? []
+      : ["../../../packages/annotate/src/web/**/*.tsx"]),
+  ],
 } satisfies Config;

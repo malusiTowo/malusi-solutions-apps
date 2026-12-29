@@ -11,6 +11,9 @@ module.exports = (api) => {
           root: "src",
         },
       ],
+      // Dev-only: stamps data-source="file:line" for the annotation overlay. Adds
+      // nothing to release builds.
+      "@repo/annotate/babel",
       // Reanimated/Worklets plugin must be listed last.
       "react-native-worklets/plugin",
     ],

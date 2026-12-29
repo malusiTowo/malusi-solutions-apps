@@ -1,6 +1,8 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // Lets Vitest resolve the app's `~/*` alias (tsconfig paths), as Next does.
+  resolve: { tsconfigPaths: true },
   run: {
     tasks: {
       build: {
@@ -18,9 +20,14 @@ export default defineConfig({
           "DATABASE_REPLICA_URLS",
           "CLERK_SECRET_KEY",
           "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+          "CLERK_WEBHOOK_SIGNING_SECRET",
+          "CLERK_JWT_KEY",
+          "CLERK_AUTHORIZED_PARTIES",
+          "API_KEY_PEPPER",
           "STRIPE_SECRET_KEY",
           "STRIPE_WEBHOOK_SECRET",
           "STRIPE_PRICE_ID",
+          "STRIPE_PORTAL_RETURN_URL",
           "RESEND_API_KEY",
           "RESEND_FROM",
           "ANTHROPIC_API_KEY",

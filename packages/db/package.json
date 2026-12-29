@@ -7,7 +7,9 @@
     ".": "./src/index.ts",
     "./orm": "./src/orm.ts",
     "./pg": "./src/pg.ts",
-    "./migrate": "./src/migrate.ts"
+    "./migrate": "./src/migrate.ts",
+    "./tenant": "./src/tenant.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules",
@@ -16,10 +18,11 @@
   "dependencies": {
     "@neondatabase/serverless": "1.1.0",
     "drizzle-orm": "0.45.2",
-    "effect": "3.21.4",
+    "effect": "3.22.6",
     "ws": "8.21.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@tooling/typescript": "workspace:*",
     "@types/ws": "8.18.1",
     "typescript": "6.0.3"

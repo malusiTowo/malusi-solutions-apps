@@ -1,3 +1,80 @@
+"""
+An organization API key. The secret itself is only ever returned at creation.
+"""
+type ApiKey {
+  createdAt: DateTime!
+  createdBy: String!
+  expiresAt: DateTime
+  id: ID!
+  lastFour: String!
+  lastUsedAt: DateTime
+  masked: String!
+  name: String!
+  prefix: String!
+  revokedAt: DateTime
+  scopes: [Permission!]!
+}
+
+enum ApiKeyEnvironment {
+  live
+  test
+}
+
+enum AuthMethod {
+  anonymous
+  api_key
+  session
+}
+
+type BillingOverview {
+  features: [String!]!
+  plan: BillingPlan!
+  subscription: Subscription
+}
+
+enum BillingPlan {
+  free
+  pro
+}
+
+type BillingPortalSession {
+  url: String!
+}
+
+type CheckoutSession {
+  id: String!
+  url: String!
+}
+
+input CreateApiKeyInput {
+  environment: ApiKeyEnvironment
+
+  """1–365; omit for a key that never expires."""
+  expiresInDays: Int
+  name: String!
+  scopes: [Permission!]!
+}
+
+type CreateApiKeyPayload {
+  apiKey: ApiKey!
+  environment: ApiKeyEnvironment!
+
+  """
+  The full key. Shown once: it is not stored and cannot be retrieved again.
+  """
+  secret: String!
+}
+
+input CreateBillingPortalSessionInput {
+  returnUrl: String
+}
+
+input CreateCheckoutSessionInput {
+  cancelUrl: String
+  plan: BillingPlan!
+  successUrl: String
+}
+
 input CreateHabitInput {
   color: HabitColor!
   dailyGoal: String
@@ -47,8 +124,63 @@ The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](
 scalar JSONObject
 
 type Mutation {
+  """
+  Create a key. The response is the only time its secret is ever returned.
+  """
+  createApiKey(input: CreateApiKeyInput!): CreateApiKeyPayload!
+
+  """Open the Stripe customer portal to change or cancel the plan."""
+  createBillingPortalSession(input: CreateBillingPortalSessionInput): BillingPortalSession!
+
+  """
+  Start a Stripe Checkout for a paid plan. Redirect the browser to `url`.
+  """
+  createCheckoutSession(input: CreateCheckoutSessionInput!): CheckoutSession!
   createHabit(input: CreateHabitInput!): Habit!
+
+  """
+  Revoke a key. Null when no key with that id belongs to the active organization.
+  """
+  revokeApiKey(id: ID!): ApiKey
   sendSms(input: SendSmsInput!): SendResult!
+}
+
+enum OrgRole {
+  admin
+  member
+  owner
+}
+
+"""The active organization, as last synced from Clerk."""
+type Organization {
+  """The Clerk organization id."""
+  id: String!
+  name: String!
+  plan: String!
+  slug: String
+}
+
+enum Permission {
+  """Manage API keys"""
+  API_KEYS_MANAGE
+
+  """Manage billing"""
+  BILLING_MANAGE
+
+  """Invite and remove members"""
+  MEMBERS_MANAGE
+
+  """View members"""
+  MEMBERS_READ
+
+  """Delete the organization"""
+  ORG_DELETE
+
+  """Edit organization settings"""
+  ORG_MANAGE
+
+  """View the organization"""
+  ORG_READ
 }
 
 type Ping {
@@ -56,11 +188,19 @@ type Ping {
 }
 
 type Query {
+  apiKeys: [ApiKey!]!
+
+  """
+  The active organization's plan, features and subscription, as synced from Stripe.
+  """
+  billing: BillingOverview!
   dbPing: Ping!
   habits: [Habit!]!
   health: Health!
+  organization: Organization
   smsMessage(messageId: String!): SmsMessage
   smsMessages: [SmsMessage!]!
+  viewer: Viewer!
 }
 
 type SendRecipient {
@@ -146,4 +286,34 @@ enum SmsStatus {
   routed
   scheduled
   sent
+}
+
+"""A subscription as last synced from Stripe."""
+type Subscription {
+  cancelAtPeriodEnd: Boolean!
+  currentPeriodEnd: DateTime
+
+  """Null when the subscription's price is not one this environment sells."""
+  plan: BillingPlan
+  status: SubscriptionStatus!
+}
+
+enum SubscriptionStatus {
+  active
+  canceled
+  incomplete
+  incomplete_expired
+  past_due
+  paused
+  trialing
+  unpaid
+}
+
+"""The caller as the server authenticated it."""
+type Viewer {
+  authMethod: AuthMethod!
+  orgId: String
+  orgRole: OrgRole
+  permissions: [Permission!]!
+  userId: String
 }

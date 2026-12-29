@@ -1,5 +1,5 @@
 import { type CurrentUser, requireUserId, type UnauthorizedError } from "@repo/api";
-import type { DbError } from "@repo/db";
+import type { CurrentTenant, DbError, TenantError } from "@repo/db";
 import {
   type SendResult,
   type SmsBody,
@@ -55,8 +55,8 @@ export const sendSms = (
   input: SendSmsInput,
 ): Effect.Effect<
   SendResult,
-  SmsError | DbError | UnauthorizedError,
-  SmsProvider | Database | CurrentUser
+  SmsError | DbError | TenantError | UnauthorizedError,
+  SmsProvider | Database | CurrentUser | CurrentTenant
 > =>
   Effect.gen(function* () {
     const userId = yield* requireUserId;

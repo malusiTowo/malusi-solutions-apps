@@ -9,7 +9,9 @@
     "./analytics": "./src/analytics.ts",
     "./models": "./src/models/index.ts",
     "./db": "./src/db/index.ts",
-    "./sms": "./src/sms/index.ts"
+    "./sms": "./src/sms/index.ts",
+    "./identity": "./src/identity/index.ts",
+    "./billing": "./src/billing/index.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules",
@@ -25,13 +27,17 @@
     "@repo/ai": "workspace:*",
     "@repo/analytics": "workspace:*",
     "@repo/api": "workspace:*",
+    "@repo/auth": "workspace:*",
     "@repo/db": "workspace:*",
+    "@repo/payments": "workspace:*",
     "@repo/sms": "workspace:*",
+    "@repo/webhooks": "workspace:*",
     "drizzle-orm": "0.45.2",
-    "effect": "3.21.4",
+    "effect": "3.22.6",
     "graphql": "16.14.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@tooling/typescript": "workspace:*",
     "dotenv": "17.4.2",
     "drizzle-kit": "0.31.10",

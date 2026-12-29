@@ -173,6 +173,11 @@ function manualStep(ctx: Ctx) {
       "Open API Keys and copy the secret key and the publishable key.",
       `Add them to Infisical under ${ctx.product} / ${ctx.env} / api as ` +
         `CLERK_SECRET_KEY and NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY.`,
+      "Enable Organizations (Configure → Organizations). Optionally add an org:owner role.",
+      "Add a webhook endpoint at <api url>/api/webhooks/clerk subscribed to user.*, " +
+        "organization.* and organizationMembership.* events.",
+      `Copy its signing secret into Infisical under ${ctx.product} / ${ctx.env} / api as ` +
+        "CLERK_WEBHOOK_SIGNING_SECRET.",
     ],
     provides: [
       { key: "CLERK_SECRET_KEY", surfaces: ["api"] as const },

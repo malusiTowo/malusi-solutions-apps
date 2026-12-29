@@ -1,3 +1,4 @@
+import { withAnnotate } from "@repo/annotate/next";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
@@ -6,6 +7,7 @@ const nextConfig: NextConfig = {
   // Workspace packages ship raw TypeScript; Next transpiles them.
   transpilePackages: [
     "@habitual/core",
+    "@repo/annotate",
     "@repo/api",
     "@repo/auth",
     "@repo/db",
@@ -24,7 +26,9 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: false },
 };
 
-export default withSentryConfig(nextConfig, {
+// withAnnotate stamps data-source="file:line" for the dev annotation overlay under
+// `next dev` only; `next build` gets the config untouched.
+export default withSentryConfig(withAnnotate(nextConfig), {
   silent: !process.env.CI,
   telemetry: false,
   // Store credentials are follow-ups; disabling source map upload without a token.

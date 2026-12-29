@@ -31,6 +31,8 @@ const userRow: UserRow = {
   level: 1,
   xp: 0,
   coins: 0,
+  clerkUpdatedAt: null,
+  deletedAt: null,
   createdAt: new Date("2026-01-01T08:00:00.000Z"),
   updatedAt: new Date("2026-01-01T08:00:00.000Z"),
 };
