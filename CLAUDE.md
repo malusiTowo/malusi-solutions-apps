@@ -290,7 +290,8 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   `placeholder(...)`, pinned by `content.test.ts`. Never invent clients, quotes or numbers.
 - `core/src/deployment.ts` decides what a deployment may do. Production never becomes a
   demo: preview mode needs `SITE_PREVIEW_MODE=1` **and** a non-production environment, and
-  `next.config.ts` stops a production build with missing configuration.
+  `next.config.ts` stops a production build with missing configuration. A Vercel preview
+  uses no live service unless `SITE_PREVIEW_LIVE_SERVICES=1` (`usesLiveServices`).
 - Alerts carry codes and references only, never what a visitor typed. Setup, runbook and
   end-to-end tests: `apps/mso-site/api/README.md`.
 

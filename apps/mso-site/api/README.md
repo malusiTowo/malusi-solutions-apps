@@ -33,12 +33,18 @@ changes, change `PRIVACY_POLICY_VERSION` too: each enquiry records the version i
 
 ## What each kind of deployment does
 
-| Deployment                         | Contact form                                    | Search engines |
-| ---------------------------------- | ----------------------------------------------- | -------------- |
-| Production                         | Live                                            | Indexed        |
-| Production, configuration missing  | The build stops                                 | n/a            |
-| Preview with `SITE_PREVIEW_MODE=1` | Demo: checks answers, stores and sends nothing  | Kept out       |
-| Preview without the flag           | Live if fully configured, otherwise unavailable | Kept out       |
+| Deployment                                  | Contact form                                    | Analytics     | Search engines |
+| ------------------------------------------- | ----------------------------------------------- | ------------- | -------------- |
+| Production                                  | Live                                            | After consent | Indexed        |
+| Production, configuration missing           | The build stops                                 | n/a           | n/a            |
+| Preview with `SITE_PREVIEW_MODE=1`          | Demo: checks answers, stores and sends nothing  | Off           | Kept out       |
+| Preview with neither flag                   | Closed, showing the contact details             | Off           | Kept out       |
+| Preview with `SITE_PREVIEW_LIVE_SERVICES=1` | Live if fully configured, otherwise unavailable | After consent | Kept out       |
+
+A Vercel preview ignores any database, Resend, Turnstile and PostHog keys it was given unless
+`SITE_PREVIEW_LIVE_SERVICES` is exactly `1`. If both flags are set, preview mode wins. To test
+the real form on a preview, set that flag on the Preview environment along with keys of its
+own: a separate Neon branch and a test recipient, never production's.
 
 Production ignores `SITE_PREVIEW_MODE`. An environment that can't be recognised counts as
 the real site, so a mistake makes the form unavailable and never makes it a demo.
@@ -91,6 +97,7 @@ To undo a release, use Instant Rollback in Vercel. To take only the form down, s
 | Variable                                                          | Production                   | Preview mode |
 | ----------------------------------------------------------------- | ---------------------------- | ------------ |
 | `SITE_PREVIEW_MODE`                                               | Ignored                      | `1`          |
+| `SITE_PREVIEW_LIVE_SERVICES`                                      | Ignored                      | Leave empty  |
 | `NEXT_PUBLIC_SITE_URL`                                            | Required                     | Not needed   |
 | `DATABASE_URL`                                                    | Required\*                   | Not needed   |
 | `RESEND_API_KEY`, `CONTACT_RECIPIENT_EMAIL`, `CONTACT_FROM_EMAIL` | Required\*                   | Not needed   |
@@ -112,7 +119,10 @@ The project factory's Vercel driver sets `NEXT_PUBLIC_APP_URL`. This site reads
    schema, along with the origin, size and shape of the request.
 2. A filled-in hidden field, or a form sent within three seconds, gets the usual
    confirmation and goes no further.
-3. Turnstile is checked, when configured. If it can't answer, the enquiry is refused.
+3. Turnstile is checked, when configured. If it can't answer, the enquiry is refused. If its
+   widget fails in the browser, the form can't be sent and says so, and the page tells
+   `/api/contact/widget-failure`, which raises at most one alert an hour. Its
+   content is never read, so it can't carry anything into a log.
 4. The visitor's rate limit is checked: 5 enquiries per 10 minutes.
 5. The enquiry is stored in `contact_leads` **before** any email is attempted. A repeat of
    the same submission is recognised and changes nothing.
@@ -147,6 +157,10 @@ codes, stack frames and the enquiry's reference, never what a visitor typed.
 | `lead_stuck`               | Rows still say `received` after an hour. Answer them by hand             |
 | `retention_failed`         | The daily clean-up failed. Check Neon, and that it passes the next day   |
 | `unexpected`               | A bug. The stack frames say where                                        |
+
+`challenge_unavailable` with the reason `widget` comes from a visitor's browser, and one alone
+can be an ad blocker. Open the contact page: if the spam check fails for you too, check the site
+key and its allowed hostnames in Cloudflare.
 
 In Sentry, add an alert rule for new and recurring issues tagged `alert`.
 
