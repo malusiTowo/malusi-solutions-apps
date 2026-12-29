@@ -1,8 +1,15 @@
+import "@fontsource-variable/albert-sans/wght.css";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/besley/wght.css";
 import "@fontsource-variable/besley/wght-italic.css";
 import "@fontsource-variable/figtree/wght.css";
+import "@fontsource-variable/gabarito/wght.css";
 import "@fontsource-variable/mona-sans/wdth.css";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/newsreader/opsz-italic.css";
+import "@fontsource-variable/overpass/wght.css";
 import "@fontsource-variable/schibsted-grotesk/wght.css";
+import "@fontsource-variable/ysabeau/wght.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";

@@ -6,7 +6,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 6px;
+  gap: 0 4px;
   min-height: 48px;
   padding: 0 clamp(8px, 2vw, 20px);
   background: #232326;
@@ -31,25 +31,37 @@
   color: #fff;
 }
 
+/* All eight names once there's room for them; a stepper and a list until then. */
 .directions {
-  display: flex;
+  display: none;
   gap: 2px;
 }
 
-.directions a {
+.stepper {
   display: flex;
+  min-width: 0;
+}
+
+.directions a,
+.stepper a {
+  display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 36px;
+  gap: 7px;
+  min-width: 34px;
   height: 36px;
-  padding: 0 10px;
   border-radius: 6px;
   color: #d6d6db;
   text-decoration: none;
 }
 
-.directions a:hover {
+.directions a {
+  padding: 0 9px;
+}
+
+.directions a:hover,
+.stepper a:hover {
   background: #38383d;
 }
 
@@ -58,13 +70,15 @@
   color: #18181b;
 }
 
-.wide {
-  display: none;
+.page {
+  min-width: 0;
 }
 
-.page select {
+.page select,
+.stepper select {
+  width: 100%;
   height: 36px;
-  max-width: 104px;
+  max-width: 108px;
   padding: 0 6px;
   border: 1px solid #5b5b63;
   border-radius: 6px;
@@ -77,12 +91,18 @@
   flex: 1;
 }
 
+.stepper select {
+  max-width: 112px;
+}
+
 .tool {
+  position: relative;
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   height: 36px;
-  min-width: 40px;
+  min-width: 36px;
   padding: 0 8px;
   border: 0;
   border-radius: 6px;
@@ -114,6 +134,14 @@
   color: #fff;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.tool .count {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
 }
 
 .panel {
@@ -254,20 +282,30 @@
   }
 
   .title,
-  .wide,
   .tool > span {
     display: inline;
   }
 
-  .directions a {
-    padding: 0 12px;
+  .tool .count {
+    position: static;
   }
 
-  .page select {
+  .page select,
+  .stepper select {
     max-width: none;
   }
 
   .compose {
     grid-template-columns: 1fr auto;
+  }
+}
+
+@media (min-width: 1240px) {
+  .directions {
+    display: flex;
+  }
+
+  .stepper {
+    display: none;
   }
 }

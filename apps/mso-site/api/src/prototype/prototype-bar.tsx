@@ -1,6 +1,7 @@
 "use client";
 
 import { findService, services } from "@mso-site/core/content";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -32,6 +33,10 @@ export function PrototypeBar({ direction }: { direction: DirectionSlug }) {
   const bar = useRef<HTMLDivElement>(null);
   const page = pathname.slice(paths(direction).home.length);
   const suffix = `${page}${search === "" ? "" : `?${search}`}`;
+  const hrefFor = (slug: DirectionSlug) => `/prototype/${slug}${suffix}`;
+  const position = directions.findIndex((item) => item.slug === direction);
+  const neighbour = (step: number) =>
+    directions[(position + step + directions.length) % directions.length] ?? directions[0];
 
   useEffect(() => {
     const element = bar.current;
@@ -58,15 +63,37 @@ export function PrototypeBar({ direction }: { direction: DirectionSlug }) {
         {directions.map((item, index) => (
           <Link
             key={item.slug}
-            href={`/prototype/${item.slug}${suffix}`}
+            href={hrefFor(item.slug)}
             aria-current={item.slug === direction ? "true" : undefined}
             aria-label={`Direction ${index + 1}: ${item.name}`}
           >
             <span>{index + 1}</span>
-            <span className={styles.wide}>{item.name}</span>
+            <span>{item.name}</span>
           </Link>
         ))}
       </nav>
+      <div className={styles.stepper}>
+        <Link href={hrefFor(neighbour(-1).slug)} aria-label="Previous direction">
+          <ChevronLeft aria-hidden size={20} />
+        </Link>
+        <select
+          aria-label="Visual direction"
+          value={direction}
+          onChange={(event) => {
+            const chosen = findDirection(event.target.value);
+            if (chosen !== undefined) router.push(hrefFor(chosen.slug));
+          }}
+        >
+          {directions.map((item, index) => (
+            <option key={item.slug} value={item.slug}>
+              {index + 1}. {item.name}
+            </option>
+          ))}
+        </select>
+        <Link href={hrefFor(neighbour(1).slug)} aria-label="Next direction">
+          <ChevronRight aria-hidden size={20} />
+        </Link>
+      </div>
       <label className={styles.page}>
         <span className="sr-only">Page</span>
         <select

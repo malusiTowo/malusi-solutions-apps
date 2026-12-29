@@ -1,8 +1,13 @@
 import type { Service, ServiceSlug } from "@mso-site/core/content";
 import type { ComponentType, ReactNode } from "react";
 import type { DirectionSlug } from "~/prototype/directions";
+import { horizon } from "./horizon";
+import { playset } from "./playset";
+import { poster } from "./poster";
 import { register } from "./register";
+import { signal } from "./signal";
 import { stack } from "./stack";
+import { still } from "./still";
 import { studio } from "./studio";
 
 export interface DirectionViews {
@@ -12,4 +17,13 @@ export interface DirectionViews {
   readonly Contact: ComponentType<{ service: ServiceSlug | undefined }>;
 }
 
-export const views: Record<DirectionSlug, DirectionViews> = { register, stack, studio };
+export const views: Record<DirectionSlug, DirectionViews> = {
+  register,
+  stack,
+  studio,
+  poster,
+  still,
+  playset,
+  signal,
+  horizon,
+};

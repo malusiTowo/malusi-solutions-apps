@@ -22,6 +22,41 @@ export const directions = [
     summary:
       "Marigold, oxblood and cut paper. Work leads the page, and the first screen is a sentence to finish.",
   },
+  {
+    slug: "poster",
+    name: "Poster",
+    basis: "Loud and typographic",
+    summary:
+      "Hot red and black, with no pictures. Every headline stretches to fill the screen, and so do the buttons.",
+  },
+  {
+    slug: "still",
+    name: "Still",
+    basis: "Quiet and photographic",
+    summary:
+      "Fog grey, glass and walnut. Fine, light type and still-life photography, hung like a small gallery.",
+  },
+  {
+    slug: "playset",
+    name: "Playset",
+    basis: "Bright and playful",
+    summary:
+      "A wall of rounded tiles in lilac, pink and green, with chunky toy blocks to pick up and throw.",
+  },
+  {
+    slug: "signal",
+    name: "Signal",
+    basis: "Kinetic display",
+    summary:
+      "A black flip-dot board, like the front of a bus, that spells out and draws each service in moving dots.",
+  },
+  {
+    slug: "horizon",
+    name: "Horizon",
+    basis: "Calm and painted",
+    summary:
+      "One painted valley, from morning to night as the page goes on. Visitors start by typing what slows them down.",
+  },
 ] as const;
 
 export type Direction = (typeof directions)[number];

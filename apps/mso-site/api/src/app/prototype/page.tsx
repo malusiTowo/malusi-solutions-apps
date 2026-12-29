@@ -17,7 +17,7 @@ export default function DirectionIndex() {
   return (
     <main className={styles.root}>
       <header>
-        <h1>Three directions for the Malusi Solutions website</h1>
+        <h1>Eight directions for the Malusi Solutions website</h1>
         <p>
           The words are the same in spirit; the layout, type and mood are not. Open one, then switch
           between them from the bar at the top. You stay on the same page.
@@ -28,11 +28,11 @@ export default function DirectionIndex() {
           const to = paths(direction.slug);
           return (
             <li key={direction.slug} data-direction={direction.slug}>
-              <Link href={to.home} className={styles.open}>
-                <h2>
+              <h2>
+                <Link href={to.home}>
                   {index + 1}. {direction.name}
-                </h2>
-              </Link>
+                </Link>
+              </h2>
               <p>
                 <strong>{direction.basis}.</strong> {direction.summary}
               </p>
