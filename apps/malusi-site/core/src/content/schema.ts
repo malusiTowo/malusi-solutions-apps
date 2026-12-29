@@ -22,6 +22,12 @@ const text = (maxLength: number) =>
     Schema.maxLength(maxLength),
   );
 
+const oneOf = <Value extends string>(...values: ReadonlyArray<Value>) =>
+  Schema.Literal(...values).annotations({
+    // One line for the field, instead of one for each value it isn't.
+    message: () => ({ message: `must be one of: ${values.join(", ")}`, override: true }),
+  });
+
 const Title = text(120);
 const Summary = text(400);
 const Bio = text(4000);
@@ -68,7 +74,7 @@ export const AssetPath = Schema.String.pipe(
   Schema.filter((value) => !/\/\.|\/\//.test(value) || "must not contain dot or empty segments"),
 );
 
-const imageFields = { alt: text(300), aspect: Schema.Literal(...ImageAspects) };
+const imageFields = { alt: text(300), aspect: oneOf(...ImageAspects) };
 
 /** `placeholder` images render as a neutral block, labelled by `alt`, until a file exists. */
 export const Image = Schema.Union(
@@ -94,8 +100,8 @@ export const Category = Schema.Struct({
   title: Title,
   description: Summary,
   /** Unset, the artwork follows from the category's position. */
-  icon: Schema.optional(Schema.Literal(...CategoryIcons)),
-  layout: Schema.Literal(...CategoryLayouts),
+  icon: Schema.optional(oneOf(...CategoryIcons)),
+  layout: oneOf(...CategoryLayouts),
   order: Schema.Int,
   /** `false` keeps the category, its page and its items off the site. */
   visible: Schema.Boolean,

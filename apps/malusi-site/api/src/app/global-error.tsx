@@ -22,7 +22,18 @@ export default function GlobalError({ error, reset }: { error: Error; reset: () 
         <title>Something went wrong</title>
         <h1>The needle skipped.</h1>
         <p>The site didn’t load properly. Trying again often fixes it.</p>
-        <button type="button" onClick={reset}>
+        <button
+          type="button"
+          onClick={reset}
+          style={{
+            marginTop: 16,
+            padding: "12px 24px",
+            border: 0,
+            borderRadius: 999,
+            background: palette.orange,
+            color: palette.ground,
+          }}
+        >
           Try again
         </button>
       </body>

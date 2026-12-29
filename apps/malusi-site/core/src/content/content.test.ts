@@ -46,7 +46,7 @@ describe("content validation", () => {
       { ...source, profile: { ...source.profile, bio: "a".repeat(4001) } },
       "bio",
     ],
-    ["an unknown layout", withCategory({ layout: "carousel" }), "categories.0.layout"],
+    ["an unknown layout", withCategory({ layout: "carousel" }), "must be one of: grid, list"],
     ["an unknown icon", withCategory({ icon: "swirl" }), "categories.0.icon"],
     ["a misspelt field", withItem({ sumary: "Oops" }), "items.0.sumary"],
     ["a slug with a space", withCategory({ slug: "my films" }), "categories.0.slug"],
