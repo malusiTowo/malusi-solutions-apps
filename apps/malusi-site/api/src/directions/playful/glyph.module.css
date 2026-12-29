@@ -1,0 +1,103 @@
+.glyph {
+  fill: var(--site-ink);
+  overflow: hidden;
+}
+
+.light {
+  fill: var(--site-surface);
+}
+
+.groove,
+.arc {
+  fill: none;
+  stroke: var(--site-surface);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+.arc {
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.shadow {
+  opacity: 0.25;
+}
+
+.rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: rise 2.4s ease-in-out infinite alternate;
+}
+
+.late {
+  animation-delay: -0.8s;
+}
+
+.later {
+  animation-delay: -1.6s;
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0.62);
+  }
+}
+
+/* One perforation pitch (16 units), so the loop has no seam. */
+.march {
+  animation: march 1.1s linear infinite;
+}
+
+@keyframes march {
+  to {
+    transform: translateX(-16px);
+  }
+}
+
+.iris {
+  transform-origin: 50px 50px;
+  animation: iris 5s ease-in-out infinite alternate;
+}
+
+@keyframes iris {
+  to {
+    transform: rotate(60deg) scale(0.86);
+  }
+}
+
+.spin {
+  transform-origin: 50px 50px;
+  animation: spin 7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bounce {
+  transform-origin: 50px 91px;
+  animation: bounce 0.75s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate-reverse;
+}
+
+@keyframes bounce {
+  0% {
+    transform: translateY(-34px);
+  }
+
+  88% {
+    transform: none;
+  }
+
+  100% {
+    transform: scale(1.09, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph * {
+    animation: none;
+  }
+}

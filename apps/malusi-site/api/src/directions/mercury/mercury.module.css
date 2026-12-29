@@ -1,0 +1,432 @@
+.root {
+  /* Oil on water. Used for placeholder pictures and hover states. */
+  --sheen:
+    radial-gradient(90% 80% at 15% 10%, var(--sheen-1), transparent 70%),
+    radial-gradient(80% 90% at 95% 25%, var(--sheen-2), transparent 70%),
+    radial-gradient(90% 90% at 70% 100%, var(--sheen-4), transparent 65%), var(--sheen-3);
+  --settle: cubic-bezier(0.2, 0.85, 0.2, 1);
+  background:
+    radial-gradient(120cqi 80cqi at 50% 0, var(--site-surface), transparent), var(--site-bg);
+  color: var(--site-ink);
+  font-family: var(--font-text), sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+.root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.root h1,
+.foot > p,
+.moonName,
+.top > a {
+  font-family: var(--font-display), sans-serif;
+}
+
+.hero {
+  display: grid;
+  grid-template-rows: auto minmax(430px, 1fr);
+  min-height: var(--page-height);
+  padding-top: 26px;
+}
+
+.hero h1 {
+  padding-inline: 18px;
+  font-size: 15.6cqi;
+  font-weight: 250;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.stage {
+  container: stage / size;
+  position: relative;
+  min-width: 0;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms;
+}
+
+.stage[data-surface="liquid"] canvas {
+  opacity: 1;
+}
+
+/* Without WebGL the same picture is made of plain shaded spheres. */
+.heart,
+.ball {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 24%, var(--chrome-1) 0 6%, transparent 22%),
+    linear-gradient(
+      172deg,
+      var(--chrome-1) 8%,
+      var(--sheen-2) 26%,
+      var(--chrome-1) 44%,
+      var(--chrome-3) 50%,
+      var(--sheen-1) 66%,
+      var(--chrome-2) 84%,
+      var(--chrome-3)
+    );
+}
+
+.heart {
+  position: absolute;
+  top: calc(50% - 23px);
+  left: 50%;
+  width: min(44cqi, 50cqb);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.stage[data-surface="liquid"] :is(.heart, .ball) {
+  opacity: 0;
+}
+
+.moon {
+  --r: 34px;
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+
+.ball {
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+}
+
+.moonName {
+  padding: 5px 14px 6px;
+  border-radius: 99px;
+  background: var(--site-ink);
+  color: var(--site-surface);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.35;
+  white-space: nowrap;
+  transition: background 240ms;
+}
+
+.moon:hover .moonName,
+.moon:focus-visible .moonName {
+  background: var(--site-accent);
+}
+
+.about {
+  display: grid;
+  gap: 18px;
+  padding: 70px 18px 50px;
+}
+
+.headline {
+  font-size: clamp(30px, 4.6cqi, 72px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* Long drops, sliding along a wave. */
+.drops {
+  display: grid;
+  gap: 10px;
+  padding: 10px 18px 80px;
+}
+
+.drops li {
+  width: 92%;
+  margin-left: calc((var(--drift) + 1) * 4%);
+  scroll-margin-top: calc(var(--review-bar) + 20px);
+}
+
+.drops a,
+.drops div:has(> h2) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 76px;
+  padding: 14px 26px;
+  border-radius: 60px;
+  background: var(--site-surface);
+  font-size: clamp(18px, 2.1cqi, 32px);
+  font-weight: 350;
+  line-height: 1.2;
+  transition:
+    background 300ms,
+    transform 620ms var(--settle);
+}
+
+.drops li > a {
+  display: flex;
+}
+
+.drops a:hover,
+.drops a:focus-visible,
+.drops div:has(> h2):hover {
+  background: var(--sheen);
+  transform: translateX(calc(var(--drift) * -3.4%));
+}
+
+.drops p {
+  grid-column: 2;
+  color: var(--site-muted);
+  font-size: 16px;
+}
+
+.bead {
+  grid-row: span 2;
+  width: 58px;
+  aspect-ratio: 1;
+  border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
+  background: var(--sheen);
+}
+
+.foot {
+  display: grid;
+  gap: 24px;
+  padding: 60px 18px 40px;
+  border-radius: 50% 50% 0 0 / 40px 40px 0 0;
+  background: var(--site-ink);
+  color: var(--site-surface);
+}
+
+.foot > p {
+  font-size: 13cqi;
+  font-weight: 250;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 30px;
+}
+
+/* Category. */
+.top {
+  display: grid;
+  gap: 6px;
+  padding: 18px 18px 0;
+}
+
+.top > a {
+  font-size: 20px;
+  font-weight: 350;
+  letter-spacing: -0.03em;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin-left: -12px;
+}
+
+.top nav a {
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+
+.top nav a:hover {
+  background: var(--site-surface);
+}
+
+.top nav a[aria-current] {
+  background: var(--site-ink);
+  color: var(--site-surface);
+}
+
+.banner {
+  display: grid;
+  padding: 0 18px 40px;
+}
+
+.banner .stage {
+  height: 300px;
+  margin-inline: -18px;
+}
+
+.banner h1 {
+  font-size: 11.4cqi;
+  font-weight: 250;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+
+.banner p {
+  font-size: 19px;
+}
+
+.flow {
+  padding: 30px 18px 70px;
+}
+
+.flow ul,
+.flow {
+  display: grid;
+  gap: 44px;
+}
+
+.flow li {
+  scroll-margin-top: calc(var(--review-bar) + 20px);
+}
+
+.pebble {
+  aspect-ratio: var(--ratio);
+  border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%;
+  background: var(--sheen);
+  /* A rim of metal around each one. */
+  box-shadow:
+    inset 0 0 0 7px var(--chrome-1),
+    inset 0 -16px 30px 4px color-mix(in oklab, var(--chrome-3) 34%, transparent),
+    0 26px 40px -18px color-mix(in oklab, var(--chrome-3) 46%, transparent);
+  transition: border-radius 900ms var(--settle);
+}
+
+.flow li:nth-child(even) .pebble {
+  border-radius: 56% 44% 45% 55% / 44% 54% 46% 56%;
+}
+
+.flow li:hover .pebble {
+  border-radius: 34% 38% 36% 32% / 36% 32% 38% 34%;
+}
+
+.flow h2 {
+  padding-top: 18px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.flow li > p {
+  color: var(--site-muted);
+  text-align: center;
+}
+
+@container page (min-width: 800px) {
+  .hero {
+    padding-top: 34px;
+  }
+
+  .hero h1 {
+    padding-inline: 2.6cqi;
+    font-size: 12.3cqi;
+    line-height: 0.94;
+    white-space: nowrap;
+  }
+
+  .moonName {
+    font-size: 17px;
+  }
+
+  .about {
+    grid-template-columns: 2fr 1fr;
+    align-items: end;
+    gap: 5cqi;
+    padding: 120px 3.4cqi 80px;
+  }
+
+  .drops {
+    gap: 14px;
+    padding: 10px 3.4cqi 140px;
+  }
+
+  .drops li {
+    width: 66%;
+    margin-left: calc((var(--drift) + 1) * 17%);
+  }
+
+  .drops a,
+  .drops div:has(> h2) {
+    min-height: 104px;
+    padding-inline: 46px;
+  }
+
+  .drops div:has(> h2) {
+    padding-left: 24px;
+  }
+
+  .bead {
+    width: 78px;
+  }
+
+  .foot {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding: 90px 3.4cqi 50px;
+    border-radius: 50% 50% 0 0 / 90px 90px 0 0;
+  }
+
+  .foot > p {
+    font-size: 7.6cqi;
+  }
+
+  .top {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 22px 3.4cqi 0;
+  }
+
+  .banner {
+    position: relative;
+    align-content: end;
+    min-height: max(480px, var(--page-height) * 0.72);
+    padding: 0 3.4cqi 50px;
+  }
+
+  .banner .stage {
+    position: absolute;
+    inset: -20px 0 24% 40%;
+    height: auto;
+    margin: 0;
+  }
+
+  .banner h1,
+  .banner p {
+    position: relative;
+  }
+
+  .banner h1 {
+    font-size: 11cqi;
+    line-height: 1;
+  }
+
+  .banner p {
+    padding-top: 14px;
+    font-size: 22px;
+  }
+
+  .flow {
+    gap: 90px;
+    padding: 70px 3.4cqi 160px;
+  }
+
+  .flow ul {
+    display: flex;
+    gap: 3cqi;
+  }
+
+  .flow li {
+    flex: var(--ratio) 1 0;
+    transform: translateY(calc(var(--drift) * 34px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    transition: none !important;
+  }
+}

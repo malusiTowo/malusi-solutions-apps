@@ -1,0 +1,63 @@
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--a);
+}
+
+.a {
+  fill: var(--a);
+}
+
+.b {
+  fill: var(--b);
+}
+
+.c {
+  fill: var(--c);
+}
+
+.disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* Light catches the grooves in two opposite wedges. */
+  background:
+    conic-gradient(
+      from 20deg,
+      transparent 0 8%,
+      rgb(255 255 255 / 0.17) 13%,
+      transparent 19% 58%,
+      rgb(255 255 255 / 0.17) 63%,
+      transparent 69%
+    ),
+    repeating-radial-gradient(
+      circle,
+      var(--vinyl) 0 2px,
+      color-mix(in oklab, var(--vinyl) 86%, var(--site-ink)) 2px 3px
+    );
+}
+
+.label {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--a);
+}
+
+.label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 9%;
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--site-bg);
+}

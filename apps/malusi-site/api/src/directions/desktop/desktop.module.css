@@ -1,0 +1,703 @@
+.root {
+  position: relative;
+  min-height: var(--page-height);
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font-family: var(--font-text), sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: var(--dither);
+}
+
+.pixels {
+  flex: none;
+  width: 1.5em;
+}
+
+.pixels [data-ink="k"] {
+  fill: var(--site-ink);
+}
+
+.pixels [data-ink="w"] {
+  fill: var(--site-surface);
+}
+
+.pixels [data-ink="y"] {
+  fill: var(--site-accent);
+}
+
+.pixels [data-ink="h"] {
+  fill: var(--hot);
+}
+
+.pixels [data-ink="c"] {
+  fill: var(--cool);
+}
+
+.pixels [data-ink="g"] {
+  fill: var(--chrome-dark);
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  padding: 4px 14px;
+  border-bottom: 2px solid var(--site-line);
+  background: var(--chrome);
+  font-size: 15px;
+}
+
+.menu nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.menu a {
+  padding: 6px 9px;
+}
+
+.menu > a {
+  padding-inline: 4px;
+  font-weight: 750;
+}
+
+.menu nav a:hover,
+.menu nav a[aria-current] {
+  background: var(--site-ink);
+  color: var(--site-surface);
+}
+
+/* The name is part of the wallpaper; windows slide over it. */
+.name {
+  padding: 16px 14px 0;
+  font-family: var(--font-display), monospace;
+  font-size: 44cqi;
+  font-variation-settings:
+    "ELSH" 2,
+    "ELGR" 1;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 0.74;
+}
+
+.desk {
+  display: grid;
+  gap: 22px;
+  padding: 26px 14px 40px;
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 4px;
+}
+
+.icons button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.icons .pixels {
+  width: 56px;
+  transition: translate 160ms steps(3);
+}
+
+.icons button:hover .pixels {
+  translate: 0 -6px;
+}
+
+.icons span {
+  padding: 1px 6px;
+  background: var(--site-surface);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.icons button:hover span,
+.icons button:focus-visible span {
+  background: var(--site-ink);
+  color: var(--site-surface);
+}
+
+/* A window hangs from a tab narrower than itself. */
+.window {
+  min-width: 0;
+  outline: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: -2px;
+  padding: 7px 18px 7px 10px;
+  border: 2px solid var(--site-line);
+  border-bottom: 0;
+  background: var(--idle-tab);
+}
+
+.window[data-top] .tab {
+  background: var(--site-accent);
+}
+
+.tabTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display), monospace;
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.grip {
+  display: none;
+}
+
+.close {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--site-line);
+  background: var(--site-surface);
+  cursor: pointer;
+}
+
+.close::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: var(--site-line);
+  scale: 0;
+}
+
+.close:hover::after,
+.close:focus-visible::after {
+  scale: 1;
+}
+
+.pane {
+  border: 2px solid var(--site-line);
+  background: var(--chrome);
+  box-shadow: 8px 8px 0 color-mix(in oklab, var(--site-ink) 34%, transparent);
+}
+
+.about {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 18px;
+  padding: 18px;
+}
+
+.headline {
+  padding-bottom: 8px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* A stand-in picture: a dithered two-colour ramp. */
+.portrait,
+.shot,
+.preview {
+  aspect-ratio: var(--ratio);
+  border: 2px solid var(--site-line);
+  background:
+    conic-gradient(var(--tint) 25%, transparent 0 50%, var(--tint) 0 75%, transparent 0) 0 0 / 8px
+      8px,
+    var(--site-surface);
+}
+
+.portrait {
+  --tint: color-mix(in oklab, var(--cool) 60%, var(--site-surface));
+}
+
+.root {
+  --tint: color-mix(in oklab, var(--hot) 55%, var(--site-surface));
+}
+
+.featured {
+  background: var(--site-surface);
+}
+
+.featured li + li {
+  border-top: 2px solid var(--chrome);
+}
+
+.featured a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 16px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.featured a:hover,
+.featured a:focus-visible {
+  background: var(--cool);
+  color: var(--site-surface);
+}
+
+.contact {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  font-weight: 600;
+}
+
+.folder {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.folder ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--site-line);
+  background: var(--site-surface);
+}
+
+.folder li {
+  width: calc(var(--ratio) * 64px);
+}
+
+.button {
+  justify-self: start;
+  padding: 9px 18px;
+  border: 2px solid var(--site-line);
+  background: var(--site-accent);
+  box-shadow: 4px 4px 0 var(--site-line);
+  font-weight: 700;
+}
+
+.button:hover {
+  box-shadow: 2px 2px 0 var(--site-line);
+  translate: 2px 2px;
+}
+
+.taskbar {
+  padding: 14px;
+  border-top: 2px solid var(--site-line);
+  background: var(--chrome);
+}
+
+.taskbar ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 30px;
+  font-weight: 600;
+}
+
+/* Category: one window, maximised. */
+.maximised {
+  padding: 18px 10px 40px;
+}
+
+.sidebar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 10px;
+  border-bottom: 2px solid var(--site-line);
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sidebar a:hover {
+  background: var(--idle-tab);
+}
+
+.sidebar a[aria-current] {
+  background: var(--site-ink);
+  color: var(--site-surface);
+}
+
+.contents {
+  min-width: 0;
+  background: var(--site-surface);
+}
+
+.heading {
+  padding: 18px 16px 12px;
+}
+
+.heading h1 {
+  font-family: var(--font-display), monospace;
+  font-size: 25cqi;
+  font-variation-settings:
+    "ELSH" 2,
+    "ELGR" 1;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 0.76;
+}
+
+.heading p {
+  padding-top: 14px;
+  font-size: 18px;
+}
+
+.toolbar {
+  position: sticky;
+  z-index: 2;
+  top: var(--review-bar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-block: 2px solid var(--site-line);
+  background: var(--chrome);
+  font-weight: 600;
+}
+
+.toolbar div {
+  display: flex;
+}
+
+.toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border: 2px solid var(--site-line);
+  background: var(--site-surface);
+  cursor: pointer;
+}
+
+.toolbar button + button {
+  border-left: 0;
+}
+
+.toolbar button[aria-pressed="true"] {
+  background: var(--site-accent);
+}
+
+.toolbar svg {
+  width: 14px;
+}
+
+.files {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+}
+
+.files li {
+  scroll-margin-top: calc(var(--review-bar) + 70px);
+}
+
+.files button {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.files button:hover {
+  background: var(--chrome);
+}
+
+.files button[aria-pressed="true"] {
+  background: var(--cool);
+  color: var(--site-surface);
+}
+
+.thumb {
+  display: block;
+}
+
+.fileName {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.files[data-view="list"] {
+  gap: 0;
+  padding: 0;
+}
+
+.files[data-view="list"] li + li {
+  border-top: 2px solid var(--chrome);
+}
+
+.files[data-view="list"] button {
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px;
+  font-size: 18px;
+}
+
+.files[data-view="list"] .thumb {
+  display: grid;
+  place-items: center;
+  height: 58px;
+}
+
+.files[data-view="list"] .shot {
+  height: 100%;
+  max-width: 74px;
+}
+
+/* Beside the files there is a pane for this; on a phone each file carries its own. */
+.info {
+  display: none;
+}
+
+.fileNote {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.files[data-view="list"] .fileNote {
+  display: none;
+}
+
+.preview {
+  --tint: color-mix(in oklab, var(--cool) 60%, var(--site-surface));
+  animation: load 420ms steps(6);
+}
+
+/* Pictures arrive in strips, as they used to. */
+@keyframes load {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.info h2 {
+  padding-top: 16px;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.info p {
+  padding-top: 6px;
+}
+
+@container page (min-width: 800px) {
+  .menu {
+    padding-inline: 18px;
+  }
+
+  .name {
+    padding: 34px 3cqi 0;
+    font-size: 21.5cqi;
+    white-space: nowrap;
+  }
+
+  /* The desktop reaches up behind the name, so windows can be dragged over it. */
+  .desk {
+    display: block;
+    height: max(480px, calc(var(--page-height) - 41px - 16.4cqi - 34px));
+    padding: 0;
+  }
+
+  .icons {
+    position: absolute;
+    top: 74px;
+    right: 1.6cqi;
+    grid-template-columns: 92px;
+    grid-auto-rows: auto;
+    gap: 13px;
+  }
+
+  .icons .pixels {
+    width: 46px;
+  }
+
+  .window[data-program] {
+    position: absolute;
+    top: calc(50% + (var(--slot) - 4) * 26px);
+    left: calc(24% + (var(--slot) - 4) * 4%);
+    z-index: var(--depth);
+    width: 38cqi;
+    translate: var(--x) var(--y);
+    animation: pop 220ms steps(4);
+  }
+
+  .window[data-program="about"] {
+    top: 46%;
+    left: 3.4%;
+    width: 41cqi;
+  }
+
+  .window[data-program="contact"] {
+    top: 80%;
+    left: 12%;
+    width: 30cqi;
+  }
+
+  .window[data-program="featured"] {
+    top: 54%;
+    left: 41%;
+    width: 40cqi;
+  }
+
+  @keyframes pop {
+    from {
+      scale: 0.7;
+      opacity: 0;
+    }
+  }
+
+  .grip {
+    position: absolute;
+    inset: 0;
+    display: block;
+    color: transparent;
+    font-size: 0;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .grip:active {
+    cursor: grabbing;
+  }
+
+  .tabTitle {
+    position: relative;
+    pointer-events: none;
+  }
+
+  .about {
+    grid-template-columns: 150px 1fr;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .headline {
+    font-size: 27px;
+  }
+
+  .maximised {
+    padding: 28px 2.4cqi 60px;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+  }
+
+  .sidebar {
+    flex-flow: column;
+    padding: 14px;
+    border-right: 2px solid var(--site-line);
+    border-bottom: 0;
+  }
+
+  .heading {
+    padding: 28px 26px 22px;
+  }
+
+  .heading h1 {
+    font-size: 15cqi;
+  }
+
+  .browser {
+    display: grid;
+    grid-template-columns: 1fr 27cqi;
+  }
+
+  .toolbar {
+    grid-column: 1 / -1;
+    padding-inline: 26px;
+  }
+
+  .files {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    align-items: end;
+    padding: 20px;
+  }
+
+  .files li {
+    flex: var(--ratio) 1 calc(var(--ratio) * 11.5cqi);
+    max-width: calc(var(--ratio) * 17cqi);
+  }
+
+  .files[data-view="list"] {
+    display: block;
+  }
+
+  .files[data-view="list"] li {
+    max-width: none;
+  }
+
+  .fileNote {
+    display: none;
+  }
+
+  .info {
+    display: block;
+    border-left: 2px solid var(--site-line);
+    background: var(--chrome);
+    position: sticky;
+    top: calc(var(--review-bar) + 56px);
+    align-self: start;
+    min-height: 60dvh;
+    padding: 24px;
+  }
+
+  .preview {
+    max-height: 56dvh;
+  }
+
+  .taskbar {
+    padding: 16px 2.4cqi;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

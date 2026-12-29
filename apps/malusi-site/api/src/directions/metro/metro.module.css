@@ -1,0 +1,805 @@
+.root {
+  --stroke: 13px;
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-x: clip;
+}
+
+.root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bullet {
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--on-line);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Home, narrow: name, then the strip map. */
+.hero {
+  display: grid;
+  gap: 18px;
+  padding: 26px 18px 34px;
+}
+
+.map {
+  display: none;
+}
+
+.name {
+  font-size: 21cqi;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 0.84;
+}
+
+.intro {
+  display: grid;
+  gap: 6px;
+}
+
+.headline {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.strip {
+  --pitch: 19px;
+  position: relative;
+  margin-top: 14px;
+  padding-top: 34px;
+}
+
+/* The interchange: one capsule across every lane. */
+.strip::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: calc(var(--count) * var(--pitch) + 10px);
+  height: 32px;
+  border: 5px solid var(--site-ink);
+  border-radius: 99px;
+  background: var(--site-surface);
+}
+
+.strip li {
+  position: relative;
+  min-height: 98px;
+  padding-left: calc(var(--count) * var(--pitch) + 22px);
+}
+
+.lane,
+.turn {
+  position: absolute;
+  top: -20px;
+  left: calc((var(--count) - 1 - var(--index)) * var(--pitch) + 8px);
+}
+
+.strip li:first-child .lane,
+.strip li:first-child .turn {
+  top: -4px;
+}
+
+.lane {
+  bottom: 0;
+  width: var(--stroke);
+  background: var(--line);
+}
+
+.turn {
+  height: 58px;
+  right: 0;
+  border: solid var(--line);
+  border-width: 0 0 var(--stroke) var(--stroke);
+  border-bottom-left-radius: 32px;
+}
+
+.strip li:first-child .turn {
+  height: 42px;
+}
+
+.turnRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.turnPlate {
+  padding: 7px 16px 8px;
+  border-radius: 8px;
+  background: var(--line);
+  color: var(--on-line) !important;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* As many stops as fit beside the name; the rest wrap out of sight. */
+.turnStops {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 5px;
+  height: 15px;
+  padding-right: 6px;
+  overflow: hidden;
+}
+
+.turnStops i {
+  width: 15px;
+  height: 15px;
+  border: 3px solid var(--site-ink);
+  border-radius: 50%;
+  background: var(--site-surface);
+}
+
+.strip p {
+  padding-top: 5px;
+  color: var(--site-muted);
+  font-size: 15px;
+}
+
+/* Departures. */
+.board {
+  padding: 34px 18px 40px;
+  background: var(--board);
+  color: var(--board-ink);
+}
+
+.board h2 {
+  padding-bottom: 14px;
+  color: var(--site-surface);
+  font-size: clamp(26px, 3cqi, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.board li {
+  border-top: 2px solid color-mix(in oklab, var(--board-ink) 28%, var(--board));
+  transform-origin: top;
+  animation: flap 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--row) * 90ms + 200ms);
+}
+
+@keyframes flap {
+  from {
+    transform: perspective(700px) rotateX(-88deg);
+  }
+}
+
+.board a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 16px;
+  padding-block: 14px;
+}
+
+.destination {
+  font-size: clamp(20px, 2.9cqi, 42px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.via {
+  grid-column: 2;
+  font-size: clamp(15px, 1.5cqi, 21px);
+}
+
+.board a:hover .destination {
+  color: var(--site-surface);
+}
+
+/* Yellow "way out" sign. */
+.wayOut {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 24px 18px;
+  background: var(--line-3);
+  color: var(--on-line-3);
+  font-weight: 700;
+}
+
+.wayOut svg {
+  width: 52px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 6;
+}
+
+.wayOut p {
+  font-size: clamp(32px, 4cqi, 60px);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.wayOut ul {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+/* Category. */
+.header {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--site-surface);
+}
+
+.wordmark {
+  font-size: 24px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-weight: 700;
+}
+
+.lines a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+  border-bottom: 4px solid transparent;
+}
+
+.lines .bullet {
+  font-size: 13px;
+}
+
+.lines a:hover,
+.lines a[aria-current] {
+  border-color: var(--line);
+}
+
+.nameboard {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 12px;
+  min-height: 330px;
+  padding: 24px 18px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--on-line);
+  animation: roll 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* The nameboard slides in like a train pulling up. */
+@keyframes roll {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.nameboard h1 {
+  position: relative;
+  font-size: 15.4cqi;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+}
+
+.nameboard p {
+  position: relative;
+  font-size: clamp(18px, 1.8cqi, 26px);
+  font-weight: 600;
+}
+
+.giant {
+  position: absolute;
+  top: -30px;
+  right: -40px;
+  display: grid;
+  place-content: center;
+  width: 230px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--on-line);
+  color: var(--line);
+  font-size: 170px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.platform {
+  position: relative;
+  scroll-margin-top: calc(var(--review-bar) + 20px);
+}
+
+.platform h2 {
+  padding-top: 12px;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.platform p {
+  color: var(--site-muted);
+  font-size: 15px;
+}
+
+.dotHtml {
+  position: absolute;
+  width: 25px;
+  height: 25px;
+  border: 5px solid var(--site-ink);
+  border-radius: 50%;
+  background: var(--site-surface);
+}
+
+/* A placeholder poster: the line's colour with a stretch of track across it. */
+.poster {
+  aspect-ratio: var(--ratio);
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 15px),
+      var(--line) calc(50% - 15px) calc(50% + 15px),
+      transparent calc(50% + 15px)
+    ),
+    color-mix(in oklab, var(--line) 20%, var(--site-surface));
+}
+
+.serpent,
+.stopping {
+  padding: 40px 18px 50px 60px;
+}
+
+.serpent {
+  position: relative;
+}
+
+/* Narrow: one straight line down the side. */
+.serpent::before,
+.stopping::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22px;
+  width: var(--stroke);
+  background: var(--line);
+}
+
+.stopping {
+  position: relative;
+}
+
+.row,
+.stopping {
+  display: grid;
+  gap: 34px;
+}
+
+.row + .row {
+  margin-top: 34px;
+}
+
+.platform .dotHtml {
+  top: 0;
+  left: -44px;
+}
+
+.change {
+  padding: 34px 18px 44px;
+  background: var(--site-surface);
+}
+
+.change h2 {
+  padding-bottom: 16px;
+  font-size: clamp(26px, 3cqi, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.change ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.change a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px 10px 12px;
+  border-radius: 8px;
+  background: var(--line);
+  color: var(--on-line);
+  font-size: clamp(20px, 2cqi, 28px);
+  font-weight: 800;
+}
+
+.change .bullet {
+  background: var(--on-line);
+  color: var(--line);
+  font-size: 0.8em;
+}
+
+.change a:hover {
+  outline: 4px solid var(--site-ink);
+}
+
+@keyframes lay {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes ride {
+  from {
+    offset-distance: 16%;
+  }
+
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@container page (min-width: 800px) {
+  .hero {
+    position: relative;
+    display: block;
+    padding: 0;
+  }
+
+  .strip {
+    display: none;
+  }
+
+  .map {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  /* The lines fan out from the interchange, leaving a wedge above and one below. */
+  .name {
+    position: absolute;
+    top: 8.6%;
+    left: 50%;
+    font-size: 8.1cqi;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  .intro {
+    position: absolute;
+    top: 70%;
+    left: 50%;
+    width: 38cqi;
+    text-align: center;
+    font-size: clamp(15px, 1.3cqi, 20px);
+    transform: translateX(-50%);
+  }
+
+  .headline {
+    font-size: clamp(22px, 2.3cqi, 36px);
+  }
+
+  .zone {
+    fill: var(--zone);
+  }
+
+  .zoneInner {
+    fill: var(--site-bg);
+  }
+
+  .water {
+    fill: none;
+    stroke: var(--water);
+    stroke-width: 54;
+  }
+
+  .park {
+    fill: var(--park);
+  }
+
+  .track {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 14;
+    stroke-dasharray: 1;
+    animation: lay 1500ms cubic-bezier(0.3, 0, 0.1, 1) backwards;
+    animation-delay: calc(var(--index) * 110ms);
+  }
+
+  .train {
+    fill: var(--site-surface);
+    stroke: var(--site-ink);
+    stroke-width: 2.5;
+    animation: ride calc(15s + var(--index) * 2.6s) cubic-bezier(0.45, 0, 0.55, 1) infinite
+      alternate;
+    animation-delay: calc(var(--index) * -3.1s);
+  }
+
+  .interchange {
+    fill: var(--site-surface);
+    stroke: var(--site-ink);
+    stroke-width: 7;
+  }
+
+  .hit {
+    fill: transparent;
+  }
+
+  .dot {
+    fill: var(--site-surface);
+    stroke: var(--site-ink);
+    stroke-width: 4.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .stop:hover .dot,
+  .stop:focus-visible .dot {
+    fill: var(--line);
+    transform: scale(1.5);
+  }
+
+  .stop:focus-visible {
+    outline: none;
+  }
+
+  .label {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms;
+  }
+
+  .label span {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 6px;
+    background: var(--site-ink);
+    color: var(--site-surface);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  .label[data-flip] {
+    text-align: right;
+  }
+
+  .stop:hover .label,
+  .stop:focus-visible .label {
+    opacity: 1;
+  }
+
+  .plate span:not(.bullet) {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px 9px 10px;
+    border-radius: 9px;
+    background: var(--line);
+    color: var(--on-line);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+    transition: padding 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .plate .bullet {
+    background: var(--on-line);
+    color: var(--line);
+    font-size: 20px;
+  }
+
+  .plate:hover span:not(.bullet) {
+    padding-right: 32px;
+  }
+
+  .board,
+  .change {
+    padding: 64px 4cqi;
+  }
+
+  .board a {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 26px;
+    padding-block: 16px;
+  }
+
+  .board .bullet {
+    font-size: 22px;
+  }
+
+  .via {
+    grid-column: 3;
+  }
+
+  .wayOut {
+    grid-template-columns: auto 1fr auto;
+    padding: 34px 4cqi;
+  }
+
+  .wayOut ul {
+    grid-column: 3;
+    font-size: 19px;
+  }
+
+  .header {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 12px 4cqi;
+  }
+
+  .nameboard {
+    min-height: 440px;
+    padding: 40px 4cqi;
+  }
+
+  .nameboard h1 {
+    font-size: 12.8cqi;
+  }
+
+  .giant {
+    top: -6cqi;
+    right: -3cqi;
+    width: 27cqi;
+    font-size: 19cqi;
+  }
+
+  /* Wide: the line snakes through the rows, turning at alternate ends. */
+  .serpent {
+    --turn: 5cqi;
+    --row-gap: 74px;
+    padding: 80px calc(var(--turn) + 3cqi) 90px;
+  }
+
+  .serpent::before {
+    display: none;
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    gap: 2.4cqi;
+    padding-top: 46px;
+  }
+
+  .row + .row {
+    margin-top: var(--row-gap);
+  }
+
+  .row:nth-child(even) {
+    flex-direction: row-reverse;
+  }
+
+  .row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--stroke);
+    background: var(--line);
+  }
+
+  .row:first-child::before {
+    left: -20cqi;
+  }
+
+  .row::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: var(--turn);
+    height: calc(100% + var(--row-gap) + var(--stroke));
+    border: var(--stroke) solid var(--line);
+  }
+
+  .row:nth-child(odd)::after {
+    left: 100%;
+    border-left: 0;
+    border-radius: 0 var(--turn) var(--turn) 0;
+  }
+
+  .row:nth-child(even)::after {
+    right: 100%;
+    border-right: 0;
+    border-radius: var(--turn) 0 0 var(--turn);
+  }
+
+  /* The last row runs off the page instead of turning. */
+  .row:last-child::after {
+    display: none;
+  }
+
+  .row:last-child:nth-child(odd)::before {
+    right: -20cqi;
+  }
+
+  .row:last-child:nth-child(even)::before {
+    left: -20cqi;
+  }
+
+  .row .platform {
+    flex: var(--ratio) 1 0;
+  }
+
+  .row .dotHtml {
+    top: -52px;
+    left: 0;
+  }
+
+  .stopping {
+    gap: 0;
+    padding: 60px 4cqi 70px calc(4cqi + 90px);
+  }
+
+  .stopping::before {
+    left: calc(4cqi + 18px);
+  }
+
+  .stopping .platform {
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    align-items: center;
+    column-gap: 34px;
+    padding-block: 20px;
+  }
+
+  .stopping .platform .dotHtml {
+    top: calc(50% - 12px);
+    left: -78px;
+  }
+
+  .stopping .platform h2 {
+    padding: 0;
+    font-size: clamp(24px, 3cqi, 44px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .stopping .platform p {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .train {
+    display: none;
+  }
+}
