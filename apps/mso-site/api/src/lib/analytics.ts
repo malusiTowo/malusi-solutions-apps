@@ -3,10 +3,10 @@ import { type AnalyticsClient, noopAnalytics } from "@repo/analytics";
 import { env } from "~/env";
 
 /**
- * Analytics load only after a visitor agrees, and only where a key is set. Until
- * then `analytics()` does nothing, and nothing is kept back to send later.
+ * Analytics load only after a visitor agrees, and visitors are asked only where
+ * `analyticsAvailable` (`site.ts`) allows it. Until then `analytics()` does nothing,
+ * and nothing is kept back to send later.
  */
-export const analyticsAvailable = env.NEXT_PUBLIC_POSTHOG_KEY !== undefined;
 
 type AnalyticsChoice = "granted" | "denied";
 

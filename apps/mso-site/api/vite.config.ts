@@ -24,6 +24,7 @@ export default defineConfig({
           "VERCEL_URL",
           "VERCEL_GIT_COMMIT_SHA",
           "SITE_PREVIEW_MODE",
+          "SITE_PREVIEW_LIVE_SERVICES",
           "CONTACT_FORM_ENABLED",
           "DATABASE_URL",
           "RESEND_API_KEY",

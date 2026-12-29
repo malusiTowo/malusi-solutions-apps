@@ -5,6 +5,7 @@ import {
   isIndexable,
   isPreviewMode,
   resolveContactMode,
+  usesLiveServices,
 } from "./deployment";
 
 const live = {
@@ -49,6 +50,32 @@ describe("preview mode", () => {
   ])("%s", (_, env, expected) => {
     expect(isPreviewMode(env)).toBe(expected);
     expect(resolveContactMode(env).kind === "preview").toBe(expected);
+  });
+});
+
+describe("a Vercel preview with every live credential", () => {
+  const preview = { ...live, VERCEL_ENV: "preview" };
+
+  it.each([undefined, "", "0", "true", " 1"])("uses none of them when opted in with %j", (flag) => {
+    const env = { ...preview, SITE_PREVIEW_LIVE_SERVICES: flag };
+    expect(usesLiveServices(env)).toBe(false);
+    expect(resolveContactMode(env)).toEqual({ kind: "disabled" });
+  });
+
+  it("uses them once opted in, and says what is missing", () => {
+    const env = { ...preview, SITE_PREVIEW_LIVE_SERVICES: "1" };
+    expect(usesLiveServices(env)).toBe(true);
+    expect(resolveContactMode(env).kind).toBe("live");
+    expect(resolveContactMode({ ...env, DATABASE_URL: "" })).toEqual({
+      kind: "misconfigured",
+      problems: ["DATABASE_URL"],
+    });
+  });
+
+  it("stays a demo when both flags are set", () => {
+    const env = { ...preview, SITE_PREVIEW_LIVE_SERVICES: "1", SITE_PREVIEW_MODE: "1" };
+    expect(usesLiveServices(env)).toBe(false);
+    expect(resolveContactMode(env)).toEqual({ kind: "preview" });
   });
 });
 

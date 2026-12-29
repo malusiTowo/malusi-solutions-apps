@@ -8,6 +8,9 @@ import { EmailAddress } from "./contact/fields";
  * environment that is known not to be production. Anything else, including a
  * missing `VERCEL_ENV`, is treated as the real site. The real site never pretends:
  * when its configuration is incomplete the form is unavailable, not a demo.
+ *
+ * A Vercel preview never touches live services unless `SITE_PREVIEW_LIVE_SERVICES`
+ * asks for them, because credentials are easily shared with previews by mistake.
  */
 export type DeploymentEnv = Readonly<Record<string, string | undefined>>;
 
@@ -16,6 +19,10 @@ const isProduction = (env: DeploymentEnv): boolean => env.VERCEL_ENV === "produc
 export const isPreviewMode = (env: DeploymentEnv): boolean =>
   env.SITE_PREVIEW_MODE === "1" &&
   (env.VERCEL_ENV === "preview" || (env.NODE_ENV === "development" && !isProduction(env)));
+
+/** Whether this deployment may use the database, email, Turnstile and analytics it has keys for. */
+export const usesLiveServices = (env: DeploymentEnv): boolean =>
+  !isPreviewMode(env) && (env.VERCEL_ENV !== "preview" || env.SITE_PREVIEW_LIVE_SERVICES === "1");
 
 /** Only the production deployment belongs in a search index. */
 export const isIndexable = isProduction;
@@ -77,7 +84,7 @@ export interface ContactConfig {
 export type ContactMode =
   | { readonly kind: "live"; readonly config: ContactConfig }
   | { readonly kind: "preview" }
-  /** Switched off on purpose with `CONTACT_FORM_ENABLED=0`. */
+  /** Off on purpose: `CONTACT_FORM_ENABLED=0`, or a preview that wasn't told what to be. */
   | { readonly kind: "disabled" }
   /** Names of the variables that are missing or malformed. Never their values. */
   | { readonly kind: "misconfigured"; readonly problems: readonly string[] };
@@ -98,6 +105,7 @@ const problemsIn = <A, I>(schema: Schema.Schema<A, I>, env: DeploymentEnv) =>
 export const resolveContactMode = (env: DeploymentEnv): ContactMode => {
   if (env.CONTACT_FORM_ENABLED === "0") return { kind: "disabled" };
   if (isPreviewMode(env)) return { kind: "preview" };
+  if (!usesLiveServices(env)) return { kind: "disabled" };
   return Either.match(problemsIn(LiveContactEnv, env), {
     onLeft: (problems): ContactMode => ({ kind: "misconfigured", problems }),
     onRight: (live) => ({

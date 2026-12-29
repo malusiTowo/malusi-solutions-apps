@@ -21,7 +21,22 @@ test("the contact form checks answers, then shows a labelled demo confirmation",
   await expect(page.getByText("Demo: nothing was sent or saved.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Thanks/ })).toHaveCount(0);
   await page.waitForTimeout(1200);
-  expect(await outside()).toEqual({ emails: [], leads: [], refused: [] });
+  expect(await outside()).toEqual({ emails: [], leads: [], refused: [], alerts: [] });
+});
+
+test("sends no analytics, even with a key and an earlier yes", async ({
+  page,
+  analyticsRequests,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("analytics-choice", "granted"));
+  const response = await page.goto("/contact");
+  expect(response?.headers()["content-security-policy"]).not.toContain("posthog");
+  await expect(page.getByRole("button", { name: "Analytics choice" })).toHaveCount(0);
+  await fillEnquiry(page);
+  await point(contactForm(page).send);
+  await expect(page.getByText("Demo: nothing was sent or saved.")).toBeVisible();
+  await page.waitForTimeout(3000);
+  expect(analyticsRequests).toEqual([]);
 });
 
 test("the server validates in preview too", async ({ request, baseURL }) => {

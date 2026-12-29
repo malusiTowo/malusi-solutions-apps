@@ -22,8 +22,13 @@ const environments = {
     NEXT_PUBLIC_POSTHOG_KEY: "phc_test",
     NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
   },
-  /** No secrets at all, as on a private Vercel preview. */
-  preview: { VERCEL_ENV: "preview", SITE_PREVIEW_MODE: "1" },
+  /** No secrets at all, as on a private Vercel preview. The PostHog key is there to be ignored. */
+  preview: {
+    VERCEL_ENV: "preview",
+    SITE_PREVIEW_MODE: "1",
+    NEXT_PUBLIC_POSTHOG_KEY: "phc_test",
+    NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
+  },
 };
 
 export default defineConfig({

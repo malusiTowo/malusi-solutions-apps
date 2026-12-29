@@ -2,22 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
-import {
-  analytics,
-  analyticsAvailable,
-  applyChoice,
-  onChoiceChange,
-  readChoice,
-  saveChoice,
-} from "~/lib/analytics";
+import { analytics, applyChoice, onChoiceChange, readChoice, saveChoice } from "~/lib/analytics";
 import styles from "./consent.module.css";
 
 /** Asks once, with both answers equally easy, and reports clicks on calls to action. */
 export function AnalyticsConsent() {
-  return analyticsAvailable ? <ConsentBanner /> : null;
-}
-
-function ConsentBanner() {
   const choice = useSyncExternalStore(onChoiceChange, readChoice, () => "denied" as const);
 
   useEffect(() => {
@@ -56,7 +45,6 @@ function ConsentBanner() {
 
 /** Footer entry that brings the question back. */
 export function AnalyticsSettings() {
-  if (!analyticsAvailable) return null;
   return (
     <li>
       <button type="button" onClick={() => saveChoice(null)}>

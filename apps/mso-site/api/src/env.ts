@@ -33,6 +33,8 @@ export const env = createEnv({
     VERCEL_URL: text,
     /** "1" turns on preview mode. Ignored in production. */
     SITE_PREVIEW_MODE: text,
+    /** "1" lets a Vercel preview use the live services it has keys for. */
+    SITE_PREVIEW_LIVE_SERVICES: text,
     /** "0" switches the form off and shows contact details instead. */
     CONTACT_FORM_ENABLED: text,
     DATABASE_URL: text,

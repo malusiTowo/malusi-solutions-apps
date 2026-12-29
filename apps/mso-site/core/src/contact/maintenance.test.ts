@@ -84,10 +84,13 @@ describe("the cron endpoint", () => {
     expect(await call("Bearer ", { CRON_SECRET: "" })).toEqual({ status: 404, alerts: [] });
   });
 
-  it("does nothing on a preview", async () => {
-    const preview = { SITE_PREVIEW_MODE: "1", VERCEL_ENV: "preview" };
-    expect(await call("Bearer cron-secret-1234", preview)).toEqual({ status: 404, alerts: [] });
-  });
+  it.each<Record<string, string>>([{ SITE_PREVIEW_MODE: "1" }, {}])(
+    "does nothing on a preview with %j",
+    async (flags) => {
+      const preview = { ...flags, VERCEL_ENV: "preview" };
+      expect(await call("Bearer cron-secret-1234", preview)).toEqual({ status: 404, alerts: [] });
+    },
+  );
 
   it("reports a failure instead of passing over it", async () => {
     expect(await call("Bearer cron-secret-1234")).toMatchObject({

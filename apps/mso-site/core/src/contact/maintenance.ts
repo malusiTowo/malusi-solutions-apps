@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { databaseLayer } from "../db";
-import { type DeploymentEnv, isPreviewMode } from "../deployment";
+import { type DeploymentEnv, usesLiveServices } from "../deployment";
 import { ContactAlerts, raise, type ReportAlert } from "./alerts";
 import { LeadStore, LeadStoreLive } from "./leads";
 import { deleteExpiredCounters } from "./rate-limit";
@@ -30,7 +30,7 @@ export const handleMaintenanceRequest = async (
   report: ReportAlert,
 ): Promise<Response> => {
   const { CRON_SECRET: secret, DATABASE_URL: url } = env;
-  if (isPreviewMode(env) || !secret || !url || !isAuthorized(request.headers, secret)) {
+  if (!usesLiveServices(env) || !secret || !url || !isAuthorized(request.headers, secret)) {
     return new Response(null, { status: 404 });
   }
   const services = Layer.merge(

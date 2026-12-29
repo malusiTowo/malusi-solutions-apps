@@ -1,5 +1,5 @@
 import { company, siteDescription } from "@mso-site/core/content";
-import { isIndexable, isPreviewMode } from "@mso-site/core/deployment";
+import { isIndexable, isPreviewMode, usesLiveServices } from "@mso-site/core/deployment";
 import type { Metadata } from "next";
 import { env } from "~/env";
 
@@ -13,6 +13,8 @@ export const siteUrl = new URL(
 
 export const indexable = isIndexable(env);
 export const previewMode = isPreviewMode(env);
+export const analyticsAvailable =
+  usesLiveServices(env) && env.NEXT_PUBLIC_POSTHOG_KEY !== undefined;
 
 /** Title, description, canonical address and share card for one page. */
 export const pageMetadata = (page: {

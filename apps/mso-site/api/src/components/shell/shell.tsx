@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { AnalyticsConsent, AnalyticsSettings } from "~/components/analytics/consent";
 import { ContactDetails } from "~/components/contact/contact-details";
 import { contactPath, servicePath } from "~/lib/routes";
-import { previewMode } from "~/lib/site";
+import { analyticsAvailable, previewMode } from "~/lib/site";
 import { MobileMenu } from "./mobile-menu";
 import { NavLinks } from "./nav-links";
 import styles from "./shell.module.css";
@@ -53,12 +53,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <li>
             <Link href="/legal">Legal notice</Link>
           </li>
-          <AnalyticsSettings />
+          {analyticsAvailable && <AnalyticsSettings />}
         </ul>
         <ContactDetails />
       </footer>
       <StickyCta />
-      <AnalyticsConsent />
+      {analyticsAvailable && <AnalyticsConsent />}
     </>
   );
 }
