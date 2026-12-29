@@ -284,6 +284,16 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   second subscription (`CONFLICT`) and are rate-limited per tenant.
 - Tests use `@repo/payments/testing` (`makeMemoryBillingStore`, `makeFakePayments`).
 
+## Company website (`apps/mso-site`)
+
+- Content lives only in `core/src/content/`. Missing content is a labelled
+  `placeholder(...)`, pinned by `content.test.ts`. Never invent clients, quotes or numbers.
+- `core/src/deployment.ts` decides what a deployment may do. Production never becomes a
+  demo: preview mode needs `SITE_PREVIEW_MODE=1` **and** a non-production environment, and
+  `next.config.ts` stops a production build with missing configuration.
+- Alerts carry codes and references only, never what a visitor typed. Setup, runbook and
+  end-to-end tests: `apps/mso-site/README.md`.
+
 ## AI engine (`@repo/ai`)
 
 - Generic engine + module registry. Products define modules (`defineModule`) in their
