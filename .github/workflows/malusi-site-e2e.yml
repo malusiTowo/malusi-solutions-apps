@@ -52,6 +52,24 @@ jobs:
         env:
           E2E_MODE: ${{ matrix.mode }}
 
+      # The home page of the build just tested, as a phone would load it. Three runs, because
+      # one can be unlucky; the middle score of each category has to reach 90.
+      - name: Lighthouse
+        if: matrix.mode == 'live'
+        run: |
+          vp exec next start --port 3101 > /dev/null &
+          timeout 60 bash -c 'until curl -fso /dev/null http://localhost:3101; do sleep 1; done'
+          for run in 1 2 3; do
+            npx --yes lighthouse@13.9.1 http://localhost:3101 --quiet \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --chrome-flags="--headless=new" --output=json --output-path="/tmp/lighthouse-$run.json"
+          done
+          jq -s '[.[].categories | to_entries[]] | group_by(.key)
+            | map({ (.[0].key): (map(.value.score * 100 | round) | sort | .[1]) }) | add' \
+            /tmp/lighthouse-*.json | tee /tmp/lighthouse.json
+          { echo "### Lighthouse, home page"; echo '```json'; cat /tmp/lighthouse.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          jq -e 'all(.[]; . >= 90)' /tmp/lighthouse.json
+
       # Recordings of every flow, plus traces of any that failed. The services are fake.
       - name: Upload recordings and report
         if: ${{ !cancelled() }}

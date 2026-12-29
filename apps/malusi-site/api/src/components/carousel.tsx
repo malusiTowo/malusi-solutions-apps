@@ -102,6 +102,8 @@ export function Carousel({
             >
               <Link
                 href={href}
+                // Only the front sleeve's page is fetched ahead, by the link under the shelf.
+                prefetch={false}
                 draggable={false}
                 onClick={(event) => onSleeveClick(event, index)}
                 onFocus={(event) => {

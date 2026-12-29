@@ -17,7 +17,7 @@ export function Singles({ site: { categories, featured } }: { site: Site }) {
           const icon = icons.get(item.categorySlug);
           return (
             <li key={item.id} style={icon && sleeveStyle(icon)}>
-              <Link href={itemPath(item)}>
+              <Link href={itemPath(item)} prefetch={false}>
                 <Disc className={styles.single} />
                 <bdi>{item.title}</bdi>
               </Link>
