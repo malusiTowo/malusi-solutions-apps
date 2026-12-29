@@ -106,3 +106,6 @@ pnpm --filter @malusi-site/api e2e         # browser tests, needs `playwright in
 The browser tests make a real production build twice, as production and as a preview, and run
 it at desktop and phone sizes. Any console error or 5xx response fails them. Recordings land in
 `test-results/`, which is never committed. Set `E2E_SLOW_MO=250` to slow them down for viewing.
+
+The same CI job then starts that production build again and runs Lighthouse three times against
+the home page. The middle score of each category has to reach 90.
