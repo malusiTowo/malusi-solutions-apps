@@ -356,6 +356,8 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   Inputs are fingerprinted automatically (actual file reads, across workspace
   packages), so there is no `^topo`-style synthetic task and no manual `inputs` globs.
   Cached tasks run with a **filtered environment** — see Environment below.
+  The exception is Vercel, whose build command is `pnpm exec next build`: Vite Task can't
+  start a command on its build machines.
 - **Mutation testing** is StrykerJS via `pnpm test:mutation` (`tooling/mutation`), run
   on PRs by the separate `mutation.yml` workflow for changed production sources in the
   packages listed in `tooling/mutation/src/targets.ts`. It is report-only

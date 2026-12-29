@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm exec vp run --filter @mso-site/api build",
+  "buildCommand": "pnpm exec next build",
   "crons": [{ "path": "/api/cron/leads", "schedule": "17 3 * * *" }]
 }
