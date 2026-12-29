@@ -7,8 +7,6 @@ import { makeMsoSiteTestDatabase } from "../db/test-database";
 import { type ContactAlert, ContactAlerts } from "./alerts";
 import { LeadStoreLive } from "./leads";
 import { handleMaintenanceRequest, maintainLeads } from "./maintenance";
-import { rateLimiterLayer } from "./rate-limit";
-import { testConfig } from "./testing";
 
 let database: TestDatabase<MsoSiteSchema>;
 beforeAll(async () => {
@@ -42,8 +40,8 @@ describe("the daily job", () => {
 
     const result = await maintainLeads.pipe(
       Effect.provide(
-        Layer.merge(LeadStoreLive, rateLimiterLayer(testConfig.hashSecret)).pipe(
-          Layer.provide(testDatabaseLayer(Database, database)),
+        LeadStoreLive.pipe(
+          Layer.provideMerge(testDatabaseLayer(Database, database)),
           Layer.provideMerge(Layer.succeed(ContactAlerts, (alert) => void alerts.push(alert))),
         ),
       ),

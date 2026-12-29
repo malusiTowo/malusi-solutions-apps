@@ -4,13 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
     "./analytics": "./src/analytics.ts",
     "./contact": "./src/contact/index.ts",
     "./contact/limits": "./src/contact/limits.ts",
     "./contact/server": "./src/contact/server.ts",
     "./content": "./src/content/index.ts",
-    "./db": "./src/db/index.ts",
     "./deployment": "./src/deployment.ts"
   },
   "scripts": {
@@ -33,10 +31,8 @@
     "@tooling/typescript": "workspace:*",
     "@types/node": "22.13.9",
     "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
     "dotenv": "17.4.2",
     "drizzle-kit": "0.31.10",
-    "react-dom": "19.2.7",
     "typescript": "6.0.3"
   }
 }

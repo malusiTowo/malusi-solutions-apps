@@ -1,6 +1,6 @@
 /**
- * Every word on the site that Malusi may want to change. See the README next to
- * this product for which file holds what.
+ * Every word on the site that Malusi may want to change. `../../../api/README.md`
+ * says which file holds what.
  */
 export * from "./about";
 export * from "./budgets";

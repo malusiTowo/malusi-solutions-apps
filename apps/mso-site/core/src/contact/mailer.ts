@@ -47,9 +47,7 @@ const attempt = (client: EmailClient, message: SendEmailInput): Effect.Effect<vo
     }),
   );
 
-export const retryPolicy = Schedule.exponential("300 millis").pipe(
-  Schedule.intersect(Schedule.recurs(2)),
-);
+const retryPolicy = Schedule.exponential("300 millis").pipe(Schedule.intersect(Schedule.recurs(2)));
 
 export const leadMailerLayer = (
   client: EmailClient,

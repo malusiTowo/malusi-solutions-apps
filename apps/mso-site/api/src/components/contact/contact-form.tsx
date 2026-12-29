@@ -232,7 +232,7 @@ export function ContactForm({
       </div>
 
       {turnstileSiteKey !== undefined && ready && (
-        <div className={styles.check}>
+        <div>
           <Turnstile
             key={attempt}
             siteKey={turnstileSiteKey}

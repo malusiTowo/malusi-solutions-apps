@@ -63,7 +63,7 @@ const parseJson = (text: string): Either.Either<unknown, unknown> =>
 const clientAddress = (headers: Headers): string =>
   headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
-export interface ContactHandlerOptions {
+interface ContactHandlerOptions {
   readonly mode: ContactMode;
   readonly report: ReportAlert;
   /** Called only in live mode, so a preview never builds a service. */

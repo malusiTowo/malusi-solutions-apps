@@ -13,8 +13,6 @@ import { defineConfig } from "drizzle-kit";
 loadEnv({ path: fileURLToPath(new URL("../api/.env", import.meta.url)) });
 
 export default defineConfig({
-  // A relative path, not the `@mso-site/core/db` subpath: drizzle-kit bundles this
-  // file with esbuild and would not resolve the workspace exports map.
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",

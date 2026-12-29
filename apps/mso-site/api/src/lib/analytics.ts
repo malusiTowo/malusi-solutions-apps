@@ -8,7 +8,7 @@ import { env } from "~/env";
  */
 export const analyticsAvailable = env.NEXT_PUBLIC_POSTHOG_KEY !== undefined;
 
-export type AnalyticsChoice = "granted" | "denied";
+type AnalyticsChoice = "granted" | "denied";
 
 const STORAGE_KEY = "analytics-choice";
 const CHANGED = "analytics-choice-changed";

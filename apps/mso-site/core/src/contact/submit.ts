@@ -12,18 +12,19 @@ import {
   senderSubject,
 } from "./rate-limit";
 import type { ContactReply } from "./reply";
+import type { StorageError } from "./storage";
 import type { ContactSubmission } from "./submission";
 
 export type ContactServices = LeadStore | LeadMailer | RateLimiter | Challenge | ContactAlerts;
 
-export interface SubmitOptions {
+interface SubmitOptions {
   /** The sender's network address. Hashed for rate limiting, and never stored or logged. */
   readonly address: string;
   readonly sendConfirmation: boolean;
 }
 
 /** Scripts fill in the hidden field or answer instantly. The form itself does neither. */
-export const looksAutomated = (submission: ContactSubmission): boolean =>
+const looksAutomated = (submission: ContactSubmission): boolean =>
   submission.website !== "" || submission.elapsedMs < MIN_FILL_MS;
 
 const onChallengeError = (error: ChallengeError) =>
@@ -86,14 +87,12 @@ export const submitEnquiry = (
     const { website: _w, elapsedMs: _e, challenge: _c, submissionId, ...details } = submission;
     const lead = makeLead(details, submissionId, new Date(yield* Clock.currentTimeMillis));
     const store = yield* LeadStore;
+    const reportStorageFailure = ({ reason }: StorageError) =>
+      raise({ kind: "storage_failed", reason, reference: submissionId });
 
     const saved = yield* Effect.either(store.save(lead));
     if (Either.isLeft(saved)) {
-      yield* raise({
-        kind: "storage_failed",
-        reason: saved.left.reason,
-        reference: submissionId,
-      });
+      yield* reportStorageFailure(saved.left);
     } else if (saved.right === "duplicate") {
       return { status: "accepted" } as const;
     }
@@ -102,11 +101,7 @@ export const submitEnquiry = (
     if (Either.isRight(saved)) {
       yield* store
         .markDelivery(submissionId, notified ? "notified" : "undelivered")
-        .pipe(
-          Effect.catchTag("StorageError", (error) =>
-            raise({ kind: "storage_failed", reason: error.reason, reference: submissionId }),
-          ),
-        );
+        .pipe(Effect.catchTag("StorageError", reportStorageFailure));
     } else if (!notified) {
       return { status: "unavailable" } as const;
     }

@@ -4,14 +4,14 @@ import { databaseLayer } from "../db";
 import { type DeploymentEnv, isPreviewMode } from "../deployment";
 import { ContactAlerts, raise, type ReportAlert } from "./alerts";
 import { LeadStore, LeadStoreLive } from "./leads";
-import { RateLimiter, rateLimiterLayer } from "./rate-limit";
+import { deleteExpiredCounters } from "./rate-limit";
 
 /** The daily job: delete what is past its retention, and flag leads nobody was told about. */
 export const maintainLeads = Effect.gen(function* () {
   const leads = yield* LeadStore;
   const stuck = yield* leads.countStuck;
   if (stuck > 0) yield* raise({ kind: "lead_stuck", reason: `count_${stuck}` });
-  yield* (yield* RateLimiter).deleteExpired;
+  yield* deleteExpiredCounters;
   return { deleted: yield* leads.deleteExpired };
 });
 
@@ -33,10 +33,9 @@ export const handleMaintenanceRequest = async (
   if (isPreviewMode(env) || !secret || !url || !isAuthorized(request.headers, secret)) {
     return new Response(null, { status: 404 });
   }
-  const alerts = Layer.succeed(ContactAlerts, report);
-  const services = Layer.merge(LeadStoreLive, rateLimiterLayer(secret)).pipe(
-    Layer.provide(databaseLayer(url)),
-    Layer.provideMerge(alerts),
+  const services = Layer.merge(
+    Layer.succeed(ContactAlerts, report),
+    Layer.provideMerge(LeadStoreLive, databaseLayer(url)),
   );
   const exit = await Effect.runPromiseExit(maintainLeads.pipe(Effect.provide(services)));
   if (Exit.isSuccess(exit)) return Response.json(exit.value);

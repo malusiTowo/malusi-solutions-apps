@@ -11,7 +11,7 @@ import { EmailAddress } from "./contact/fields";
  */
 export type DeploymentEnv = Readonly<Record<string, string | undefined>>;
 
-export const isProduction = (env: DeploymentEnv): boolean => env.VERCEL_ENV === "production";
+const isProduction = (env: DeploymentEnv): boolean => env.VERCEL_ENV === "production";
 
 export const isPreviewMode = (env: DeploymentEnv): boolean =>
   env.SITE_PREVIEW_MODE === "1" &&

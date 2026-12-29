@@ -6,7 +6,7 @@ import { contactRateLimits, Database } from "../db";
 import { ContactAlerts, raise } from "./alerts";
 import { makeStorage, type StorageError } from "./storage";
 
-export interface RateLimit {
+interface RateLimit {
   readonly name: string;
   readonly max: number;
   readonly windowSeconds: number;
@@ -23,14 +23,13 @@ export const CONFIRMATION_LIMIT: RateLimit = {
   windowSeconds: 86_400,
 };
 
-export type RateLimitResult =
+type RateLimitResult =
   | { readonly allowed: true }
   | { readonly allowed: false; readonly retryAfterSeconds: number };
 
 interface RateLimiterShape {
   /** Count one use of `limit` by `subject`, and say whether it is still within bounds. */
   readonly hit: (limit: RateLimit, subject: string) => Effect.Effect<RateLimitResult>;
-  readonly deleteExpired: Effect.Effect<void, StorageError>;
 }
 
 export class RateLimiter extends Context.Tag("@mso-site/core/RateLimiter")<
@@ -58,6 +57,8 @@ const toResult = (limit: RateLimit, hits: number, retryAfterSeconds: number): Ra
   hits <= limit.max
     ? { allowed: true }
     : { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil(retryAfterSeconds)) };
+
+const UNSCOPED_BECAUSE = "rate-limit counters are shared by every visitor and hold no tenant data";
 
 const MAX_FALLBACK_KEYS = 5000;
 
@@ -92,10 +93,7 @@ export const rateLimiterLayer = (
   Layer.effect(
     RateLimiter,
     Effect.gen(function* () {
-      const run = makeStorage(
-        yield* Database,
-        "rate-limit counters are shared by every visitor and hold no tenant data",
-      );
+      const run = makeStorage(yield* Database, UNSCOPED_BECAUSE);
       const report = yield* ContactAlerts;
       const countLocally = makeFallbackCounter();
 
@@ -126,9 +124,16 @@ export const rateLimiterLayer = (
             Effect.provideService(ContactAlerts, report),
           );
         },
-        deleteExpired: run("rateLimit.deleteExpired", (db) =>
-          db.delete(contactRateLimits).where(lt(contactRateLimits.windowEndsAt, sql`now()`)),
-        ).pipe(Effect.asVoid),
       };
     }),
   );
+
+/** Counters whose window has closed say nothing any more. */
+export const deleteExpiredCounters: Effect.Effect<void, StorageError, Database> = Effect.gen(
+  function* () {
+    const run = makeStorage(yield* Database, UNSCOPED_BECAUSE);
+    yield* run("rateLimit.deleteExpired", (db) =>
+      db.delete(contactRateLimits).where(lt(contactRateLimits.windowEndsAt, sql`now()`)),
+    );
+  },
+);

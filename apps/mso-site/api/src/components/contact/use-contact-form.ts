@@ -5,18 +5,18 @@ import { analytics } from "~/lib/analytics";
 import { loadRules, type SendResult, sendEnquiry } from "./send-enquiry";
 
 /** What is in the form right now, before any rule has looked at it. */
-export type Draft = Readonly<Record<Exclude<ContactField, "consent"> | "website", string>> & {
+type Draft = Readonly<Record<Exclude<ContactField, "consent"> | "website", string>> & {
   readonly consent: boolean;
 };
 
 export type Failure = Exclude<SendResult, { status: "accepted" | "demo" | "invalid" }>;
 
-export type FormState =
+type FormState =
   | { readonly kind: "editing"; readonly failure?: Failure }
   | { readonly kind: "sending" }
   | { readonly kind: "done"; readonly demo: boolean };
 
-export const emptyDraft: Draft = {
+const emptyDraft: Draft = {
   name: "",
   email: "",
   company: "",
