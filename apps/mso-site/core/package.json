@@ -1,0 +1,23 @@
+{
+  "name": "@mso-site/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./content": "./src/content/index.ts",
+    "./enquiry": "./src/enquiry/index.ts"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "effect": "3.22.6"
+  },
+  "devDependencies": {
+    "@tooling/typescript": "workspace:*",
+    "@types/node": "22.13.9",
+    "typescript": "6.0.3"
+  }
+}

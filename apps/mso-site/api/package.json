@@ -1,0 +1,39 @@
+{
+  "name": "@mso-site/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3010",
+    "start": "next start --port 3010",
+    "clean": "rm -rf .next node_modules"
+  },
+  "dependencies": {
+    "@fontsource-variable/albert-sans": "6.0.0",
+    "@fontsource-variable/archivo": "6.0.1",
+    "@fontsource-variable/besley": "6.0.0",
+    "@fontsource-variable/figtree": "6.0.0",
+    "@fontsource-variable/gabarito": "6.0.0",
+    "@fontsource-variable/mona-sans": "6.0.1",
+    "@fontsource-variable/newsreader": "6.0.2",
+    "@fontsource-variable/overpass": "6.0.1",
+    "@fontsource-variable/schibsted-grotesk": "6.0.1",
+    "@fontsource-variable/ysabeau": "6.0.1",
+    "@mso-site/core": "workspace:*",
+    "@t3-oss/env-nextjs": "0.13.11",
+    "effect": "3.22.6",
+    "lucide-react": "1.23.0",
+    "matter-js": "0.20.0",
+    "next": "16.5.3",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@tooling/typescript": "workspace:*",
+    "@types/matter-js": "0.20.2",
+    "@types/node": "22.13.9",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,311 @@
+.bar {
+  --focus: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-height: 48px;
+  padding: 0 clamp(8px, 2vw, 20px);
+  background: #232326;
+  color: #f4f4f5;
+  font:
+    500 0.875rem/1.4 "Schibsted Grotesk Variable",
+    sans-serif;
+}
+
+.bar :focus-visible {
+  outline-offset: -3px;
+}
+
+.title {
+  display: none;
+  padding: 6px 0;
+  text-decoration: none;
+  color: #c9c9cf;
+}
+
+.title:hover {
+  color: #fff;
+}
+
+/* All eight names once there's room for them; a stepper and a list until then. */
+.directions {
+  display: none;
+  gap: 2px;
+}
+
+.stepper {
+  display: flex;
+  min-width: 0;
+}
+
+.directions a,
+.stepper a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 34px;
+  height: 36px;
+  border-radius: 6px;
+  color: #d6d6db;
+  text-decoration: none;
+}
+
+.directions a {
+  padding: 0 9px;
+}
+
+.directions a:hover,
+.stepper a:hover {
+  background: #38383d;
+}
+
+.directions a[aria-current] {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+.page {
+  min-width: 0;
+}
+
+.page select,
+.stepper select {
+  width: 100%;
+  height: 36px;
+  max-width: 108px;
+  padding: 0 6px;
+  border: 1px solid #5b5b63;
+  border-radius: 6px;
+  background: #232326;
+  color: inherit;
+  text-overflow: ellipsis;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.stepper select {
+  max-width: 112px;
+}
+
+.tool {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+
+.tool > span {
+  display: none;
+}
+
+.tool:hover {
+  background: #38383d;
+}
+
+.tool[aria-pressed="true"],
+.tool[aria-expanded="true"] {
+  background: #ffd84d;
+  color: #18181b;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #54545c;
+  color: #fff;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool .count {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+}
+
+.panel {
+  flex: 0 0 100%;
+  max-height: 46dvh;
+  padding: 12px 0;
+  overflow-y: auto;
+  border-top: 1px solid #45454c;
+  color: #e4e4e7;
+}
+
+.panel button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #6b6b74;
+  border-radius: 6px;
+  background: none;
+  white-space: nowrap;
+}
+
+.panel button:hover {
+  background: #38383d;
+}
+
+.panel .primary {
+  border-color: #ffd84d;
+  background: #ffd84d;
+  color: #18181b;
+}
+
+.panel .primary:hover {
+  background: #ffe37f;
+}
+
+.panel .primary:disabled {
+  border-color: #6b6b74;
+  background: none;
+  color: #b5b5bd;
+  cursor: not-allowed;
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+.compose {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.compose textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #8a8a94;
+  border-radius: 6px;
+  background: #fff;
+  color: #18181b;
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notes {
+  margin-top: 12px;
+}
+
+.notes li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #45454c;
+}
+
+.noteText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.noteMeta {
+  color: #b5b5bd;
+  overflow-wrap: anywhere;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.outline {
+  position: absolute;
+  border: 2px solid #ffd84d;
+  outline: 2px solid #18181b;
+  border-radius: 4px;
+}
+
+.pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid #18181b;
+  border-radius: 50%;
+  background: #ffd84d;
+  color: #18181b;
+  font:
+    700 0.75rem/1 "Schibsted Grotesk Variable",
+    sans-serif;
+}
+
+:global(html[data-commenting] body *) {
+  cursor: crosshair;
+}
+
+:global(html[data-commenting] [data-prototype-bar] *) {
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .bar {
+    column-gap: 12px;
+  }
+
+  .title,
+  .tool > span {
+    display: inline;
+  }
+
+  .tool .count {
+    position: static;
+  }
+
+  .page select,
+  .stepper select {
+    max-width: none;
+  }
+
+  .compose {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+@media (min-width: 1240px) {
+  .directions {
+    display: flex;
+  }
+
+  .stepper {
+    display: none;
+  }
+}
