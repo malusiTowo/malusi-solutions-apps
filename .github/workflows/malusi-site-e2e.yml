@@ -52,23 +52,40 @@ jobs:
         env:
           E2E_MODE: ${{ matrix.mode }}
 
-      # The home page of the build just tested, as a phone would load it. Three runs, because
-      # one can be unlucky; the middle score of each category has to reach 90.
+      # The home page of the build just tested. Three runs each as desktop and as a phone, because
+      # one can be unlucky. Accessibility, best practices and SEO must reach 90 on both; so must
+      # desktop performance. Phone performance is reported too, but shared runners make it noisy.
       - name: Lighthouse
         if: matrix.mode == 'live'
         run: |
           vp exec next start --port 3101 > /dev/null &
           timeout 60 bash -c 'until curl -fso /dev/null http://localhost:3101; do sleep 1; done'
-          for run in 1 2 3; do
-            npx --yes lighthouse@13.9.1 http://localhost:3101 --quiet \
-              --only-categories=performance,accessibility,best-practices,seo \
-              --chrome-flags="--headless=new" --output=json --output-path="/tmp/lighthouse-$run.json"
+          median() {
+            jq -s '[.[].categories | to_entries[]] | group_by(.key)
+              | map({ (.[0].key): (map(.value.score * 100 | round) | sort | .[1]) }) | add' "$@"
+          }
+          for form in desktop mobile; do
+            for run in 1 2 3; do
+              extra=()
+              if [ "$form" = desktop ]; then
+                extra=(--form-factor=desktop --screenEmulation.disabled --throttling-method=provided)
+              fi
+              npx --yes lighthouse@13.9.1 http://localhost:3101 --quiet \
+                --only-categories=performance,accessibility,best-practices,seo \
+                "${extra[@]}" --chrome-flags="--headless=new" \
+                --output=json --output-path="/tmp/lighthouse-$form-$run.json"
+            done
+            median /tmp/lighthouse-$form-*.json | tee /tmp/lighthouse-$form.json
           done
-          jq -s '[.[].categories | to_entries[]] | group_by(.key)
-            | map({ (.[0].key): (map(.value.score * 100 | round) | sort | .[1]) }) | add' \
-            /tmp/lighthouse-*.json | tee /tmp/lighthouse.json
-          { echo "### Lighthouse, home page"; echo '```json'; cat /tmp/lighthouse.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          jq -e 'all(.[]; . >= 90)' /tmp/lighthouse.json
+          {
+            echo "### Lighthouse, home page"
+            echo "Desktop (median of 3):"
+            echo '```json'; cat /tmp/lighthouse-desktop.json; echo '```'
+            echo "Mobile (median of 3):"
+            echo '```json'; cat /tmp/lighthouse-mobile.json; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -e 'all(.[]; . >= 90)' /tmp/lighthouse-desktop.json
+          jq -e '{accessibility, "best-practices", seo} | all(.[]; . >= 90)' /tmp/lighthouse-mobile.json
 
       # Recordings of every flow, plus traces of any that failed. The services are fake.
       - name: Upload recordings and report

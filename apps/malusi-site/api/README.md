@@ -107,5 +107,6 @@ The browser tests make a real production build twice, as production and as a pre
 it at desktop and phone sizes. Any console error or 5xx response fails them. Recordings land in
 `test-results/`, which is never committed. Set `E2E_SLOW_MO=250` to slow them down for viewing.
 
-The same CI job then starts that production build again and runs Lighthouse three times against
-the home page. The middle score of each category has to reach 90.
+The same CI job then starts that production build again and runs Lighthouse three times each as
+desktop and as a phone. Accessibility, best practices and SEO must reach 90 on both; so must
+desktop performance. Phone performance is reported too.
