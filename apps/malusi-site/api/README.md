@@ -108,5 +108,4 @@ it at desktop and phone sizes. Any console error or 5xx response fails them. Rec
 `test-results/`, which is never committed. Set `E2E_SLOW_MO=250` to slow them down for viewing.
 
 The same CI job then starts that production build again and runs Lighthouse three times each as
-desktop and as a phone. Accessibility, best practices and SEO must reach 90 on both; so must
-desktop performance. Phone performance is reported too.
+desktop and as a phone. The middle score of each category has to reach 90.

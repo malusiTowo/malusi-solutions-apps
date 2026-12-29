@@ -53,8 +53,7 @@ jobs:
           E2E_MODE: ${{ matrix.mode }}
 
       # The home page of the build just tested. Three runs each as desktop and as a phone, because
-      # one can be unlucky. Accessibility, best practices and SEO must reach 90 on both; so must
-      # desktop performance. Phone performance is reported too, but shared runners make it noisy.
+      # one can be unlucky. The middle score of each category has to reach 90.
       - name: Lighthouse
         if: matrix.mode == 'live'
         run: |
@@ -85,7 +84,7 @@ jobs:
             echo '```json'; cat /tmp/lighthouse-mobile.json; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           jq -e 'all(.[]; . >= 90)' /tmp/lighthouse-desktop.json
-          jq -e '{accessibility, "best-practices", seo} | all(.[]; . >= 90)' /tmp/lighthouse-mobile.json
+          jq -e 'all(.[]; . >= 90)' /tmp/lighthouse-mobile.json
 
       # Recordings of every flow, plus traces of any that failed. The services are fake.
       - name: Upload recordings and report
