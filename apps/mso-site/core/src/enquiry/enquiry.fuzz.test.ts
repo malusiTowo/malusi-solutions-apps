@@ -1,5 +1,5 @@
 import { Effect, Either } from "effect";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { emptyEnquiry, MESSAGE_MAX_LENGTH, validateEnquiry } from "./index";
 
