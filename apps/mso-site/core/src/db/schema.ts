@@ -1,5 +1,5 @@
 import { index, integer, pgTable, primaryKey, text, timestamp, uuid } from "@repo/db/pg";
-import { BudgetOptions } from "../contact/fields";
+import { BudgetOptions } from "../content/budgets";
 import { ServiceSlugs } from "../content/services";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });

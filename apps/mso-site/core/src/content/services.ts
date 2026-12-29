@@ -30,9 +30,9 @@ export const services: readonly Service[] = [
     noun: "a mobile app",
     summary:
       "Apps for iOS and Android, for the people who do their work or their buying on a phone.",
-    headline: "Put the job in people's pockets.",
+    headline: "Put the job in people’s pockets.",
     intro:
-      "A mobile app earns its place when people need it often, on the move, or with a phone's camera, location and notifications to hand.",
+      "A mobile app earns its place when people need it often, on the move, or with a phone’s camera, location and notifications to hand.",
     fits: [
       "Your customers or staff do the job from a phone",
       "It has to keep working when the signal drops",
@@ -59,7 +59,7 @@ export const services: readonly Service[] = [
       "Portals, dashboards and products that run in a browser, for customers, partners or staff.",
     headline: "Give everyone the same way in.",
     intro:
-      "A web app suits work that several people share: they sign in, see what's current, and get something done without installing anything.",
+      "A web app suits work that several people share: they sign in, see what’s current, and get something done without installing anything.",
     fits: [
       "People need to sign in and act, not only read",
       "Several teams depend on the same information",
@@ -93,7 +93,7 @@ export const services: readonly Service[] = [
       { title: "Workflow review", detail: "Where the time goes now, step by step." },
       {
         title: "Rules or AI",
-        detail: "Plain rules where they're enough, and AI only where they aren't.",
+        detail: "Plain rules where they’re enough, and AI only where they aren’t.",
       },
       { title: "Integration", detail: "Connected to the inboxes, files and tools already in use." },
       { title: "Human review", detail: "Unclear cases go to a person, with the reason shown." },
@@ -103,13 +103,13 @@ export const services: readonly Service[] = [
     slug: "bespoke-systems",
     name: "Bespoke systems",
     noun: "a bespoke system",
-    summary: "Internal software shaped to a process that off-the-shelf products don't fit.",
+    summary: "Internal software shaped to a process that off-the-shelf products don’t fit.",
     headline: "Software that fits the way you already work.",
     intro:
       "When a process is particular to your business, bending it to fit a standard product costs more than it saves. A bespoke system starts from the process.",
     fits: [
-      "You've outgrown the tools you started with",
-      "Your process doesn't match any product you've tried",
+      "You’ve outgrown the tools you started with",
+      "Your process doesn’t match any product you’ve tried",
       "Several disconnected tools need to act as one",
     ],
     includes: [

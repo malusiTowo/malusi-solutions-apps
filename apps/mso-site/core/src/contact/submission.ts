@@ -1,9 +1,6 @@
 import { Either, ParseResult, Schema } from "effect";
 import { ContactFields, type FieldErrors, isContactField } from "./fields";
 
-/** Nobody reads the page and fills in the form faster than this. The form waits it out. */
-export const MIN_FILL_MS = 3000;
-
 export const ContactSubmission = Schema.Struct({
   ...ContactFields.fields,
   /** Honeypot: hidden from people, so only a script fills it in. */

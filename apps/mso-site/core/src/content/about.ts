@@ -9,7 +9,7 @@ interface About {
 export const about: About = {
   story: placeholder(
     "Company story",
-    "Why the company exists, who it works with, and what it will and won't take on.",
+    "Why the company exists, who it works with, and what it will and won’t take on.",
   ),
   founder: {
     name: placeholder("Founder name"),

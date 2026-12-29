@@ -5,6 +5,7 @@
 export * from "./about";
 export * from "./budgets";
 export * from "./company";
+export * from "./drafts";
 export * from "./faqs";
 export * from "./legal";
 export * from "./placeholder";

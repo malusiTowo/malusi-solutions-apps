@@ -1,11 +1,7 @@
 import { Schema } from "effect";
+import { BudgetOptions } from "../content/budgets";
 import { ServiceSlugs } from "../content/services";
-
-export const MESSAGE_MAX_LENGTH = 5000;
-
-/** No price ranges have been supplied, so all but the first are labelled slots. */
-export const BudgetOptions = ["unsure", "range-1", "range-2", "range-3"] as const;
-export type BudgetOption = (typeof BudgetOptions)[number];
+import { MESSAGE_MAX_LENGTH } from "./limits";
 
 /**
  * Name, email and company reach email headers and an inbox list. Line breaks and

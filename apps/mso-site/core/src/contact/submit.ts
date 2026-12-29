@@ -2,6 +2,7 @@ import { Clock, Effect, Either } from "effect";
 import { type ContactAlerts, raise } from "./alerts";
 import { Challenge, type ChallengeError } from "./challenge";
 import { type Lead, LeadStore, makeLead } from "./leads";
+import { MIN_FILL_MS } from "./limits";
 import { LeadMailer, MailError } from "./mailer";
 import {
   CONFIRMATION_LIMIT,
@@ -11,7 +12,7 @@ import {
   senderSubject,
 } from "./rate-limit";
 import type { ContactReply } from "./reply";
-import { type ContactSubmission, MIN_FILL_MS } from "./submission";
+import type { ContactSubmission } from "./submission";
 
 export type ContactServices = LeadStore | LeadMailer | RateLimiter | Challenge | ContactAlerts;
 

@@ -1,7 +1,7 @@
 import { Either } from "effect";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { MESSAGE_MAX_LENGTH } from "./fields";
+import { MESSAGE_MAX_LENGTH } from "./limits";
 import { decodeSubmission } from "./submission";
 import { validRequest } from "./testing";
 

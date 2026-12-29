@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./analytics": "./src/analytics.ts",
     "./contact": "./src/contact/index.ts",
+    "./contact/limits": "./src/contact/limits.ts",
     "./contact/server": "./src/contact/server.ts",
     "./content": "./src/content/index.ts",
     "./db": "./src/db/index.ts",
@@ -21,7 +22,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/analytics": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
     "drizzle-orm": "0.45.2",

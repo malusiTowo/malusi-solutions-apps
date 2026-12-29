@@ -16,7 +16,7 @@ export const faqs: readonly Faq[] = [
   {
     id: "time",
     question: "How long does it take?",
-    answer: placeholder("Answer", "What decides the timeline and when there's something to try."),
+    answer: placeholder("Answer", "What decides the timeline and when there’s something to try."),
   },
   {
     id: "existing",
@@ -25,7 +25,7 @@ export const faqs: readonly Faq[] = [
   },
   {
     id: "ownership",
-    question: "Who owns the code when it's finished?",
+    question: "Who owns the code when it’s finished?",
     answer: placeholder("Answer", "Ownership, licences and access to the accounts."),
   },
   {
