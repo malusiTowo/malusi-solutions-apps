@@ -37,15 +37,17 @@ export function MobileMenu({ locale }: { locale: Locale }) {
         <X aria-hidden size={20} data-icon="close" />
         {ui.shell.menu}
       </summary>
-      <nav aria-label={ui.shell.mainNav}>
-        <NavLinks locale={locale} onNavigate={close} />
-        <Link href={contactPath(locale)} onClick={close} data-cta="menu">
-          {ui.cta.startProject}
-        </Link>
+      <div className={styles.menuPanel}>
+        <nav aria-label={ui.shell.mainNav}>
+          <NavLinks locale={locale} onNavigate={close} />
+          <Link href={contactPath(locale)} onClick={close} data-cta="menu">
+            {ui.cta.startProject}
+          </Link>
+        </nav>
         <Suspense fallback={null}>
           <LanguageSwitcher locale={locale} label={ui.languageSwitcher.label} onNavigate={close} />
         </Suspense>
-      </nav>
+      </div>
     </details>
   );
 }

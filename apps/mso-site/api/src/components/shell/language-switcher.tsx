@@ -27,13 +27,15 @@ export function LanguageSwitcher({
       <ul>
         {Locales.map((code) => {
           const current = code === locale;
+          const href = switchLocalePath(code, pathname, suffix) || "/";
           return (
             <li key={code}>
               <Link
-                href={switchLocalePath(code, pathname, suffix)}
+                href={href}
                 hrefLang={code === "zh" ? "zh-Hans" : code}
                 lang={code === "zh" ? "zh-Hans" : code}
                 aria-current={current ? "true" : undefined}
+                prefetch={false}
                 onClick={onNavigate}
               >
                 {localeNativeNames[code]}

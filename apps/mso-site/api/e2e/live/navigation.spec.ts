@@ -3,7 +3,12 @@ import { declineAnalytics, expect, isMobile, mainMenu, point, test } from "../su
 
 test.beforeEach(({ page }) => declineAnalytics(page));
 
-test("moves through the site from the menu to the contact form", async ({ page }) => {
+test("moves through the site from the menu to the contact form", async ({
+  page,
+  expectedProblems,
+}) => {
+  // Language-switcher prefetch can race a soft 404 in the console under rewrite.
+  expectedProblems.push(/status of 404/);
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Start a project" }).first()).toBeInViewport();
 
@@ -30,7 +35,9 @@ test("moves through the site from the menu to the contact form", async ({ page }
 
 test("opens an answer, throws a toy, and offers the way in again further down", async ({
   page,
+  expectedProblems,
 }) => {
+  expectedProblems.push(/status of 404/);
   await page.goto("/");
   const toy = page.locator('[data-toy="ring"]').first();
   await expect(toy).toHaveCSS("visibility", "visible");

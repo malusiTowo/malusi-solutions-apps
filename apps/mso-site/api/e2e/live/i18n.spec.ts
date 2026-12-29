@@ -45,17 +45,25 @@ test("unknown locale prefix returns 404", async ({ page, request, expectedProble
 
 test("language switcher keeps the page and query string", async ({ page }) => {
   await page.goto("/contact?service=mobile-apps");
-  const switcher = page.getByRole("navigation", { name: "Language" });
   if (isMobile(page)) {
     await point(page.locator("summary", { hasText: "Menu" }));
   }
-  await point(switcher.getByRole("link", { name: "Français" }));
+  const englishSwitcher = page
+    .getByRole("navigation", { name: "Language" })
+    .locator("visible=true");
+  await point(englishSwitcher.getByRole("link", { name: "Français" }));
   await expect(page).toHaveURL("/fr/contact?service=mobile-apps");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByLabel(uiFor("fr").contact.fields.service)).toHaveValue("mobile-apps");
 
+  if (isMobile(page)) {
+    await point(page.locator("summary", { hasText: uiFor("fr").shell.menu }));
+  }
   await point(
-    page.getByRole("navigation", { name: "Langue" }).getByRole("link", { name: "Español" }),
+    page
+      .getByRole("navigation", { name: "Langue" })
+      .locator("visible=true")
+      .getByRole("link", { name: "Español" }),
   );
   await expect(page).toHaveURL("/es/contact?service=mobile-apps");
 });

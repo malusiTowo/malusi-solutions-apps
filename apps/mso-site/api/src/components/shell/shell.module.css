@@ -111,15 +111,20 @@
   display: block;
 }
 
-.menu nav {
+.menuPanel {
   position: absolute;
   inset: 72px 0 auto;
   display: grid;
+  gap: 8px;
   max-height: calc(100dvh - 72px - 3 * var(--gap));
   padding: 18px 26px 24px;
   overflow-y: auto;
   border-radius: 32px;
   background: var(--ink);
+}
+
+.menu nav {
+  display: grid;
 }
 
 .menu nav a {
