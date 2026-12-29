@@ -1,0 +1,59 @@
+.machine {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.machine [data-part] {
+  transition: transform 0.7s var(--ease);
+}
+
+.machine[data-service="bespoke-systems"] [data-part="a"] {
+  transform: translate(-14px, -8px);
+}
+
+.machine[data-service="bespoke-systems"] [data-part="b"] {
+  transform: translate(16px, -10px);
+}
+
+.machine[data-service="bespoke-systems"] [data-part="c"] {
+  transform: translate(-10px, 10px);
+}
+
+.machine[data-service="bespoke-systems"] [data-part="d"] {
+  transform: translate(18px, 12px);
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="bespoke-systems"] [data-part] {
+  transform: none;
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="mobile-apps"] [data-part="a"] {
+  transform: translateX(56px);
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="mobile-apps"] [data-part="b"] {
+  transform: translateX(-66px);
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="mobile-apps"] [data-part="c"] {
+  transform: scale(1.25);
+  transform-origin: 200px 222px;
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="web-apps"] [data-part="a"] {
+  transform: translate(-34px, 20px);
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="web-apps"] [data-part="c"] {
+  transform: translate(34px, -20px);
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="ai-automation"] [data-part="a"] {
+  transform: translateX(58px);
+}
+
+a:is(:hover, :focus-visible) .machine[data-service="ai-automation"] [data-part="c"] {
+  transform: translateX(22px);
+}

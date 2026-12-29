@@ -1,0 +1,50 @@
+/* Two speech bubbles */
+.quotes {
+  margin-bottom: 28px;
+}
+
+.quotes figure {
+  position: relative;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--yellow);
+}
+
+.quotes figure:nth-of-type(2) {
+  margin-top: 28px;
+  background: var(--pink);
+}
+
+.quotes figure::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 72px;
+  width: 58px;
+  height: 36px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.quotes figure:nth-of-type(2)::after {
+  right: 72px;
+  left: auto;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.quotes blockquote {
+  font-size: clamp(1.875rem, 3.2vw, 3rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+}
+
+.quotes figcaption {
+  margin-top: 24px;
+}
+
+@media (min-width: 900px) {
+  .quotes {
+    grid-template-columns: 7fr 5fr;
+  }
+}

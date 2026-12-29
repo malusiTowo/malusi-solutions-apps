@@ -1,0 +1,56 @@
+.note {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--yellow);
+}
+
+@media (min-width: 900px) {
+  .services {
+    grid-template-columns: repeat(12, 1fr);
+  }
+
+  .note {
+    grid-column: span 4;
+  }
+
+  .services > [data-service="ai-automation"] {
+    grid-column: span 8;
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .services > [data-service="ai-automation"] > span {
+    flex: 0 0 40%;
+    align-self: flex-start;
+  }
+
+  .services > [data-service="mobile-apps"] {
+    grid-column: span 5;
+  }
+
+  .services > [data-service="web-apps"] {
+    grid-column: span 7;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .services > [data-service="web-apps"] > span {
+    flex: 0 0 38%;
+    align-self: flex-start;
+  }
+
+  .services > [data-service="bespoke-systems"] {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .services > [data-service="bespoke-systems"] > svg {
+    width: 420px;
+    margin-right: 6vw;
+  }
+}

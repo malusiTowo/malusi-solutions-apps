@@ -1,0 +1,66 @@
+.faq {
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.head {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 20px;
+}
+
+.head a {
+  padding: 8px 0;
+  font-weight: 650;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.list details {
+  border-radius: 34px;
+  background: var(--mist);
+  transition: background-color 0.2s;
+}
+
+.list details:is([open], :hover) {
+  background: var(--yellow);
+}
+
+.list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 12px 28px;
+  border-radius: 34px;
+  font-size: clamp(1.1875rem, 1.7vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.list summary svg {
+  flex: none;
+  transition: rotate 0.35s var(--ease);
+}
+
+.list details[open] summary svg {
+  rotate: 180deg;
+}
+
+.list p {
+  max-width: 44em;
+  padding: 0 28px 26px;
+}
+
+@media (min-width: 900px) {
+  .preview {
+    grid-template-columns: 5fr 7fr;
+    gap: 32px;
+  }
+}

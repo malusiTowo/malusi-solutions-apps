@@ -1,0 +1,53 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--tile);
+  color: var(--on-tile);
+  text-decoration: none;
+}
+
+.tile:focus-visible {
+  outline-color: var(--on-tile);
+  outline-offset: -8px;
+}
+
+.tile > span {
+  display: grid;
+  gap: 10px;
+}
+
+.tile strong {
+  font-size: clamp(2.25rem, 3.8vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.tile > span > span {
+  max-width: 22em;
+}
+
+.colours[data-service="ai-automation"] {
+  --tile: var(--violet);
+  --on-tile: var(--white);
+}
+
+.colours[data-service="mobile-apps"] {
+  --tile: var(--green);
+  --on-tile: var(--white);
+}
+
+.colours[data-service="web-apps"] {
+  --tile: var(--white);
+  --on-tile: var(--ink);
+}
+
+.colours[data-service="bespoke-systems"] {
+  --tile: var(--orange);
+  --on-tile: var(--ink);
+}

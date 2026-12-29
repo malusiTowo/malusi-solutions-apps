@@ -1,0 +1,32 @@
+.pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--white);
+}
+
+.pitch h1 {
+  font-size: clamp(3.125rem, 6.9vw, 6.5rem);
+}
+
+.lead {
+  max-width: 27em;
+  margin-bottom: 24px;
+  font-size: clamp(1.1875rem, 1.7vw, 1.5rem);
+  line-height: 1.35;
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 7fr 5fr;
+    min-height: clamp(520px, calc(100dvh - var(--header) - 4 * var(--gap)), 860px);
+  }
+
+  .hero .pit {
+    height: auto;
+    min-height: 420px;
+  }
+}

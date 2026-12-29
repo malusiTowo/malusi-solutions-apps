@@ -1,0 +1,3 @@
+# Playwright output. Recordings are never committed.
+playwright-report/
+test-results/

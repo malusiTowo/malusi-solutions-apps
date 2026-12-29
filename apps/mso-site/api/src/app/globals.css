@@ -1,0 +1,157 @@
+:root {
+  --lilac: #d9c8ff;
+  --mist: #ece3ff;
+  --ink: #28104f;
+  --plum: #47298a;
+  --violet: #6a35e0;
+  --mauve: #8a6bd0;
+  --green: #0a7f42;
+  --green-deep: #06602f;
+  --pink: #ff9ad0;
+  --orange: #ff7b33;
+  --yellow: #ffd84a;
+  --white: #fff;
+  --error: #b01252;
+
+  /* Everything is a tile: one gap between them, one radius, one inner margin. */
+  --gap: clamp(8px, 0.9vw, 14px);
+  --round: clamp(24px, 2.8vw, 44px);
+  --pad: clamp(22px, 3vw, 48px);
+  --header: 64px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --focus: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header) + 2 * var(--gap));
+}
+
+body {
+  margin: 0;
+  padding: var(--gap);
+  overflow-x: clip;
+  background: var(--lilac);
+  color: var(--ink);
+  font:
+    450 1.1875rem/1.45 var(--font-gabarito),
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+
+h2 {
+  font-size: clamp(2.375rem, 4.8vw, 4.5rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+summary {
+  cursor: pointer;
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
