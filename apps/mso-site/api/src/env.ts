@@ -1,7 +1,22 @@
 import { createEnv } from "@t3-oss/env-nextjs";
-import { Schema } from "effect";
 
-const text = Schema.standardSchemaV1(Schema.UndefinedOr(Schema.String));
+type Text = string | undefined;
+
+/**
+ * Any text, or nothing. Written by hand instead of with Effect Schema because browser
+ * code imports this file, and Effect would then be downloaded on every page.
+ */
+const text = {
+  "~standard": {
+    version: 1 as const,
+    vendor: "mso-site",
+    validate: (value: unknown) =>
+      value === undefined || typeof value === "string"
+        ? { value }
+        : { issues: [{ message: "Expected text" }] },
+    types: undefined as { readonly input: Text; readonly output: Text } | undefined,
+  },
+};
 
 /**
  * Typed environment. Import from `~/env` instead of `process.env`.

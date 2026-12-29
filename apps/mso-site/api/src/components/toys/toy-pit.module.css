@@ -14,6 +14,8 @@
   max-width: none;
   overflow: visible;
   visibility: hidden;
+  /* A layer each, so moving a toy never repaints the page. */
+  will-change: transform;
   pointer-events: none;
   touch-action: pan-y;
 }

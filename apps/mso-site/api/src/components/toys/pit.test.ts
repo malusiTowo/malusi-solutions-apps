@@ -46,3 +46,20 @@ describe.each([
     pit.destroy();
   });
 });
+
+it("can start from a pile that has already settled, and leaves it where it was", () => {
+  const recorded = createPit(toys, 480, 560);
+  settle(recorded);
+  const live = createPit(toys, 480, 560, recorded.poses());
+  for (const [index, pose] of live.poses().entries()) {
+    const before = recorded.poses()[index]!;
+    expect(pose.x).toBeCloseTo(before.x);
+    expect(pose.y).toBeCloseTo(before.y);
+    expect(pose.angle).toBeCloseTo(before.angle);
+  }
+  settle(live);
+  for (const [index, pose] of live.poses().entries()) {
+    const before = recorded.poses()[index]!;
+    expect(Math.hypot(pose.x - before.x, pose.y - before.y)).toBeLessThan(12);
+  }
+});

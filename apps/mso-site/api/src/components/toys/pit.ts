@@ -82,8 +82,16 @@ const buildBody = (toy: Toy, x: number, y: number, unit: number): Body => {
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 
-/** A pit of the given size with the toys above it, ready to fall in. */
-export const createPit = (toys: readonly Toy[], width: number, height: number): Pit => {
+/**
+ * A pit of the given size, with the toys lying at `start` or, without one, above the
+ * box and ready to fall in.
+ */
+export const createPit = (
+  toys: readonly Toy[],
+  width: number,
+  height: number,
+  start?: readonly Pose[],
+): Pit => {
   const unit = Math.sqrt(width * height) / (toys.length > 6 ? 5.1 : 4.4);
   const engine = Engine.create({ enableSleeping: true });
   const wall = { isStatic: true, friction: 0.6 };
@@ -101,7 +109,11 @@ export const createPit = (toys: readonly Toy[], width: number, height: number): 
       x: body.position.x - body.bounds.min.x,
       y: body.position.y - body.bounds.min.y,
     };
-    Bodied.setAngle(body, ((index % 5) - 2) * 0.35);
+    const pose = start?.[index];
+    Bodied.setAngle(body, pose?.angle ?? ((index % 5) - 2) * 0.35);
+    if (pose !== undefined) {
+      Bodied.setPosition(body, { x: pose.x + origin.x, y: pose.y + origin.y });
+    }
     Composite.add(engine.world, body);
     return { body, origin };
   });

@@ -1,7 +1,8 @@
 "use client";
 
 import { type PointerEvent, useEffect, useRef } from "react";
-import type { Pit } from "./pit";
+import { requestDrop } from "./request-drop";
+import { createScene, type Scene } from "./scene";
 import { StillPit } from "./still-pit";
 import { ToyArt } from "./toy-art";
 import styles from "./toy-pit.module.css";
@@ -19,7 +20,7 @@ const whenIdle = (run: () => void): (() => void) => {
 /**
  * Toy blocks to pick up and throw. Decoration only, so it is hidden from assistive
  * technology and nothing depends on it. The box has a fixed size, so nothing moves
- * when the toys arrive. Physics load once the pit is near the screen and the page is
+ * when the toys arrive. They load once the box is near the screen and the page is
  * idle, and stop when it leaves. Where motion is reduced or scripts are off, a still
  * picture takes their place and the physics never load.
  */
@@ -31,8 +32,7 @@ export function ToyPit({
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const pit = useRef<Pit | undefined>(undefined);
-  const wake = useRef(() => {});
+  const scene = useRef<Scene | undefined>(undefined);
   const toys = allToys.slice(0, count);
 
   useEffect(() => {
@@ -42,57 +42,26 @@ export function ToyPit({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let onScreen = false;
     let width = 0;
-    let frame = 0;
-    let last = 0;
     let cancelLoad: (() => void) | undefined;
-    let disposed = false;
+    /** Goes up whenever a scene still being prepared is no longer wanted. */
+    let version = 0;
 
-    const draw = (current: Pit) => {
-      for (const [index, pose] of current.poses().entries()) {
-        const node = nodes[index];
-        if (node === undefined) continue;
-        node.style.transform = `translate(${pose.x}px, ${pose.y}px) rotate(${pose.angle}rad)`;
-        node.style.visibility = "visible";
-      }
+    const clear = () => {
+      version += 1;
+      scene.current?.destroy();
+      scene.current = undefined;
     };
-    const tick = (now: number) => {
-      const current = pit.current;
-      if (current === undefined) return;
-      current.advance(now - last);
-      last = now;
-      draw(current);
-      frame = current.settled() ? 0 : requestAnimationFrame(tick);
-    };
-    const run = () => {
-      if (frame !== 0 || pit.current === undefined || !onScreen || reduced.matches) return;
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    };
-    const pause = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    };
-    const stop = () => {
-      pause();
-      pit.current?.destroy();
-      pit.current = undefined;
-    };
-
     const fill = async () => {
-      const { createPit } = await import("./pit");
-      if (disposed || reduced.matches || element.clientWidth === 0) return;
-      stop();
+      clear();
+      const wanted = version;
       width = element.clientWidth;
-      const next = createPit(allToys.slice(0, count), width, element.clientHeight);
-      for (const [index, pose] of next.poses().entries()) {
-        const node = nodes[index];
-        const toy = allToys[index];
-        if (node === undefined || toy === undefined) continue;
-        node.style.width = `${toy.w * next.unit}px`;
-        node.style.transformOrigin = `${pose.origin.x}px ${pose.origin.y}px`;
-      }
-      pit.current = next;
-      run();
+      const size = { width, height: element.clientHeight };
+      if (width === 0) return;
+      const drop = await requestDrop({ count, ...size });
+      if (wanted !== version) return;
+      const next = createScene(nodes, allToys.slice(0, count), drop, size);
+      scene.current = next;
+      if (onScreen) next.play();
     };
     const load = () => {
       if (cancelLoad !== undefined || reduced.matches) return;
@@ -102,36 +71,34 @@ export function ToyPit({
       });
     };
 
-    wake.current = run;
     const seen = new IntersectionObserver(
       ([entry]) => {
         onScreen = entry?.isIntersecting ?? false;
-        if (!onScreen) return pause();
+        if (!onScreen) return scene.current?.pause();
         load();
-        run();
+        scene.current?.play();
       },
       { rootMargin: "100px" },
     );
     seen.observe(element);
     // Height alone changes when a phone's address bar hides, so only width starts it over.
     const resized = new ResizeObserver(() => {
-      if (pit.current !== undefined && element.clientWidth !== width) void fill();
+      if (width !== 0 && element.clientWidth !== width && !reduced.matches) void fill();
     });
     resized.observe(element);
     const onPreference = () => {
-      if (reduced.matches) stop();
+      if (reduced.matches) clear();
       else if (cancelLoad !== undefined) void fill();
       else if (onScreen) load();
     };
     reduced.addEventListener("change", onPreference);
 
     return () => {
-      disposed = true;
       cancelLoad?.();
       seen.disconnect();
       resized.disconnect();
       reduced.removeEventListener("change", onPreference);
-      stop();
+      clear();
     };
   }, [count]);
 
@@ -139,7 +106,7 @@ export function ToyPit({
     const bounds = box.current?.getBoundingClientRect();
     return [event.clientX - (bounds?.left ?? 0), event.clientY - (bounds?.top ?? 0)];
   };
-  const release = () => pit.current?.release();
+  const release = () => scene.current?.release();
 
   return (
     <div ref={box} className={`${styles.pit} ${className}`} aria-hidden>
@@ -151,10 +118,9 @@ export function ToyPit({
           viewBox={`0 0 ${toy.w * 100} ${toy.h * 100}`}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
-            pit.current?.grab(index, ...at(event));
-            wake.current();
+            scene.current?.grab(index, ...at(event));
           }}
-          onPointerMove={(event) => pit.current?.drag(...at(event))}
+          onPointerMove={(event) => scene.current?.drag(...at(event))}
           onPointerUp={release}
           onPointerCancel={release}
         >

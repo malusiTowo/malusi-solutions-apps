@@ -338,9 +338,6 @@ importers:
       '@t3-oss/env-nextjs':
         specifier: 0.13.11
         version: 0.13.11(typescript@6.0.3)(zod@4.4.3)
-      effect:
-        specifier: 3.22.6
-        version: 3.22.6
       lucide-react:
         specifier: 1.23.0
         version: 1.23.0(react@19.2.7)
