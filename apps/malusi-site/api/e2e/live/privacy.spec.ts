@@ -40,6 +40,8 @@ test("reports an unexpected error without saying whose it was", async ({
   await declineAnalytics(page);
   await page.goto("/?email=visitor@example.test");
   await point(page.getByRole("button", { name: "Next sleeve" }));
+  await page.waitForLoadState("networkidle");
+  expect(errorReports).toEqual([]);
   await page.evaluate(() => {
     setTimeout(() => {
       throw new Error("broken on purpose");
@@ -51,6 +53,22 @@ test("reports an unexpected error without saying whose it was", async ({
   expect(reports).not.toContain("visitor@example.test");
   expect(reports).not.toContain("breadcrumbs");
   expect(reports).not.toContain("User-Agent");
+});
+
+test("reports an error from before the reporting itself has loaded", async ({
+  page,
+  errorReports,
+  expectedProblems,
+}) => {
+  expectedProblems.push(/broken early/);
+  await declineAnalytics(page);
+  await page.addInitScript(() =>
+    window.addEventListener("load", () => {
+      throw new Error("broken early");
+    }),
+  );
+  await page.goto("/");
+  await expect.poll(() => errorReports.join()).toContain("broken early");
 });
 
 test("shows a way back when a page breaks, and reports what broke", async ({
