@@ -2,7 +2,7 @@ name: Company site E2E
 
 # Runs the company site's production build in a browser, at desktop and phone sizes:
 # once as production with every outside service faked, once as a private preview with
-# no secrets. See "End-to-end tests" in apps/mso-site/README.md.
+# no secrets. See "End-to-end tests" in apps/mso-site/api/README.md.
 on:
   pull_request:
     branches: [main, develop, staging]

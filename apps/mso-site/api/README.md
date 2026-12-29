@@ -11,7 +11,7 @@ pnpm --filter @mso-site/api dev     # http://localhost:3010, with the form as a 
 
 ## Changing the content
 
-Everything the site says about the company lives in `core/src/content/`:
+Everything the site says about the company lives in `../core/src/content/`:
 
 | File              | Holds                                                       |
 | ----------------- | ----------------------------------------------------------- |
@@ -86,7 +86,7 @@ To undo a release, use Instant Rollback in Vercel. To take only the form down, s
 
 ### Environment variables
 
-`api/.env.example` describes each one.
+`.env.example` describes each one.
 
 | Variable                                                          | Production                   | Preview mode |
 | ----------------------------------------------------------------- | ---------------------------- | ------------ |

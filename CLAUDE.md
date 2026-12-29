@@ -292,7 +292,7 @@ runtime, handle })`. Adapters: `@repo/webhooks/stripe`, `/sent`, `/clerk`.
   demo: preview mode needs `SITE_PREVIEW_MODE=1` **and** a non-production environment, and
   `next.config.ts` stops a production build with missing configuration.
 - Alerts carry codes and references only, never what a visitor typed. Setup, runbook and
-  end-to-end tests: `apps/mso-site/README.md`.
+  end-to-end tests: `apps/mso-site/api/README.md`.
 
 ## AI engine (`@repo/ai`)
 

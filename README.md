@@ -7,7 +7,7 @@ third-party service the product needs — database, auth, payments, email, analy
 errors, hosting, DNS — with the credentials already wired in.
 
 The first product is **Habitual** — a dark, gamified, AI-powered habit tracker. The
-company website lives here too, in [`apps/mso-site`](apps/mso-site/README.md).
+company website lives here too, in [`apps/mso-site`](apps/mso-site/api/README.md).
 
 ## Stack
 
@@ -41,7 +41,7 @@ apps/
     core/     @habitual/core — all product logic (models, GraphQL schema, AI modules)
     api/      @habitual/api  — Next.js: hosts /api/graphql + Stripe webhooks + landing page
     mobile/   @habitual/mobile — Expo app
-  mso-site/   the Malusi Solutions company website — see apps/mso-site/README.md
+  mso-site/   the Malusi Solutions company website — see apps/mso-site/api/README.md
     core/     @mso-site/core — content, contact form logic
     api/      @mso-site/api  — Next.js: the site's pages and form endpoint
 packages/     generic logic bricks — no product-specific code
