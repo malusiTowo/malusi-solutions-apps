@@ -1,0 +1,66 @@
+name: Company site E2E
+
+# Runs the company site's production build in a browser, at desktop and phone sizes:
+# once as production with every outside service faked, once as a private preview with
+# no secrets. See "End-to-end tests" in apps/mso-site/README.md.
+on:
+  pull_request:
+    branches: [main, develop, staging]
+    paths:
+      - "apps/mso-site/**"
+      - "packages/{analytics,db,email}/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/mso-site-e2e.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [live, preview]
+    defaults:
+      run:
+        working-directory: apps/mso-site/api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The job runs the PR's code; it needs no token after checkout.
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      - name: Install Chromium
+        run: vp exec playwright install --with-deps chromium
+
+      - name: Test
+        run: vp exec playwright test
+        env:
+          E2E_MODE: ${{ matrix.mode }}
+
+      # Recordings of every flow, plus traces of any that failed. All data is made up.
+      - name: Upload recordings and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mso-site-e2e-${{ matrix.mode }}
+          path: |
+            apps/mso-site/api/playwright-report/
+            apps/mso-site/api/test-results/**/*.webm
+          if-no-files-found: ignore
+          retention-days: 14
