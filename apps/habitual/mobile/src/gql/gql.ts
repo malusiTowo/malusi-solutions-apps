@@ -16,10 +16,12 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
 type Documents = {
     "\n  query Health {\n    health {\n      ok\n      service\n    }\n  }\n": typeof types.HealthDocument,
     "\n  mutation CreateHabit($input: CreateHabitInput!) {\n    createHabit(input: $input) {\n      id\n      name\n      color\n      repeatDays\n      reminderAt\n      dailyGoal\n      streak\n      createdAt\n    }\n  }\n": typeof types.CreateHabitDocument,
+    "\n  query Viewer {\n    viewer {\n      authMethod\n      userId\n      orgId\n      orgRole\n      permissions\n    }\n  }\n": typeof types.ViewerDocument,
 };
 const documents: Documents = {
     "\n  query Health {\n    health {\n      ok\n      service\n    }\n  }\n": types.HealthDocument,
     "\n  mutation CreateHabit($input: CreateHabitInput!) {\n    createHabit(input: $input) {\n      id\n      name\n      color\n      repeatDays\n      reminderAt\n      dailyGoal\n      streak\n      createdAt\n    }\n  }\n": types.CreateHabitDocument,
+    "\n  query Viewer {\n    viewer {\n      authMethod\n      userId\n      orgId\n      orgRole\n      permissions\n    }\n  }\n": types.ViewerDocument,
 };
 
 /**
@@ -44,6 +46,10 @@ export function graphql(source: "\n  query Health {\n    health {\n      ok\n   
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateHabit($input: CreateHabitInput!) {\n    createHabit(input: $input) {\n      id\n      name\n      color\n      repeatDays\n      reminderAt\n      dailyGoal\n      streak\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  mutation CreateHabit($input: CreateHabitInput!) {\n    createHabit(input: $input) {\n      id\n      name\n      color\n      repeatDays\n      reminderAt\n      dailyGoal\n      streak\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Viewer {\n    viewer {\n      authMethod\n      userId\n      orgId\n      orgRole\n      permissions\n    }\n  }\n"): (typeof documents)["\n  query Viewer {\n    viewer {\n      authMethod\n      userId\n      orgId\n      orgRole\n      permissions\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

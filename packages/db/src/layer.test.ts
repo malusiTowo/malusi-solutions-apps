@@ -52,7 +52,9 @@ describe("layerFromConfig", () => {
 });
 
 describe("makeOps", () => {
-  const { query } = makeOps(TestDb);
+  const { unsafeUnscopedQuery } = makeOps(TestDb);
+  const query = <A>(operation: string, f: () => Promise<A>) =>
+    unsafeUnscopedQuery(operation, "test: exercises the error wrapping only", f);
 
   it("wraps a rejected query in a DbError carrying the operation", async () => {
     const boom = new Error("connection refused");

@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { H1, Muted, PrimaryButton, ProgressRing, Screen } from "~/components/ui";
+import { clerkConfigured } from "~/lib/auth";
 
 export default function Onboarding() {
   const router = useRouter();
@@ -15,11 +16,14 @@ export default function Onboarding() {
         <Muted>Track anything, earn XP as you go, and let your AI coach keep you on streak.</Muted>
       </View>
       <View style={styles.actions}>
-        <PrimaryButton label="Get started" onPress={() => router.replace("/(tabs)")} />
+        <PrimaryButton
+          label="Get started"
+          onPress={() => router.replace(clerkConfigured ? "/(auth)/sign-up" : "/(tabs)")}
+        />
         <PrimaryButton
           label="I already have an account"
           variant="outline"
-          onPress={() => router.replace("/(tabs)")}
+          onPress={() => router.replace(clerkConfigured ? "/(auth)/sign-in" : "/(tabs)")}
         />
       </View>
     </Screen>

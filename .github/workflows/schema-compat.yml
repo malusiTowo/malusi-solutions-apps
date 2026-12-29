@@ -1,0 +1,59 @@
+name: Schema compatibility
+
+# Compares every apps/*/core/schema.graphql with the PR's target branch and fails
+# on breaking changes that installed mobile clients would hit. ci.yml's codegen
+# drift check proves the committed schema matches the code; this proves the
+# committed schema is still compatible with what is already merged.
+#
+# Intentional breaks are approved by adding entries to
+# .github/schema-breaking-approvals.json in the same PR (see CLAUDE.md, "GraphQL
+# compatibility"). The approval is part of the diff, so a push re-runs the check;
+# no label events are needed.
+on:
+  pull_request:
+    branches: [main, develop, staging]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only, and `pull_request` rather than `pull_request_target`: PR code (fork
+# PRs included) runs with a token that cannot write anything.
+permissions:
+  contents: read
+
+jobs:
+  schema-compat:
+    runs-on: ubuntu-latest
+    steps:
+      # The default checkout is the PR's merge commit. The check compares it with
+      # its merge base against the target branch (the base commit it was built
+      # on), not the branch tip, so a re-run after the base has moved on does not
+      # report the newer base commits as reverted. fetch-depth: 0 makes that merge
+      # base available.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Branch names are untrusted. Pass them through env and quote them; never
+      # interpolate `${{ }}` into the script body.
+      - name: Fetch base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+
+      - uses: voidzero-dev/setup-vp@v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      # Writes every change (breaking, dangerous, non-breaking) to the job summary
+      # and annotates unapproved breaks on the schema file. `--base` names the
+      # branch; the commit compared against is its merge base with HEAD.
+      - name: Compare schemas with the target branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: vp run @tooling/schema-compat#compat --base "origin/${BASE_REF}"

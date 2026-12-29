@@ -51,6 +51,50 @@ describe("toGraphQLError", () => {
     expect(toGraphQLError(error).extensions.code).toBe("INTERNAL_SERVER_ERROR");
   });
 
+  it("maps a classified DbError to its code with the error's own generic message", () => {
+    class ClassifiedDbError extends Data.TaggedError("DbError")<{
+      readonly operation: string;
+      readonly cause: unknown;
+      readonly reason: string;
+      readonly message: string;
+    }> {}
+    const cases = [
+      ["conflict", "CONFLICT"],
+      ["not_found", "NOT_FOUND"],
+      ["forbidden", "FORBIDDEN"],
+      ["invalid_request", "BAD_USER_INPUT"],
+    ] as const;
+    for (const [reason, code] of cases) {
+      const mapped = toGraphQLError(
+        new ClassifiedDbError({
+          operation: "user.create",
+          cause: new Error('duplicate key value violates "users_clerk_id_key"'),
+          reason,
+          message: "Generic message",
+        }),
+      );
+      expect(mapped.extensions.code, reason).toBe(code);
+      expect(mapped.message, reason).toBe("Generic message");
+      expect(mapped.originalError, reason).toBeUndefined();
+    }
+  });
+
+  it("maps a TenantError's reasons to UNAUTHENTICATED and FORBIDDEN", () => {
+    class FakeTenantError extends Data.TaggedError("TenantError")<{
+      readonly reason: string;
+      readonly message: string;
+    }> {}
+    expect(
+      toGraphQLError(
+        new FakeTenantError({ reason: "unauthenticated", message: "Not authenticated" }),
+      ).extensions.code,
+    ).toBe("UNAUTHENTICATED");
+    expect(
+      toGraphQLError(new FakeTenantError({ reason: "forbidden", message: "Forbidden" })).extensions
+        .code,
+    ).toBe("FORBIDDEN");
+  });
+
   it("maps an unknown thrown value to a server error", () => {
     expect(toGraphQLError("something").extensions.code).toBe("INTERNAL_SERVER_ERROR");
   });

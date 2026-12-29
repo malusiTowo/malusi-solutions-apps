@@ -41,11 +41,13 @@ apps/
     api/      @habitual/api  — Next.js: hosts /api/graphql + Stripe webhooks + landing page
     mobile/   @habitual/mobile — Expo app
 packages/     generic logic bricks — no product-specific code
-  api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms
+  api  auth  db  design  ui  ai  analytics  email  payments  notifications  sms  webhooks
+  annotate     dev-only point-and-comment overlay for prototypes (web + native)
 tooling/
   typescript/  shared tsconfigs
   factory/     the project factory — provisioning drivers + `pnpm factory` CLI
   generators/  file scaffolding (pnpm gen — plain Plop)
+  mutation/    StrykerJS mutation testing — `pnpm test:mutation`
 ```
 
 Per product, the factory also writes:
@@ -87,8 +89,10 @@ pnpm lint          # vp lint (oxlint)
 pnpm format        # vp fmt --check   (pnpm format:fix to write)
 pnpm test          # vp test (Vitest, all packages from the root config)
 pnpm test:fuzz     # only *.fuzz.test.ts (fast-check), at FUZZ_RUNS=1000 by default
+pnpm test:mutation # StrykerJS on @repo/api + @repo/sms — see Mutation testing below
 pnpm codegen       # schema.graphql from Pothos, then typed documents for mobile
 pnpm build         # vp run: Next build + Expo export, cached
+pnpm annotate:check-bundles   # after build: no dev annotation code in production output
 ```
 
 Both codegen artifacts — `apps/<product>/core/schema.graphql` and
@@ -178,11 +182,25 @@ One handle exposes all three access paths, and the choice matters:
 | `read` | HTTP      | reads; routed to a replica when `DATABASE_REPLICA_URLS` is set |
 | `pool` | WebSocket | interactive transactions — the only handle that supports them  |
 
+Tenant-owned tables are queried through a scope, never with a hand-written owner
+filter. The scope adds the tenant predicate to every statement and stamps the tenant
+on inserts; the tenant itself comes from the verified session via `withUserTenant`
+(or `withTenant`) in the resolver:
+
 ```ts
+// core/src/db/scopes.ts
+export const habitScope = tenantScope(habits, { column: "userId", kind: "user" });
+
 // core/src/db/habits.ts
-export const listHabits = (userId: string) =>
-  query("habit.list", ({ read }) => read.select().from(habits).where(eq(habits.userId, userId)));
+export const listHabits = () =>
+  scopedQuery("habit.list", habitScope, (t) => t.select().orderBy(desc(habits.createdAt)));
+
+// core/src/api/habit.ts
+resolve: (_parent, _args, ctx) => runEffect(ctx, withUserTenant(listHabits()));
 ```
+
+Paths that legitimately cross tenants (webhooks, identity tables) use
+`unsafeUnscopedQuery(operation, justification, f)`, so every one is greppable.
 
 Migrations live in `apps/<product>/core/drizzle/` and are committed:
 
@@ -219,6 +237,64 @@ the HMAC signature and decodes the event; the product upserts it into `sms_messa
 under a rank guard, so redelivered and out-of-order events converge on the right status
 rather than overwriting a `delivered` with a late `sent`.
 
+## Webhooks and billing
+
+Every webhook route is a `defineWebhook` from `@repo/webhooks`: it verifies the
+signature, records the event in the product's `webhook_events` ledger and runs the
+handler once, however often the provider redelivers. Stripe events sync into
+`subscriptions` and `entitlements` through `@repo/payments`; owners and admins start a
+checkout or open the billing portal with the `createCheckoutSession` and
+`createBillingPortalSession` mutations, and resolvers gate paid features with
+`requirePlan` / `requireEntitlement`.
+
+## Auth and organizations
+
+`@repo/auth` gives every product Clerk sessions with organizations, roles and
+permissions, organization API keys for machine callers, and a Clerk → database sync.
+Resolvers opt in per field with Pothos scopes:
+
+```ts
+builder.queryField("invoices", (t) =>
+  t.withAuth({ permission: "billing:manage" }).field({
+    type: [InvoiceType],
+    resolve: (_p, _a, ctx) => runEffect(ctx, withOrgTenant(listInvoices())),
+  }),
+);
+```
+
+API keys are sent as `x-api-key: mso_live_…` or `Authorization: Bearer mso_live_…` and
+act only for their organization, with only their scopes. Owners and admins manage them
+at `/account` (Habitual) or through the `createApiKey` / `revokeApiKey` mutations; the
+secret is returned once and never stored.
+
+Clerk dashboard steps per product (not automated):
+
+1. Enable **Organizations**. Optionally add an `org:owner` role; `org:admin` already
+   holds every permission except `org:delete`.
+2. Add a webhook endpoint at `<api url>/api/webhooks/clerk`, subscribed to `user.*`,
+   `organization.*` and `organizationMembership.*`, and store its signing secret as
+   `CLERK_WEBHOOK_SIGNING_SECRET`.
+3. Optionally store the instance's JWT public key as `CLERK_JWT_KEY` (networkless
+   verification) and the web origins as `CLERK_AUTHORIZED_PARTIES`.
+4. Set `API_KEY_PEPPER` before the first key is issued, if you want one.
+
+## Prototype annotations
+
+In development every product carries a point-and-comment overlay (`@repo/annotate`).
+On the web, press **Alt+Shift+A** (or the floating **Annotate** button), hover to
+highlight, click to comment. On mobile, tap **Annotate**, then tap an element. Each
+note records the route, a locator (selector / `data-testid` on web, `testID` /
+`nativeID` on native), the element's box, a screenshot, and the `file:line` the dev
+transforms stamped as `data-source` — so the builder bot can go straight to the code.
+
+Notes are written by the api dev server to `apps/<product>/.prototype/annotations.json`
+(committed) through `/api/dev/annotations`; screenshots stay local in
+`.prototype/screenshots/`. The overlay, the transforms and the API exist only in
+development: production builds drop them, the route answers 404 in production and on
+Vercel, and CI scans the build output to prove it. For a phone on your LAN, point
+`EXPO_PUBLIC_ANNOTATE_API_URL` at your machine and set a shared `ANNOTATE_DEV_TOKEN` /
+`EXPO_PUBLIC_ANNOTATE_TOKEN`.
+
 ## Environment
 
 There is **no root `.env`**. Each deployable owns its own:
@@ -237,6 +313,96 @@ Infisical is the source of truth (one project per product; `dev`/`preview`/`prod
 folders `/api` and `/mobile`). Edit values there, then `pnpm factory sync <product>`.
 Local keys the factory doesn't own — a LAN IP for `EXPO_PUBLIC_API_URL`, say — survive
 a sync.
+
+## Mutation testing
+
+Coverage shows which code ran, not whether a test would notice it breaking.
+[StrykerJS](https://stryker-mutator.io/) makes small changes ("mutants") to production
+code and reruns the related tests; a mutant that no test fails on points to a missing
+or weak assertion. It covers `@repo/api` and `@repo/sms` (the list lives in
+`tooling/mutation/src/targets.ts`), using the Vitest runner and the TypeScript checker.
+
+```bash
+pnpm test:mutation                          # every production source in both packages
+pnpm test:mutation --package @repo/sms      # one package
+pnpm test:mutation --since origin/develop   # only files changed since the merge base
+```
+
+Reports land in `reports/mutation/<package>/mutation.{html,json}` (gitignored). A full
+run takes about two minutes per package on a GitHub-hosted runner and roughly ten on a
+two-core machine, most of it in the TypeScript checker.
+
+**What is mutated.** Production sources only: `src/**/*.ts`, excluding `*.test.ts`
+(and so `*.fuzz.test.ts`), `*.d.ts` and `*.gen.ts`. Mutants that do not type-check are
+reported as _compile errors_ by the checker and count neither for nor against the
+score. The fuzz tests stay in the test run, at their default `FUZZ_RUNS=100`, because
+they kill mutants the example tests miss; their random seeds mean a score can move by
+a point or two between identical runs.
+
+Stryker runs Vitest from a sandbox copy of each package with
+`tooling/mutation/vitest.stryker.config.ts`, which layers the harness settings over
+the package's own `vite.config.ts` (or `vitest.config.*`). Package-level test settings,
+such as `@repo/api` inlining Pothos so it shares one copy of `graphql` with the tests,
+apply to mutation runs exactly as they do under `vp test`.
+
+Every test in the package runs in Stryker's initial (dry) run, not only tests that
+import a mutated file, so a run over files no test imports reports their mutants as
+_no coverage_ instead of aborting with "No tests were executed". A Vitest setup file
+(`tooling/mutation/vitest.stryker.setup.ts`) works around a Stryker Vitest-runner gap:
+when no test loads any mutated file, the dry run reports no coverage data at all, and
+Stryker would otherwise run every mutant against every test and call them _survived_.
+
+Changed files are handed to Stryker as exact patterns, with glob characters wrapped in
+character classes (`src/[id].ts` becomes `src/[[]id[]].ts`). Stryker cannot be made to
+select a name containing a backslash, a hidden (`.`) path segment, or a comma list in
+braces (`{a,b}`), so such files are listed as _not mutated_ in the job summary and
+flagged with a warning rather than mutated wrongly or dropped silently.
+
+**In CI** (`.github/workflows/mutation.yml`, on PRs into `main`, `develop` and
+`staging`), the job mutates only the production sources the PR changes in the target
+packages, and passes with "nothing to mutate" when there are none. A change to the
+harness itself (`tooling/mutation/` or the workflow) mutates everything instead. The
+HTML and JSON reports are uploaded as the `mutation-reports` artifact (kept 14 days).
+The job summary lists the score per package and per file, then surviving and uncovered
+mutants in separate sections, each capped at 50 per package, so untested code never
+pushes the survivors out.
+
+**Report-only for now.** Every package's `breakThreshold` is `null`, so a low score
+never fails the job. A Stryker crash or configuration error still does; the other
+packages still run, and the summary marks the crashed one as failed.
+
+### Baseline
+
+Full runs on `develop` at `dea037c`, 28 December 2026:
+
+| Package     |  Score | Killed | Timeout | Survived | No coverage | Compile errors | Mutants |
+| ----------- | -----: | -----: | ------: | -------: | ----------: | -------------: | ------: |
+| `@repo/api` | 47.19% |     42 |       0 |        4 |          43 |             72 |     161 |
+| `@repo/sms` | 29.92% |     38 |       0 |       25 |          64 |            152 |     279 |
+
+The low totals are mostly untested files, not weak assertions. In `@repo/api`,
+`errors.ts` scores 95.83% and `builder.ts` 94.44%; `context.ts` scores 40% with 3
+survivors, and `plugins.ts` and `yoga.ts` have no tests. In `@repo/sms`, `webhook.ts`
+scores 67–71% with 15–17 survivors, and `providers/sent.ts` has no tests.
+
+`@repo/sms` sources have not changed since mutation testing was added, and its runs
+have scored between 29.92% and 31.50%: a mutant or two moves between killed, timed out
+and survived with the fuzz tests' random seeds. The table keeps the lowest figure, so
+set thresholds a couple of points below it. `@repo/api` was 30.26% before `develop`
+added tests for `builder.ts` and `context.ts`.
+
+### Enforcing a minimum score
+
+After the baseline period, once the surviving mutants have been reviewed and tests
+added:
+
+1. Set `breakThreshold` for each package in `tooling/mutation/src/targets.ts` to the
+   agreed minimum, at or a little below its baseline. A score below it makes Stryker,
+   and therefore the job, exit 1.
+2. Ask a repo admin to add the `mutation` check to the required status checks for
+   `develop` in branch protection. A PR cannot change that setting.
+
+To unblock PRs quickly, set the thresholds back to `null` or remove the required check.
 
 ## Mobile ops (EAS)
 

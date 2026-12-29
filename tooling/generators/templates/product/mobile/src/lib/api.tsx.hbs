@@ -1,7 +1,7 @@
 import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from "@apollo/client";
 import { SetContextLink } from "@apollo/client/link/context";
 import { ApolloProvider } from "@apollo/client/react";
-import { useAuth } from "@clerk/clerk-expo";
+import { useActiveOrgToken, useOrganizationChange } from "@repo/auth/expo";
 import { type ReactNode, useState } from "react";
 import { clerkConfigured } from "~/lib/auth";
 
@@ -34,9 +34,18 @@ export function GraphQLProvider(props: {
   return <ApolloProvider client={client}>{props.children}</ApolloProvider>;
 }
 
+/**
+ * The token Clerk returns already carries the active organization, so requests
+ * after a switch act for it; Apollo's cache of the previous organization's data is
+ * dropped and refetched.
+ */
 function AuthedGraphQLProvider({ children }: { children: ReactNode }) {
-  const { getToken } = useAuth();
-  return <GraphQLProvider getToken={getToken}>{children}</GraphQLProvider>;
+  const { getToken } = useActiveOrgToken();
+  const [client] = useState(() => makeClient(() => getToken()));
+  useOrganizationChange(() => {
+    void client.resetStore();
+  });
+  return <ApolloProvider client={client}>{children}</ApolloProvider>;
 }
 
 /**

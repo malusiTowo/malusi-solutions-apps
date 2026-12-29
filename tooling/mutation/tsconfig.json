@@ -1,0 +1,10 @@
+{
+  "extends": "@tooling/typescript/internal-package.json",
+  "compilerOptions": {
+    // Node-only tooling (never bundled for a browser), like tooling/factory.
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src", "vite.config.ts", "vitest.stryker.config.ts", "vitest.stryker.setup.ts"],
+  "exclude": ["node_modules", "dist"]
+}

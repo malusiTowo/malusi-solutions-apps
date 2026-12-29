@@ -20,5 +20,10 @@ export class Database extends Context.Tag("@habitual/core/Database")<
 /** Reads `DATABASE_URL` at layer-construction time — never at import time. */
 export const DatabaseLive: Layer.Layer<Database> = layerConfig(Database, schema);
 
-/** Query helpers bound to this product's tag, so call sites never pass it. */
-export const { query, transaction, transactionPromise } = makeOps(Database);
+/**
+ * Query helpers bound to this product's tag, so call sites never pass it. There is
+ * no plain `query`: tenant-owned tables go through `scopedQuery` with a scope from
+ * `./scopes`, and anything else states why in `unsafeUnscopedQuery`.
+ */
+export const { scopedQuery, scopedTransaction, unsafeUnscopedQuery, unsafeUnscopedTransaction } =
+  makeOps(Database);
