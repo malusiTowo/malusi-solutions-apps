@@ -25,17 +25,17 @@ describe("contact fields", () => {
     });
   });
 
-  it("gives one message per field that needs attention", () => {
+  it("gives one stable code per field that needs attention", () => {
     expect(
       Either.getLeft(
         decodeFields({ ...valid, name: "", email: "", message: "  ", consent: false }),
       ),
     ).toMatchObject({
       value: {
-        name: "Enter your name.",
-        email: "Enter your email address.",
-        message: "Tell us what you need, even in one sentence.",
-        consent: "Tick the box so we can use these details to reply.",
+        name: "name_required",
+        email: "email_required",
+        message: "message_required",
+        consent: "consent_required",
       },
     });
   });
@@ -90,15 +90,15 @@ describe("contact fields", () => {
   it("counts a message up to 5,000 characters", () => {
     expect(Either.isRight(decodeFields({ ...valid, message: "a".repeat(5000) }))).toBe(true);
     expect(errorsFor({ message: "a".repeat(5001) })).toMatchObject({
-      value: { message: "Use 5,000 characters or fewer." },
+      value: { message: "message_too_long" },
     });
   });
 
   it("refuses choices that aren't on the list", () => {
     expect(errorsFor({ service: "blockchain", budget: "a million" })).toMatchObject({
       value: {
-        service: "Choose one of the listed services.",
-        budget: "Choose one of the listed ranges.",
+        service: "service_invalid",
+        budget: "budget_invalid",
       },
     });
   });

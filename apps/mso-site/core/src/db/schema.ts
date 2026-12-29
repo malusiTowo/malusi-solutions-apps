@@ -24,6 +24,11 @@ export const contactLeads = pgTable(
     service: text("service", { enum: ServiceSlugs }),
     budget: text("budget", { enum: BudgetOptions }),
     message: text("message").notNull(),
+    /**
+     * Page language when the visitor sent the enquiry (`en` | `fr` | `es` | `zh`).
+     * Null on rows stored before the column existed; treat those as English.
+     */
+    locale: text("locale"),
     consentAt: instant("consent_at").notNull(),
     policyVersion: text("policy_version").notNull(),
     status: text("status", { enum: LeadStatuses }).notNull().default("received"),

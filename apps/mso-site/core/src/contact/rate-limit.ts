@@ -22,6 +22,12 @@ export const CONFIRMATION_LIMIT: RateLimit = {
   max: 1,
   windowSeconds: 86_400,
 };
+/** Everyone together: a flood of confirmations still can't bury the mailbox. */
+export const CONFIRMATION_SITE_LIMIT: RateLimit = {
+  name: "confirmation_site",
+  max: 40,
+  windowSeconds: 3600,
+};
 /** Every browser together: one report says the widget is broken as well as a thousand do. */
 export const WIDGET_LIMIT: RateLimit = { name: "widget", max: 1, windowSeconds: 3600 };
 

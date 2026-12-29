@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { BudgetOptions } from "../content/budgets";
 import { ServiceSlugs } from "../content/services";
+import { fieldErrorMessageEn } from "./field-errors";
 import { MESSAGE_MAX_LENGTH } from "./limits";
 
 /**
@@ -21,49 +22,53 @@ const PLAIN_TEXT = /^(?:[^\p{Cc}]|[\t\n\r])*$/u;
 const EMAIL =
   /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
+/**
+ * Schema annotations carry stable error codes. The client turns them into the page's
+ * language; English wording lives in `field-errors.ts` as the fallback dictionary.
+ */
 export const EmailAddress = Schema.Trim.pipe(
-  Schema.maxLength(254, { message: () => "Use 254 characters or fewer." }),
-  Schema.pattern(EMAIL, {
-    message: () => "Enter an email address in the format name@example.com.",
-  }),
+  Schema.maxLength(254, { message: () => "email_too_long" }),
+  Schema.pattern(EMAIL, { message: () => "email_invalid" }),
 );
 
-const line = (max: number) =>
+const line = (max: number, tooLong: "name_too_long" | "company_too_long", plain: "name_plain" | "company_plain") =>
   Schema.Trim.pipe(
-    Schema.maxLength(max, { message: () => `Use ${max} characters or fewer.` }),
-    Schema.pattern(PLAIN_LINE, { message: () => "Keep this to one line of plain text." }),
+    Schema.maxLength(max, { message: () => tooLong }),
+    Schema.pattern(PLAIN_LINE, { message: () => plain }),
   );
 
-const optionalChoice = <A extends string>(allowed: readonly A[], message: string) =>
+const optionalChoice = <A extends string>(allowed: readonly A[], code: "service_invalid" | "budget_invalid") =>
   Schema.optionalWith(
-    Schema.Literal("", ...allowed).annotations({ message: () => ({ message, override: true }) }),
+    Schema.Literal("", ...allowed).annotations({
+      message: () => ({ message: code, override: true }),
+    }),
     { default: () => "" as const },
   );
 
 /** What a person fills in. Shared by the form and the server, so both give the same answers. */
 export const ContactFields = Schema.Struct({
-  name: line(120).pipe(Schema.minLength(1, { message: () => "Enter your name." })),
+  name: line(120, "name_too_long", "name_plain").pipe(
+    Schema.minLength(1, { message: () => "name_required" }),
+  ),
   email: Schema.Trim.pipe(
-    Schema.minLength(1, { message: () => "Enter your email address." }),
+    Schema.minLength(1, { message: () => "email_required" }),
     Schema.compose(EmailAddress),
   ),
-  company: Schema.optionalWith(line(160), { default: () => "" }),
-  service: optionalChoice(ServiceSlugs, "Choose one of the listed services."),
-  budget: optionalChoice(BudgetOptions, "Choose one of the listed ranges."),
+  company: Schema.optionalWith(line(160, "company_too_long", "company_plain"), { default: () => "" }),
+  service: optionalChoice(ServiceSlugs, "service_invalid"),
+  budget: optionalChoice(BudgetOptions, "budget_invalid"),
   message: Schema.Trim.pipe(
-    Schema.minLength(1, { message: () => "Tell us what you need, even in one sentence." }),
-    Schema.maxLength(MESSAGE_MAX_LENGTH, {
-      message: () => `Use ${MESSAGE_MAX_LENGTH.toLocaleString("en")} characters or fewer.`,
-    }),
-    Schema.pattern(PLAIN_TEXT, { message: () => "Remove the hidden characters from this text." }),
+    Schema.minLength(1, { message: () => "message_required" }),
+    Schema.maxLength(MESSAGE_MAX_LENGTH, { message: () => "message_too_long" }),
+    Schema.pattern(PLAIN_TEXT, { message: () => "message_plain" }),
   ),
   consent: Schema.Literal(true).annotations({
-    message: () => ({
-      message: "Tick the box so we can use these details to reply.",
-      override: true,
-    }),
+    message: () => ({ message: "consent_required", override: true }),
   }),
 });
+
+/** @deprecated Prefer codes + `localizeFieldError`. Kept so older tests can name English text. */
+export const englishFieldErrors = fieldErrorMessageEn;
 
 export type ContactDetails = typeof ContactFields.Type;
 export type ContactField = keyof ContactDetails;

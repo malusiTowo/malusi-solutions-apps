@@ -8,6 +8,13 @@
       "when": 1798561758793,
       "tag": "0000_rich_tomorrow_man",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798569000000,
+      "tag": "0001_contact_leads_locale",
+      "breakpoints": true
     }
   ]
 }

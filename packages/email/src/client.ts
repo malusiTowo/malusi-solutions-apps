@@ -17,6 +17,8 @@ export interface SendEmailInput {
   readonly to: string | string[];
   readonly subject: string;
   readonly react: ReactElement;
+  /** Plain-text alternative for clients that don't render HTML. */
+  readonly text?: string;
   readonly replyTo?: string;
   /** Resend sends at most one email per key within 24 hours, which makes retries safe. */
   readonly idempotencyKey?: string;
@@ -40,6 +42,7 @@ export function createEmailClient(apiKey: string): EmailClient {
           to: message.to,
           subject: message.subject,
           react: message.react,
+          ...(message.text === undefined ? {} : { text: message.text }),
           replyTo: message.replyTo,
         },
         message.idempotencyKey === undefined ? {} : { idempotencyKey: message.idempotencyKey },

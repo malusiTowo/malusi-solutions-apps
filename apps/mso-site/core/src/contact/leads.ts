@@ -1,5 +1,7 @@
 import { and, count, eq, lt, sql } from "@repo/db/orm";
 import { Context, Effect, Layer } from "effect";
+import type { Locale } from "../content/locales";
+import { DEFAULT_LOCALE, normalizeSubmittedLocale } from "../content/locales";
 import { LEAD_RETENTION_MONTHS, PRIVACY_POLICY_VERSION } from "../content/legal";
 import { contactLeads, Database } from "../db";
 import type { ContactDetails } from "./fields";
@@ -9,13 +11,22 @@ export interface Lead extends Omit<ContactDetails, "consent"> {
   readonly submissionId: string;
   readonly consentAt: Date;
   readonly policyVersion: string;
+  /** Language the visitor was reading. Always one of the known locales. */
+  readonly locale: Locale;
 }
 
 export const makeLead = (
   { consent: _, ...details }: ContactDetails,
   submissionId: string,
   consentAt: Date,
-): Lead => ({ ...details, submissionId, consentAt, policyVersion: PRIVACY_POLICY_VERSION });
+  locale: unknown = DEFAULT_LOCALE,
+): Lead => ({
+  ...details,
+  submissionId,
+  consentAt,
+  policyVersion: PRIVACY_POLICY_VERSION,
+  locale: normalizeSubmittedLocale(locale),
+});
 
 interface LeadStoreShape {
   /** `duplicate` when this submission is already stored. Exactly one caller sees `created`. */
@@ -51,6 +62,7 @@ export const LeadStoreLive: Layer.Layer<LeadStore, never, Database> = Layer.effe
               company: orNull(lead.company),
               service: orNull(lead.service),
               budget: orNull(lead.budget),
+              locale: lead.locale,
             })
             .onConflictDoNothing({ target: contactLeads.submissionId })
             .returning({ id: contactLeads.id }),
