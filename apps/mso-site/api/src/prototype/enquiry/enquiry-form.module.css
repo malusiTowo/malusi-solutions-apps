@@ -281,3 +281,205 @@
   outline: 2px solid var(--error);
   outline-offset: 6px;
 }
+
+/* Poster: heavy outlines on a white sheet. */
+.form[data-variant="poster"],
+.done[data-variant="poster"] {
+  --field-line: #160a07;
+  --field-radius: 0;
+  --error: #b3200a;
+  --notice-bg: #ffd6cb;
+  --button-bg: #160a07;
+  --button-ink: #fff;
+  --button-hover: #4a2419;
+  --button-radius: 0;
+  padding: clamp(20px, 2.6vw, 40px);
+  background: #fff;
+}
+
+.form[data-variant="poster"] .field :is(input, select, textarea) {
+  border-width: 3px;
+  font-weight: 600;
+}
+
+.form[data-variant="poster"] .field > label,
+.done[data-variant="poster"] h2 {
+  font-stretch: 78%;
+  font-weight: 800;
+}
+
+.form[data-variant="poster"] .field > label {
+  font-size: 1.25rem;
+}
+
+.form[data-variant="poster"] .submit button {
+  width: 100%;
+  padding: 14px 20px 12px;
+  font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* Still: hairlines and light type, with nothing boxed in. */
+.form[data-variant="still"],
+.done[data-variant="still"] {
+  --field-bg: transparent;
+  --field-line: #5d6a65;
+  --field-radius: 0;
+  --error: #96281b;
+  --notice-bg: #e8ebea;
+  --button-bg: #1f3a33;
+  --button-hover: #345a50;
+  --button-radius: 0;
+}
+
+.form[data-variant="still"] {
+  gap: 30px;
+}
+
+.form[data-variant="still"] .field {
+  gap: 2px;
+}
+
+.form[data-variant="still"] .field > label {
+  font-weight: 560;
+}
+
+.form[data-variant="still"] .field :is(input, select, textarea) {
+  padding-inline: 0;
+  border-width: 0 0 1px;
+  font-size: 1.375rem;
+}
+
+.form[data-variant="still"] .field[data-invalid="true"] :is(input, select, textarea) {
+  box-shadow: 0 1px 0 var(--error);
+}
+
+.form[data-variant="still"] .submit button {
+  min-height: 56px;
+  padding: 0 40px;
+  font-weight: 560;
+}
+
+.done[data-variant="still"] h2 {
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+}
+
+/* Playset: a white tile with soft, filled fields. */
+.form[data-variant="playset"],
+.done[data-variant="playset"] {
+  --field-bg: #ece3ff;
+  --field-line: #8a6bd0;
+  --field-radius: 18px;
+  --error: #b01252;
+  --notice-bg: #ffd84a;
+  --button-bg: #0a7f42;
+  --button-hover: #06602f;
+  --button-radius: 34px;
+  padding: clamp(22px, 3vw, 48px);
+  border-radius: clamp(24px, 2.8vw, 44px);
+  background: #fff;
+}
+
+.form[data-variant="playset"] .field :is(input, select, textarea) {
+  min-height: 58px;
+  padding: 14px 20px;
+  border-width: 2px;
+  font-size: 1.125rem;
+}
+
+.form[data-variant="playset"] .field > label {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.form[data-variant="playset"] .submit button {
+  min-height: 68px;
+  padding: 0 38px;
+  font-size: 1.375rem;
+}
+
+@media (min-width: 768px) {
+  .form[data-variant="playset"] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form[data-variant="playset"]
+    > :is(.notice, .summary, .consent, .submit, [data-field="company"], [data-field="message"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Signal: dark fields that light up when you're in them. */
+.form[data-variant="signal"],
+.done[data-variant="signal"] {
+  --field-bg: #1c1c18;
+  --field-line: #7d7d70;
+  --error: #ff9a80;
+  --notice-bg: #3a3a33;
+  --button-bg: #e9f53b;
+  --button-ink: #0e0e0c;
+  --button-hover: #fff;
+  padding-top: 24px;
+}
+
+.form[data-variant="signal"] select {
+  color-scheme: dark;
+}
+
+.form[data-variant="signal"] .field :is(input, select, textarea) {
+  min-height: 54px;
+  padding: 14px 16px 10px;
+  font-size: 1.125rem;
+}
+
+.form[data-variant="signal"] .field :is(input, select, textarea):focus {
+  border-color: #e9f53b;
+}
+
+.form[data-variant="signal"] .submit button {
+  min-height: 60px;
+  padding: 4px 32px 0;
+  font-size: 1.1875rem;
+}
+
+/* Horizon: a sheet of white in the middle of the view. */
+.form[data-variant="horizon"],
+.done[data-variant="horizon"] {
+  --field-bg: #f3f7fa;
+  --field-line: #6f8794;
+  --field-radius: 14px;
+  --error: #a3271c;
+  --notice-bg: #fbe9bd;
+  --button-bg: #17313d;
+  --button-hover: #2b5061;
+  --button-radius: 28px;
+  padding: clamp(22px, 4vw, 56px);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 32px 64px -32px rgb(23 49 61 / 0.55);
+  text-align: left;
+}
+
+.form[data-variant="horizon"] .submit button {
+  min-height: 56px;
+  padding: 0 32px;
+}
+
+.done[data-variant="horizon"] h2 {
+  font-family: "Newsreader Variable", serif;
+  font-weight: 400;
+}
+
+@media (min-width: 768px) {
+  .form[data-variant="horizon"] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form[data-variant="horizon"]
+    > :is(.notice, .summary, .consent, .submit, [data-field="company"], [data-field="message"]) {
+    grid-column: 1 / -1;
+  }
+}

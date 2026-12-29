@@ -13,6 +13,7 @@ import { Effect, Either } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { DirectionSlug } from "../directions";
 import { Placeholder } from "../placeholder";
+import { takeDraftMessage } from "./draft-message";
 import styles from "./enquiry-form.module.css";
 
 const budgets = [
@@ -42,6 +43,11 @@ export function EnquiryForm({
   const [done, setDone] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const doneHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const message = takeDraftMessage();
+    if (message !== "") setDraft((current) => ({ ...current, message }));
+  }, []);
 
   useEffect(() => {
     if (!done) return;

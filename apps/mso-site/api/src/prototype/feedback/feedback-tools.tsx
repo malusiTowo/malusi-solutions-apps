@@ -181,12 +181,18 @@ export default function FeedbackTools({
     };
     window.addEventListener("pointerover", onMove, true);
     window.addEventListener("focusin", onMove, true);
+    // Stops things that can be dragged from starting to move.
+    const hold = (event: Event) => {
+      if (pageElement(event) !== null) event.stopPropagation();
+    };
+    window.addEventListener("pointerdown", hold, true);
     window.addEventListener("mousedown", block, true);
     window.addEventListener("click", onClick, true);
     document.documentElement.dataset.commenting = "true";
     return () => {
       window.removeEventListener("pointerover", onMove, true);
       window.removeEventListener("focusin", onMove, true);
+      window.removeEventListener("pointerdown", hold, true);
       window.removeEventListener("mousedown", block, true);
       window.removeEventListener("click", onClick, true);
       delete document.documentElement.dataset.commenting;

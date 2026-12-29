@@ -20,7 +20,7 @@ const kinds: Record<string, string> = {
 
 const describe = (element: Element) => {
   const control = element.closest(
-    "a, button, summary, input, select, textarea, label, h1, h2, h3, h4, img, svg, p",
+    "a, button, summary, input, select, textarea, label, h1, h2, h3, h4, img, [role='img'], svg, p",
   );
   const subject = control ?? element;
   const kind = /^H[1-4]$/.test(subject.tagName) ? "Heading" : (kinds[subject.tagName] ?? "Area");
