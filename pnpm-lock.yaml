@@ -337,7 +337,7 @@ importers:
         version: link:../../../packages/ui
       '@t3-oss/env-nextjs':
         specifier: 0.13.11
-        version: 0.13.11(typescript@6.0.3)(zod@4.4.3)
+        version: 0.13.11(typescript@6.0.3)(zod@4.6.6)
       '@xstate/react':
         specifier: 6.1.0
         version: 6.1.0(@types/react@19.2.7)(react@19.2.7)(xstate@5.33.5)
@@ -357,8 +357,8 @@ importers:
         specifier: 5.33.5
         version: 5.33.5
       zod:
-        specifier: 4.4.3
-        version: 4.4.3
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@tailwindcss/postcss':
         specifier: 4.3.2
@@ -9609,6 +9609,9 @@ packages:
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
+  zod@4.6.6:
+    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
+
   zustand@5.0.3:
     resolution: {integrity: sha512-14fwWQtU3pH4dE0dOpdMiWjddcH+QzKIgk1cl8epwSE7yag43k/AD/m4L6+K7DytAOr9gGBe3/EXj9g7cdostg==}
     engines: {node: '>=12.20.0'}
@@ -14807,12 +14810,24 @@ snapshots:
       typescript: 6.0.3
       zod: 4.4.3
 
+  '@t3-oss/env-core@0.13.11(typescript@6.0.3)(zod@4.6.6)':
+    optionalDependencies:
+      typescript: 6.0.3
+      zod: 4.6.6
+
   '@t3-oss/env-nextjs@0.13.11(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
       '@t3-oss/env-core': 0.13.11(typescript@6.0.3)(zod@4.4.3)
     optionalDependencies:
       typescript: 6.0.3
       zod: 4.4.3
+
+  '@t3-oss/env-nextjs@0.13.11(typescript@6.0.3)(zod@4.6.6)':
+    dependencies:
+      '@t3-oss/env-core': 0.13.11(typescript@6.0.3)(zod@4.6.6)
+    optionalDependencies:
+      typescript: 6.0.3
+      zod: 4.6.6
 
   '@tailwindcss/node@4.3.2':
     dependencies:
@@ -19828,6 +19843,8 @@ snapshots:
   zod@3.25.76: {}
 
   zod@4.4.3: {}
+
+  zod@4.6.6: {}
 
   zustand@5.0.3(@types/react@19.2.7)(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7)):
     optionalDependencies:
