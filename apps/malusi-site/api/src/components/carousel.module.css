@@ -27,7 +27,6 @@
   position: relative;
   height: var(--size);
   perspective: 1300px;
-  transform-style: preserve-3d;
 }
 
 .sleeves li {

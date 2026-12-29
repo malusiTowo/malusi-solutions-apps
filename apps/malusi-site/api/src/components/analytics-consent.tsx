@@ -32,8 +32,8 @@ function Question() {
   return (
     <section className={styles.question} aria-label="Analytics">
       <p>
-        May this site count which pages you open? A yes loads PostHog and stores an ID in this
-        browser. Nothing loads otherwise.
+        May this site count which pages you open? A yes loads PostHog, which stores an ID in this
+        browser.
       </p>
       <div>
         <button type="button" onClick={() => saveChoice("granted")}>
