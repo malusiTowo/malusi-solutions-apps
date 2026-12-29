@@ -47,9 +47,13 @@ test.describe("the toys", () => {
     // Straight past the falling toys, before they can settle.
     await page.evaluate(() => window.scrollTo({ top: 4000, behavior: "instant" }));
     await page.waitForTimeout(300);
-    const before = await toy.getAttribute("style");
+    const place = () => toy.evaluate((node) => getComputedStyle(node).transform);
+    const before = await place();
     await page.waitForTimeout(600);
-    expect(await toy.getAttribute("style")).toBe(before);
+    expect(await place()).toBe(before);
+    // Back in view, the fall carries on from where it stopped.
+    await toy.scrollIntoViewIfNeeded();
+    await expect.poll(place).not.toBe(before);
   });
 
   test("are a still picture when motion is reduced, with no physics loaded", async ({ page }) => {

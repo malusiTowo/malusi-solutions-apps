@@ -34,7 +34,10 @@ export const showPointer = () => {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key.length === 1 && event.key !== " ") return;
+      const typing =
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof HTMLInputElement && event.target.type !== "checkbox");
+      if (event.key.length === 1 && (typing || event.key !== " ")) return;
       key.textContent = event.key === " " ? "Space" : event.key;
       key.style.opacity = "1";
       clearTimeout(hide);

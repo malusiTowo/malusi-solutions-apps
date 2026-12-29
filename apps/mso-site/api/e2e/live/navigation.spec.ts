@@ -35,10 +35,11 @@ test("opens an answer, throws a toy, and offers the way in again further down", 
   const toy = page.locator('[data-toy="ring"]').first();
   await expect(toy).toHaveCSS("visibility", "visible");
   await toy.scrollIntoViewIfNeeded();
+  const place = () => toy.evaluate((node) => getComputedStyle(node).transform);
   // Let the pile settle, which also proves that it does.
   let before = "";
   await expect(async () => {
-    const now = (await toy.getAttribute("style")) ?? "";
+    const now = await place();
     const still = now === before;
     before = now;
     expect(still).toBe(true);
@@ -51,9 +52,10 @@ test("opens an answer, throws a toy, and offers the way in again further down", 
   });
   await page.mouse.move(x, y, { steps: 10 });
   await page.mouse.down();
-  await page.mouse.move(x - 60, y - 130, { steps: 20 });
+  await page.mouse.move(x - 60, y - 130, { steps: 40 });
   await page.mouse.up();
-  await expect.poll(() => toy.getAttribute("style")).not.toBe(before);
+  await expect.poll(place).not.toBe(before);
+  await page.waitForTimeout(1500);
 
   const question = page.locator("summary", { hasText: "How much does a project cost?" });
   if (isMobile(page)) {
