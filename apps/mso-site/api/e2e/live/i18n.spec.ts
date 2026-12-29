@@ -80,7 +80,11 @@ test("sitemap lists every locale with hreflang alternates", async ({ request }) 
 
 test("Chinese pages load the SC font variable", async ({ page }) => {
   await page.goto("/zh");
-  const className = await page.locator("html").getAttribute("class");
-  expect(className ?? "").toMatch(/noto|font/);
   await expect(page.locator("html")).toHaveAttribute("data-locale", "zh");
+  const face = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--font-noto-sans-sc"),
+  );
+  expect(face.trim().length).toBeGreaterThan(0);
+  const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(family).toMatch(/Noto Sans SC|noto/i);
 });

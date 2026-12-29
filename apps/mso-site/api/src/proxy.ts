@@ -24,6 +24,14 @@ export function proxy(request: NextRequest) {
 
   if (isLocale(first)) return NextResponse.next();
 
+  // Two-letter unknown prefixes (e.g. `/de`) must 404 rather than look like an
+  // English page named "de".
+  if (first !== undefined && /^[a-z]{2}$/i.test(first) && first !== "en") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/en/__missing";
+    return NextResponse.rewrite(url);
+  }
+
   const url = request.nextUrl.clone();
   url.pathname = "/en" + (pathname === "/" ? "" : pathname);
   return NextResponse.rewrite(url);

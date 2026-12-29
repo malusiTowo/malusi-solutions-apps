@@ -1,12 +1,12 @@
 /** Every string that lives in the API layer today, keyed for locale lookup. */
 export const uiEn = {
   hero: {
-    headline: "Let's build the thing your work is missing.",
+    headline: "Let’s build the thing your work is missing.",
     lead: "Mobile apps, web apps, AI automation and bespoke systems, designed and built to fit the way you already work.",
   },
   closing: {
-    heading: "Got a piece that doesn't fit?",
-    text: "Tell us which one. We'll work out what goes there.",
+    heading: "Got a piece that doesn’t fit?",
+    text: "Tell us which one. We’ll work out what goes there.",
   },
   cta: {
     startProject: "Start a project",
@@ -62,10 +62,10 @@ export const uiEn = {
     allQuestions: (count: number) => `All ${count} questions`,
     srOnly: "Questions and answers",
     pageTitle: "Good questions.",
-    pageLead: "The ones that come up before any project. Yours isn't here? Ask it when you write.",
+    pageLead: "The ones that come up before any project. Yours isn’t here? Ask it when you write.",
   },
   about: {
-    pageTitle: "Who you'd be building with.",
+    pageTitle: "Who you’d be building with.",
     pageLead:
       "An IT services firm that makes mobile apps, web apps, AI automation and bespoke systems.",
     companyHeading: "The company",
@@ -73,7 +73,7 @@ export const uiEn = {
   services: {
     pageTitle: "Four kinds of thing we make.",
     pageLead:
-      "Pick the one that sounds like your problem. If it's a bit of two, say so and we'll sort it out together.",
+      "Pick the one that sounds like your problem. If it’s a bit of two, say so and we’ll sort it out together.",
     goodFitWhen: "A good fit when",
     soundFamiliar: "Sound familiar?",
     inTheBox: "In the box",
@@ -108,7 +108,7 @@ export const uiEn = {
       serviceDefault: "Not sure yet",
       budgetDefault: "Choose a range",
       messageHint: (max: number) =>
-        `What's slowing you down, and who it affects. Up to ${max.toLocaleString("en")} characters.`,
+        `What’s slowing you down, and who it affects. Up to ${max.toLocaleString("en")} characters.`,
       honeypot: "Leave this empty",
       consent: (company: string) =>
         `${company} may use these details to reply to this enquiry, as described in the privacy policy.`,
@@ -129,14 +129,14 @@ export const uiEn = {
     failures: {
       rateLimited: (minutes: number) =>
         `That's several enquiries in a short time. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
-      challengeFailed: "The spam check didn't go through. Please complete it again, then send.",
+      challengeFailed: "The spam check didn’t go through. Please complete it again, then send.",
       rejected: "This page is out of date. Copy your message, reload the page and try again.",
       unavailable:
-        "Your enquiry didn't get through, and that's our fault. Your answers are still here, so you can try again or reach us directly:",
+        "Your enquiry didn’t get through, and that’s our fault. Your answers are still here, so you can try again or reach us directly:",
       network:
-        "We couldn't tell whether your enquiry arrived. Check your connection and send it again. We'll only count it once. Or reach us directly:",
+        "We couldn’t tell whether your enquiry arrived. Check your connection and send it again. We’ll only count it once. Or reach us directly:",
       turnstileUnavailable:
-        "The spam check isn't working, so the form can't be sent. Copy your message, reload the page and try again, or reach us directly:",
+        "The spam check isn’t working, so the form can’t be sent. Copy your message, reload the page and try again, or reach us directly:",
     },
     errors: {
       name_required: "Enter your name.",
@@ -161,21 +161,21 @@ export const uiEn = {
       preview: "We have your enquiry",
       thankYou: (company: string) => `Thanks for getting in touch. ${company} has your enquiry.`,
       willReply: "A person will read it and reply to this address.",
-      ignoreIfNotYou: "If you didn't send an enquiry, you can ignore this email.",
+      ignoreIfNotYou: "If you didn’t send an enquiry, you can ignore this email.",
     },
   },
   notFound: {
     title: "Page not found",
-    heading: "That piece isn't in the box.",
-    lead: "The page doesn't exist, or it has moved. Try the menu, or start from the beginning.",
+    heading: "That piece isn’t in the box.",
+    lead: "The page doesn’t exist, or it has moved. Try the menu, or start from the beginning.",
     backHome: "Back to the home page",
   },
   error: {
     heading: "Something came loose.",
-    lead: "This page didn't load properly. Trying again often fixes it.",
+    lead: "This page didn’t load properly. Trying again often fixes it.",
     tryAgain: "Try again",
     globalTitle: "Something went wrong",
-    globalLead: "The site didn't load properly. Trying again often fixes it.",
+    globalLead: "The site didn’t load properly. Trying again often fixes it.",
   },
   copy: {
     draftSuffix: "Malusi to confirm",

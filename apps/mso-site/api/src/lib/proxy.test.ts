@@ -28,3 +28,9 @@ it("passes prefixed non-English locales through", () => {
   expect(response.headers.get("x-middleware-rewrite")).toBeNull();
   expect(response.headers.get("location")).toBeNull();
 });
+
+it("rewrites an unknown two-letter prefix to a missing English path", () => {
+  const response = proxy(requestFor("/de/services"));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("x-middleware-rewrite")).toMatch(/\/en\/__missing$/);
+});
