@@ -46,8 +46,7 @@ export default async function LocaleLayout({
   params: Promise<{ lang: string }>;
 }) {
   const locale = requireLocale((await params).lang);
-  const fonts =
-    locale === "zh" ? `${gabarito.variable} ${notoSansSc.variable}` : gabarito.variable;
+  const fonts = locale === "zh" ? `${gabarito.variable} ${notoSansSc.variable}` : gabarito.variable;
   return (
     // Next needs the attribute to jump, not scroll smoothly, between routes.
     <html

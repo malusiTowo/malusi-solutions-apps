@@ -42,8 +42,7 @@ export function AnalyticsConsent({
   return (
     <section className={styles.banner} aria-label={labels.bannerLabel}>
       <p>
-        {labels.prompt}{" "}
-        <Link href={localizedPath(locale, "/privacy")}>{labels.privacy}</Link>.
+        {labels.prompt} <Link href={localizedPath(locale, "/privacy")}>{labels.privacy}</Link>.
       </p>
       <div>
         <button type="button" onClick={() => saveChoice("granted")}>

@@ -81,6 +81,7 @@ export const uiEs = {
     inTheBox: "Qué incluye",
     otherServices: "Otros servicios",
     breadcrumb: "Servicios",
+    breadcrumbNav: "Ruta de navegación",
   },
   process: {
     pageTitle: "Cómo lo hacemos, paso a paso.",
@@ -131,7 +132,8 @@ export const uiEs = {
       rateLimited: (minutes: number) =>
         `Varias consultas en poco tiempo. Inténtalo de nuevo en ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`,
       challengeFailed: "La comprobación antispam no se completó. Hazla de nuevo y envía.",
-      rejected: "Esta página está desactualizada. Copia tu mensaje, recarga la página e inténtalo de nuevo.",
+      rejected:
+        "Esta página está desactualizada. Copia tu mensaje, recarga la página e inténtalo de nuevo.",
       unavailable:
         "Tu consulta no llegó, y es culpa nuestra. Tus respuestas siguen aquí: inténtalo de nuevo o contáctanos directamente:",
       network:
@@ -197,7 +199,8 @@ export const uiEs = {
     servicesDescription:
       "Apps móviles, aplicaciones web, automatización con IA y sistemas a medida: para qué sirven y cuándo encajan.",
     processTitle: "Proceso",
-    processDescription: "Cinco pasos desde la primera conversación hasta un sistema en el que confías.",
+    processDescription:
+      "Cinco pasos desde la primera conversación hasta un sistema en el que confías.",
     privacyDescription: "Qué recoge este sitio, por qué y cuánto tiempo se conserva.",
     legalDescription: "Quién publica este sitio y en qué términos.",
     privacyVersion: (version: string) => `Versión ${version}`,

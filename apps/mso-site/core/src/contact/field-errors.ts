@@ -53,7 +53,10 @@ export const localizeFieldError = (
   dictionary: Readonly<Partial<Record<FieldErrorCode, string>>>,
 ): string => {
   if (Object.hasOwn(dictionary, codeOrMessage)) {
-    return dictionary[codeOrMessage as FieldErrorCode] ?? fieldErrorMessageEn[codeOrMessage as FieldErrorCode];
+    return (
+      dictionary[codeOrMessage as FieldErrorCode] ??
+      fieldErrorMessageEn[codeOrMessage as FieldErrorCode]
+    );
   }
   const code = byEnglish.get(codeOrMessage);
   if (code !== undefined) return dictionary[code] ?? fieldErrorMessageEn[code];

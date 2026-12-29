@@ -43,11 +43,7 @@ export function MobileMenu({ locale }: { locale: Locale }) {
           {ui.cta.startProject}
         </Link>
         <Suspense fallback={null}>
-          <LanguageSwitcher
-            locale={locale}
-            label={ui.languageSwitcher.label}
-            onNavigate={close}
-          />
+          <LanguageSwitcher locale={locale} label={ui.languageSwitcher.label} onNavigate={close} />
         </Suspense>
       </nav>
     </details>

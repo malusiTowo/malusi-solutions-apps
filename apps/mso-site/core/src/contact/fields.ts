@@ -30,13 +30,20 @@ export const EmailAddress = Schema.Trim.pipe(
   Schema.pattern(EMAIL, { message: () => "email_invalid" }),
 );
 
-const line = (max: number, tooLong: "name_too_long" | "company_too_long", plain: "name_plain" | "company_plain") =>
+const line = (
+  max: number,
+  tooLong: "name_too_long" | "company_too_long",
+  plain: "name_plain" | "company_plain",
+) =>
   Schema.Trim.pipe(
     Schema.maxLength(max, { message: () => tooLong }),
     Schema.pattern(PLAIN_LINE, { message: () => plain }),
   );
 
-const optionalChoice = <A extends string>(allowed: readonly A[], code: "service_invalid" | "budget_invalid") =>
+const optionalChoice = <A extends string>(
+  allowed: readonly A[],
+  code: "service_invalid" | "budget_invalid",
+) =>
   Schema.optionalWith(
     Schema.Literal("", ...allowed).annotations({
       message: () => ({ message: code, override: true }),
@@ -53,7 +60,9 @@ export const ContactFields = Schema.Struct({
     Schema.minLength(1, { message: () => "email_required" }),
     Schema.compose(EmailAddress),
   ),
-  company: Schema.optionalWith(line(160, "company_too_long", "company_plain"), { default: () => "" }),
+  company: Schema.optionalWith(line(160, "company_too_long", "company_plain"), {
+    default: () => "",
+  }),
   service: optionalChoice(ServiceSlugs, "service_invalid"),
   budget: optionalChoice(BudgetOptions, "budget_invalid"),
   message: Schema.Trim.pipe(

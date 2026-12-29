@@ -24,8 +24,7 @@ export const uiZh = {
     skipToContent: "跳到正文",
     menu: "菜单",
     mainNav: "主导航",
-    previewRibbon:
-      "私密预览，内容为占位稿。联系表单为演示：会校验填写内容，但不会保存或发送。",
+    previewRibbon: "私密预览，内容为占位稿。联系表单为演示：会校验填写内容，但不会保存或发送。",
     privacyPolicy: "隐私政策",
     legalNotice: "法律声明",
     analyticsChoice: "分析统计选择",
@@ -36,8 +35,7 @@ export const uiZh = {
   },
   analytics: {
     bannerLabel: "分析统计",
-    prompt:
-      "可否统计访问和点击，以了解哪些页面更有用？不会记录你输入的内容。请参阅隐私政策。",
+    prompt: "可否统计访问和点击，以了解哪些页面更有用？不会记录你输入的内容。请参阅隐私政策。",
     granted: "可以统计",
     denied: "不用了",
   },
@@ -78,6 +76,7 @@ export const uiZh = {
     inTheBox: "包含什么",
     otherServices: "其他服务",
     breadcrumb: "服务",
+    breadcrumbNav: "面包屑导航",
   },
   process: {
     pageTitle: "我们的流程，一步一步。",
@@ -108,8 +107,7 @@ export const uiZh = {
       messageHint: (max: number) =>
         `什么在拖慢你、影响到谁。最多 ${max.toLocaleString("zh")} 个字符。`,
       honeypot: "请留空",
-      consent: (company: string) =>
-        `${company} 可按照隐私政策中的说明，使用这些信息回复本次咨询。`,
+      consent: (company: string) => `${company} 可按照隐私政策中的说明，使用这些信息回复本次咨询。`,
       privacyOpensNewTab: "（在新标签页中打开）",
     },
     send: "发送咨询",
@@ -129,10 +127,8 @@ export const uiZh = {
         `短时间内提交次数较多。请在 ${minutes} ${minutes === 1 ? "分钟" : "分钟"} 后再试。`,
       challengeFailed: "反垃圾验证未完成。请重新完成后再发送。",
       rejected: "页面已过期。请复制留言内容，刷新页面后再试。",
-      unavailable:
-        "咨询未能送达，这是我们的问题。你的填写仍在这里，可重试或直接联系我们：",
-      network:
-        "无法确认咨询是否送达。请检查网络后重发；我们只会记录一次。或直接联系我们：",
+      unavailable: "咨询未能送达，这是我们的问题。你的填写仍在这里，可重试或直接联系我们：",
+      network: "无法确认咨询是否送达。请检查网络后重发；我们只会记录一次。或直接联系我们：",
       turnstileUnavailable:
         "反垃圾验证无法使用，表单无法发送。请复制留言、刷新页面后再试，或直接联系我们：",
     },

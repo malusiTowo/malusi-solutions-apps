@@ -18,10 +18,7 @@ export const faqs: readonly Faq[] = [
     question: "Combien de temps cela prend-il ?",
     answer: [
       "Cela dépend du périmètre. Après l'étape de découverte, vous recevrez un plan avec des jalons, et vous pourrez essayer des morceaux fonctionnels au fil de l'eau.",
-      placeholder(
-        "Durées habituelles",
-        "Ce qui détermine le calendrier plus en détail.",
-      ),
+      placeholder("Durées habituelles", "Ce qui détermine le calendrier plus en détail."),
     ],
   },
   {
@@ -44,12 +41,7 @@ export const faqs: readonly Faq[] = [
   {
     id: "after",
     question: "Que se passe-t-il après le lancement ?",
-    answer: [
-      placeholder(
-        "Support après le lancement",
-        "Le support proposé après le lancement.",
-      ),
-    ],
+    answer: [placeholder("Support après le lancement", "Le support proposé après le lancement.")],
   },
   {
     id: "start",

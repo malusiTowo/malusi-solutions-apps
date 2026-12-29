@@ -2,13 +2,7 @@ import type { ServiceSlug } from "@mso-site/core/content";
 import type { Locale } from "~/lib/i18n";
 import { DEFAULT_LOCALE, localizedPath } from "~/lib/i18n";
 
-export const navHrefs = [
-  "/services",
-  "/work",
-  "/process",
-  "/about",
-  "/faq",
-] as const;
+export const navHrefs = ["/services", "/work", "/process", "/about", "/faq"] as const;
 
 export type NavHref = (typeof navHrefs)[number];
 

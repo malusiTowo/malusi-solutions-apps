@@ -18,10 +18,7 @@ export const faqs: readonly Faq[] = [
     question: "¿Cuánto tiempo lleva?",
     answer: [
       "Depende del alcance. Tras el paso de descubrimiento recibirás un plan con hitos, y podrás probar partes que ya funcionan a medida que avanzamos.",
-      placeholder(
-        "Plazos habituales",
-        "Qué decide el calendario con más detalle.",
-      ),
+      placeholder("Plazos habituales", "Qué decide el calendario con más detalle."),
     ],
   },
   {
@@ -35,10 +32,7 @@ export const faqs: readonly Faq[] = [
     id: "ownership",
     question: "¿Quién es dueño del código cuando está terminado?",
     answer: [
-      placeholder(
-        "Propiedad y licencias",
-        "Propiedad, licencias y acceso a cuentas y tiendas.",
-      ),
+      placeholder("Propiedad y licencias", "Propiedad, licencias y acceso a cuentas y tiendas."),
     ],
   },
   {

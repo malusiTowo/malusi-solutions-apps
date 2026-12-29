@@ -81,6 +81,7 @@ export const uiFr = {
     inTheBox: "Dans le paquet",
     otherServices: "Autres services",
     breadcrumb: "Services",
+    breadcrumbNav: "Fil d'Ariane",
   },
   process: {
     pageTitle: "Notre méthode, étape par étape.",
@@ -125,8 +126,7 @@ export const uiFr = {
       thanks: (name: string) => `Merci, ${name.trim()}. Nous avons bien reçu votre demande.`,
       demoLead: "Vos réponses ont passé toutes les vérifications. Sur le site en production, une",
       liveLead: "Une",
-      personReads: (email: string) =>
-        `personne la lit et répond à ${email.trim()}.`,
+      personReads: (email: string) => `personne la lit et répond à ${email.trim()}.`,
     },
     failures: {
       rateLimited: (minutes: number) =>
@@ -156,14 +156,16 @@ export const uiFr = {
       message_required: "Dites-nous ce dont vous avez besoin, même en une phrase.",
       message_too_long: (max: number) => `${max.toLocaleString("fr")} caractères maximum.`,
       message_plain: "Retirez les caractères cachés de ce texte.",
-      consent_required: "Cochez la case pour que nous puissions utiliser ces informations pour répondre.",
+      consent_required:
+        "Cochez la case pour que nous puissions utiliser ces informations pour répondre.",
     },
   },
   emails: {
     confirmation: {
       subject: "Nous avons reçu votre demande",
       preview: "Nous avons reçu votre demande",
-      thankYou: (company: string) => `Merci de nous avoir contactés. ${company} a bien reçu votre demande.`,
+      thankYou: (company: string) =>
+        `Merci de nous avoir contactés. ${company} a bien reçu votre demande.`,
       willReply: "Une personne la lira et répondra à cette adresse.",
       ignoreIfNotYou: "Si vous n'avez pas envoyé de demande, ignorez cet e-mail.",
     },
@@ -186,7 +188,8 @@ export const uiFr = {
     placeholderSuffix: "à fournir",
   },
   metadata: {
-    defaultTitle: (company: string) => `${company} : des logiciels adaptés à votre façon de travailler`,
+    defaultTitle: (company: string) =>
+      `${company} : des logiciels adaptés à votre façon de travailler`,
     contactTitle: "Démarrer un projet",
     contactDescription:
       "Dites à Malusi Solutions ce dont vous avez besoin. Une demi-idée suffit pour commencer.",

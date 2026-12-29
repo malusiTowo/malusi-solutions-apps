@@ -25,17 +25,12 @@ export const privacyPolicy: LegalDocument = {
       heading: "Para qué se usan",
       body: [
         `${company.name} usa estos datos para responder a tu consulta. No se usan para marketing a menos que aceptes eso por separado.`,
-        placeholder(
-          "Base legal",
-          "La base del tratamiento según las leyes que apliquen.",
-        ),
+        placeholder("Base legal", "La base del tratamiento según las leyes que apliquen."),
       ],
     },
     {
       heading: "Cuánto tiempo se conservan",
-      body: [
-        "Las consultas se eliminan de la base de datos del sitio después de 12 meses.",
-      ],
+      body: ["Las consultas se eliminan de la base de datos del sitio después de 12 meses."],
     },
     {
       heading: "Quién más los trata",

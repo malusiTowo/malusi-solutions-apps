@@ -28,8 +28,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function ContactPage({ params, searchParams }: Props) {
   const locale = requireLocale((await params).lang);
   const { service } = await searchParams;
-  const chosen =
-    typeof service === "string" ? findServiceFor(locale, service)?.slug : undefined;
+  const chosen = typeof service === "string" ? findServiceFor(locale, service)?.slug : undefined;
   const formOpen = contactMode.kind === "live" || contactMode.kind === "preview";
   const ui = uiFor(locale);
   const { company } = contentFor(locale);

@@ -22,16 +22,18 @@ const pathsFor = (locale: (typeof Locales)[number]) => {
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!indexable) return [];
   const paths = pathsFor("en");
-  return paths.map((path) => {
-    const languages: Record<string, string> = {
-      "x-default": new URL(localizedPath("en", path), siteUrl).href,
-    };
-    for (const locale of Locales) {
-      languages[localeHtmlLang[locale]] = new URL(localizedPath(locale, path), siteUrl).href;
-    }
-    return {
-      url: new URL(localizedPath("en", path), siteUrl).href,
-      alternates: { languages },
-    };
-  });
+  return Locales.flatMap((locale) =>
+    paths.map((path) => {
+      const languages: Record<string, string> = {
+        "x-default": new URL(localizedPath("en", path), siteUrl).href,
+      };
+      for (const code of Locales) {
+        languages[localeHtmlLang[code]] = new URL(localizedPath(code, path), siteUrl).href;
+      }
+      return {
+        url: new URL(localizedPath(locale, path), siteUrl).href,
+        alternates: { languages },
+      };
+    }),
+  );
 }

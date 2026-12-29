@@ -15,7 +15,13 @@ interface Outside {
     readonly subject: string;
     readonly html: string;
   }[];
-  readonly leads: readonly { readonly email: string; readonly status: string }[];
+  readonly leads: readonly {
+    readonly email: string;
+    readonly status: string;
+    readonly name?: string;
+    readonly service?: string;
+    readonly locale?: string | null;
+  }[];
   /** The form's alerts, as logged. */
   readonly alerts: readonly { readonly kind: string; readonly reason?: string }[];
   /** Hosts the server tried to reach that no test expects. */

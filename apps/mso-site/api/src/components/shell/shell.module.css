@@ -212,6 +212,30 @@
   .footer {
     padding-bottom: 104px;
   }
+
+  .header {
+    gap: 12px;
+    padding: 0 8px 0 16px;
+  }
+
+  .wordmark {
+    font-size: clamp(1rem, 4.6vw, 1.375rem);
+    min-width: 0;
+  }
+
+  .menu summary {
+    padding: 0 14px;
+    flex-shrink: 0;
+  }
+
+  .menu .langs ul {
+    gap: 8px 12px;
+  }
+
+  .menu .langs a {
+    padding: 8px 12px;
+    font-size: clamp(1rem, 4.8vw, 1.25rem);
+  }
 }
 
 @media (min-width: 900px) {

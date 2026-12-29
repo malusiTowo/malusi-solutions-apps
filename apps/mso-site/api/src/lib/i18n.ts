@@ -41,11 +41,7 @@ export const stripLocalePrefix = (pathname: string): string => {
 };
 
 /** Same page in another locale, keeping the query string. */
-export const switchLocalePath = (
-  locale: Locale,
-  pathname: string,
-  search = "",
-): string => {
+export const switchLocalePath = (locale: Locale, pathname: string, search = ""): string => {
   const path = localizedPath(locale, stripLocalePrefix(pathname));
   return `${path}${search}`;
 };

@@ -18,7 +18,8 @@ export const services: readonly Service[] = [
     includes: [
       {
         title: "Parcours utilisateur",
-        detail: "Ce que les gens ouvrent l'app pour faire, et le chemin le plus court pour y arriver.",
+        detail:
+          "Ce que les gens ouvrent l'app pour faire, et le chemin le plus court pour y arriver.",
       },
       {
         title: "Design d'interface",
@@ -88,7 +89,8 @@ export const services: readonly Service[] = [
       },
       {
         title: "Règles ou IA",
-        detail: "Des règles simples quand elles suffisent, et l'IA seulement quand ce n'est pas le cas.",
+        detail:
+          "Des règles simples quand elles suffisent, et l'IA seulement quand ce n'est pas le cas.",
       },
       {
         title: "Intégration",

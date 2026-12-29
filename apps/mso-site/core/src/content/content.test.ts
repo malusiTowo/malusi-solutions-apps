@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drafts } from "./drafts";
-import {
-  contentFor,
-  findService,
-  Locales,
-  ServiceSlugs,
-  siteDescription,
-  uiFor,
-} from "./index";
+import { contentFor, findService, Locales, ServiceSlugs, siteDescription, uiFor } from "./index";
 import { uiEn } from "./ui/en";
 import type { Copy, Placeholder } from "./placeholder";
 import type { SiteContent } from "./types";
@@ -69,7 +62,10 @@ const copyPaths = (content: SiteContent): readonly { path: string; copy: Copy }[
   }
 
   for (const option of Object.keys(content.budgetLabels)) {
-    push(`budgetLabels.${option}`, content.budgetLabels[option as keyof typeof content.budgetLabels]);
+    push(
+      `budgetLabels.${option}`,
+      content.budgetLabels[option as keyof typeof content.budgetLabels],
+    );
   }
 
   for (const [docKey, doc] of [

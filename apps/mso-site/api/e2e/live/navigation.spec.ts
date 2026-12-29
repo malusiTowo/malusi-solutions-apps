@@ -64,6 +64,7 @@ test("opens an answer, throws a toy, and offers the way in again further down", 
     await expect(page.locator('[data-cta="sticky"]')).toBeInViewport();
   }
   await point(question);
+  await expect(page.getByText(/priced after a first conversation/)).toBeVisible();
   await expect(page.getByText("How pricing works")).toBeVisible();
   await page.locator('[data-cta="closing"]').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-cta="closing"]')).toBeInViewport();

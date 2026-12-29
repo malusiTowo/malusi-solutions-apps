@@ -7,12 +7,7 @@ export const privacyPolicy: LegalDocument = {
   sections: [
     {
       heading: "责任主体",
-      body: [
-        placeholder(
-          "责任方",
-          "注册名称、地址以及隐私相关联系方式。",
-        ),
-      ],
+      body: [placeholder("责任方", "注册名称、地址以及隐私相关联系方式。")],
     },
     {
       heading: "联系表单收集的信息",
@@ -25,26 +20,18 @@ export const privacyPolicy: LegalDocument = {
       heading: "用途",
       body: [
         `${company.name} 使用这些信息回复你的咨询。除非你另行同意，不会用于营销。`,
-        placeholder(
-          "法律依据",
-          "在适用法律下的处理依据。",
-        ),
+        placeholder("法律依据", "在适用法律下的处理依据。"),
       ],
     },
     {
       heading: "保留期限",
-      body: [
-        "咨询记录在网站数据库中保留 12 个月后删除。",
-      ],
+      body: ["咨询记录在网站数据库中保留 12 个月后删除。"],
     },
     {
       heading: "其他处理方",
       body: [
         "网站由 Vercel 托管，咨询存储在 Neon 数据库中，邮件由 Resend 发送。",
-        placeholder(
-          "跨境传输",
-          "这些服务商在何处处理数据以及采取的保护措施。",
-        ),
+        placeholder("跨境传输", "这些服务商在何处处理数据以及采取的保护措施。"),
       ],
     },
     {
@@ -61,12 +48,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       heading: "你的权利",
-      body: [
-        placeholder(
-          "你的权利",
-          "如何申请访问、更正或删除，以及如何投诉。",
-        ),
-      ],
+      body: [placeholder("你的权利", "如何申请访问、更正或删除，以及如何投诉。")],
     },
   ],
 };
@@ -76,12 +58,7 @@ export const legalNotice: LegalDocument = {
   sections: [
     {
       heading: "公司信息",
-      body: [
-        placeholder(
-          "公司信息",
-          "注册名称、登记号、地址与税号。",
-        ),
-      ],
+      body: [placeholder("公司信息", "注册名称、登记号、地址与税号。")],
     },
     { heading: "联系方式", body: [company.email, company.phone] },
     {
@@ -90,12 +67,7 @@ export const legalNotice: LegalDocument = {
     },
     {
       heading: "使用条款",
-      body: [
-        placeholder(
-          "使用条款",
-          "责任、指向其他网站的链接以及对内容享有的权利。",
-        ),
-      ],
+      body: [placeholder("使用条款", "责任、指向其他网站的链接以及对内容享有的权利。")],
     },
   ],
 };

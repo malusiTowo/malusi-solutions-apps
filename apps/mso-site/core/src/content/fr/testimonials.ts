@@ -3,10 +3,7 @@ import type { Testimonial } from "../types";
 
 const emptyTestimonial = (id: string): Testimonial => ({
   id,
-  quote: placeholder(
-    "Témoignage",
-    "Deux ou trois phrases d'un client, publiées avec son accord.",
-  ),
+  quote: placeholder("Témoignage", "Deux ou trois phrases d'un client, publiées avec son accord."),
   person: placeholder("Nom"),
   role: placeholder("Rôle et entreprise"),
 });

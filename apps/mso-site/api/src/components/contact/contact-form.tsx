@@ -1,18 +1,8 @@
 "use client";
 
-import {
-  type ContactField,
-  type FieldErrorCode,
-  localizeFieldError,
-} from "@mso-site/core/contact";
+import { type ContactField, type FieldErrorCode, localizeFieldError } from "@mso-site/core/contact";
 import { MESSAGE_MAX_LENGTH } from "@mso-site/core/contact/limits";
-import {
-  BudgetOptions,
-  contentFor,
-  copyText,
-  type Locale,
-  uiFor,
-} from "@mso-site/core/content";
+import { BudgetOptions, contentFor, copyText, type Locale, uiFor } from "@mso-site/core/content";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import button from "~/components/cta-link.module.css";
@@ -23,8 +13,7 @@ import { reportWidgetFailure } from "./send-enquiry";
 import { Turnstile } from "./turnstile";
 import { type Failure, useContactForm } from "./use-contact-form";
 
-const turnstileLanguage = (locale: Locale): string =>
-  locale === "zh" ? "zh-CN" : locale;
+const turnstileLanguage = (locale: Locale): string => (locale === "zh" ? "zh-CN" : locale);
 
 const offersDirectContact = (failure: Failure) =>
   failure.status === "unavailable" || failure.status === "network";
@@ -180,7 +169,11 @@ export function ContactForm({
           (errorCount === 1 ? ui.contact.summaryOne : ui.contact.summaryMany(errorCount))}
       </div>
 
-      <Field {...field("name")} label={ui.contact.fields.name} optionalLabel={ui.contact.fields.optional}>
+      <Field
+        {...field("name")}
+        label={ui.contact.fields.name}
+        optionalLabel={ui.contact.fields.optional}
+      >
         <input
           {...control("name")}
           autoComplete="name"
@@ -189,7 +182,11 @@ export function ContactForm({
           onChange={(event) => change({ name: event.target.value })}
         />
       </Field>
-      <Field {...field("email")} label={ui.contact.fields.email} optionalLabel={ui.contact.fields.optional}>
+      <Field
+        {...field("email")}
+        label={ui.contact.fields.email}
+        optionalLabel={ui.contact.fields.optional}
+      >
         <input
           {...control("email")}
           type="email"

@@ -54,7 +54,7 @@ export default async function ServicePage({ params }: Props) {
         data-cta-zone
       >
         <div>
-          <nav aria-label="Breadcrumb">
+          <nav aria-label={ui.services.breadcrumbNav}>
             <Link href={localizedPath(locale, "/services")}>{ui.services.breadcrumb}</Link> /{" "}
             <span aria-current="page">{service.name}</span>
           </nav>

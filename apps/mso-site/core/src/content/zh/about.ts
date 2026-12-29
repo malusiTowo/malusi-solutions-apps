@@ -4,10 +4,7 @@ import type { About } from "../types";
 export const about: About = {
   story: [
     "Malusi Solutions 为已超出起步工具能力的企业打造移动应用、网页应用、AI 自动化和定制系统。",
-    placeholder(
-      "服务对象",
-      "公司服务的客户类型，以及接受与不接受的项目范围。",
-    ),
+    placeholder("服务对象", "公司服务的客户类型，以及接受与不接受的项目范围。"),
   ],
   founder: {
     name: "Malusi Towo",

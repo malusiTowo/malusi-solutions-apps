@@ -79,6 +79,7 @@ export const uiEn = {
     inTheBox: "In the box",
     otherServices: "Other services",
     breadcrumb: "Services",
+    breadcrumbNav: "Breadcrumb",
   },
   process: {
     pageTitle: "How we play it, step by step.",
@@ -183,7 +184,8 @@ export const uiEn = {
   metadata: {
     defaultTitle: (company: string) => `${company}: software that fits the way you work`,
     contactTitle: "Start a project",
-    contactDescription: "Tell Malusi Solutions what you need. Half an idea is a fine place to start.",
+    contactDescription:
+      "Tell Malusi Solutions what you need. Half an idea is a fine place to start.",
     aboutTitle: "About",
     aboutDescription: "Who runs Malusi Solutions, where it is, and who it works with.",
     workTitle: "Work",

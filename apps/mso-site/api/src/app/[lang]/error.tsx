@@ -1,14 +1,17 @@
 "use client";
 
-import { uiFor } from "@mso-site/core/content";
-import { useEffect } from "react";
+import { parseLocale, uiFor } from "@mso-site/core/content";
+import { useParams } from "next/navigation";
+import { useEffect, useMemo } from "react";
 import button from "~/components/cta-link.module.css";
 import { PageHead } from "~/components/sections/page-head";
+import { readBrowserLocale } from "~/lib/browser-locale";
 import { reportBrowserError } from "~/lib/browser-reporting";
-import { DEFAULT_LOCALE } from "~/lib/i18n";
 
 export default function PageError({ error, reset }: { error: Error; reset: () => void }) {
-  const ui = uiFor(DEFAULT_LOCALE);
+  const params = useParams();
+  const locale = useMemo(() => parseLocale(params?.lang) ?? readBrowserLocale(), [params?.lang]);
+  const ui = uiFor(locale);
   useEffect(() => {
     void reportBrowserError(error);
   }, [error]);

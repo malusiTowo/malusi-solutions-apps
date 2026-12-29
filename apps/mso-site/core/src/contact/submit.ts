@@ -106,14 +106,15 @@ export const submitEnquiry = (
     const challenge = yield* Effect.either((yield* Challenge).verify(submission.challenge));
     if (Either.isLeft(challenge)) return yield* onChallengeError(challenge.left);
 
-    const { website: _w, elapsedMs: _e, challenge: _c, locale, submissionId, ...details } =
-      submission;
-    const lead = makeLead(
-      details,
-      submissionId,
-      new Date(yield* Clock.currentTimeMillis),
+    const {
+      website: _w,
+      elapsedMs: _e,
+      challenge: _c,
       locale,
-    );
+      submissionId,
+      ...details
+    } = submission;
+    const lead = makeLead(details, submissionId, new Date(yield* Clock.currentTimeMillis), locale);
     const store = yield* LeadStore;
     const reportStorageFailure = ({ reason }: StorageError) =>
       raise({ kind: "storage_failed", reason, reference: submissionId });

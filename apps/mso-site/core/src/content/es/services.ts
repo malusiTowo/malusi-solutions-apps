@@ -5,8 +5,7 @@ export const services: readonly Service[] = [
     slug: "mobile-apps",
     name: "Apps móviles",
     noun: "una app móvil",
-    summary:
-      "Apps para iOS y Android, para quien hace su trabajo o sus compras desde el móvil.",
+    summary: "Apps para iOS y Android, para quien hace su trabajo o sus compras desde el móvil.",
     headline: "Lleva el trabajo al bolsillo de la gente.",
     intro:
       "Una app móvil merece la pena cuando la necesitas a menudo, en movimiento, o con la cámara, la ubicación y las notificaciones del teléfono a mano.",
@@ -104,8 +103,7 @@ export const services: readonly Service[] = [
     slug: "bespoke-systems",
     name: "Sistemas a medida",
     noun: "un sistema a medida",
-    summary:
-      "Software interno adaptado a un proceso que los productos estándar no encajan.",
+    summary: "Software interno adaptado a un proceso que los productos estándar no encajan.",
     headline: "Software que encaja con tu forma de trabajar.",
     intro:
       "Cuando un proceso es propio de tu negocio, forzarlo a un producto estándar cuesta más de lo que ahorra. Un sistema a medida parte del proceso.",

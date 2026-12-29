@@ -23,7 +23,5 @@ export default async function LegalNoticePage({ params }: Props) {
   const locale = requireLocale((await params).lang);
   const { legalNotice } = contentFor(locale);
   const ui = uiFor(locale);
-  return (
-    <LegalPage locale={locale} document={legalNotice} lead={ui.metadata.legalDescription} />
-  );
+  return <LegalPage locale={locale} document={legalNotice} lead={ui.metadata.legalDescription} />;
 }

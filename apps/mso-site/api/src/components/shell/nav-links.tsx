@@ -8,13 +8,7 @@ import { stripLocalePrefix } from "~/lib/i18n";
 import { navItemsFor } from "~/lib/routes";
 
 /** The main links, with the page being read marked as current. */
-export function NavLinks({
-  locale,
-  onNavigate,
-}: {
-  locale: Locale;
-  onNavigate?: () => void;
-}) {
+export function NavLinks({ locale, onNavigate }: { locale: Locale; onNavigate?: () => void }) {
   const pathname = usePathname() || "/";
   const bare = stripLocalePrefix(pathname);
   const ui = uiFor(locale);

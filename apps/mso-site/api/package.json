@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3010",
+    "typecheck": "tsc --noEmit",
     "start": "next start --port 3010",
     "clean": "rm -rf .next node_modules",
     "e2e": "E2E_MODE=live playwright test && E2E_MODE=preview playwright test"

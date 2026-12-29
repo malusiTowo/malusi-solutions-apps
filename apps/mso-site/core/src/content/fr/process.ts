@@ -3,8 +3,7 @@ import type { ProcessStep } from "../types";
 export const processSteps: readonly ProcessStep[] = [
   {
     name: "Découverte",
-    summary:
-      "Mettre d'accord le problème, qui le vit, et à quoi ressemble un bon résultat.",
+    summary: "Mettre d'accord le problème, qui le vit, et à quoi ressemble un bon résultat.",
     detail:
       "Nous échangeons avec les personnes qui font le travail, examinons les outils qu'elles utilisent aujourd'hui et notons ce qui doit changer.",
     result: "Un court brief sur lequel vous pouvez dire oui ou non",

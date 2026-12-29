@@ -47,7 +47,8 @@ body {
 
 /* Chinese pages swap in the self-hosted SC face and open the line height a little. */
 html[data-locale="zh"] body {
-  font-family: var(--font-gabarito), var(--font-noto-sans-sc), "Noto Sans SC", "PingFang SC",
+  font-family:
+    var(--font-gabarito), var(--font-noto-sans-sc), "Noto Sans SC", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   line-height: 1.55;
 }
