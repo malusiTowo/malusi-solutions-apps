@@ -1,4 +1,4 @@
-import { contentFor, findServiceFor, uiFor } from "@mso-site/core/content";
+import { findServiceFor, uiFor } from "@mso-site/core/content";
 import { DraftNote } from "~/components/copy";
 import type { Locale } from "~/lib/i18n";
 import { ServiceTile } from "./service-tile";

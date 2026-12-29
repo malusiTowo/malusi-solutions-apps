@@ -10,7 +10,6 @@ import { Machine } from "~/components/toys/machine";
 import { Quilt } from "~/components/toys/quilt";
 import { requireLocale } from "~/lib/i18n";
 import { localizedPath } from "~/lib/i18n";
-import { servicePath } from "~/lib/routes";
 import { pageMetadata } from "~/lib/site";
 import styles from "./service.module.css";
 

@@ -6,7 +6,6 @@ import { BudgetOptions, contentFor, copyText, type Locale, uiFor } from "@mso-si
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import button from "~/components/cta-link.module.css";
-import { Copy } from "~/components/copy";
 import { localizedPath } from "~/lib/i18n";
 import styles from "./contact-form.module.css";
 import { reportWidgetFailure } from "./send-enquiry";
