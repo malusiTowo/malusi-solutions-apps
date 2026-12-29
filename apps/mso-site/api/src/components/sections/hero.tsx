@@ -1,18 +1,23 @@
+import { uiFor } from "@mso-site/core/content";
 import { Actions } from "~/components/cta-link";
 import { ToyPit } from "~/components/toys/toy-pit";
+import type { Locale } from "~/lib/i18n";
+import { localizedPath } from "~/lib/i18n";
 import styles from "./hero.module.css";
 
-export function Hero() {
+export function Hero({ locale }: { locale: Locale }) {
+  const ui = uiFor(locale);
   return (
     <section className={styles.hero} data-cta-zone>
       <div className={styles.pitch}>
-        <h1>Let’s build the thing your work is missing.</h1>
+        <h1>{ui.hero.headline}</h1>
         <div>
-          <p className={styles.lead}>
-            Mobile apps, web apps, AI automation and bespoke systems, made to fit the way you
-            already do things.
-          </p>
-          <Actions placement="hero" secondary={{ href: "/process", label: "See how we work" }} />
+          <p className={styles.lead}>{ui.hero.lead}</p>
+          <Actions
+            locale={locale}
+            placement="hero"
+            secondary={{ href: localizedPath(locale, "/process"), label: ui.cta.seeHowWeWork }}
+          />
         </div>
       </div>
       <ToyPit className={styles.pit} />

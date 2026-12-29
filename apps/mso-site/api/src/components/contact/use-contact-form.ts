@@ -1,5 +1,6 @@
 import type { ContactField, FieldErrors } from "@mso-site/core/contact";
 import { MIN_FILL_MS } from "@mso-site/core/contact/limits";
+import type { Locale } from "@mso-site/core/content";
 import { useEffect, useRef, useState } from "react";
 import { analytics } from "~/lib/analytics";
 import { loadRules, type SendResult, sendEnquiry } from "./send-enquiry";
@@ -32,7 +33,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const check = async ({ website: _, ...fields }: Draft) => (await loadRules()).decodeFields(fields);
 
 /** The form's behaviour, apart from how it looks. */
-export const useContactForm = (service: string) => {
+export const useContactForm = (service: string, locale: Locale) => {
   const [draft, setDraft] = useState<Draft>({ ...emptyDraft, service });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [state, setState] = useState<FormState>({ kind: "editing" });
@@ -51,7 +52,7 @@ export const useContactForm = (service: string) => {
   const start = () => {
     if (started.current) return;
     started.current = true;
-    analytics().capture("contact_form_started");
+    analytics().capture("contact_form_started", { locale });
     // Submitting tries again, and says so if it still fails.
     loadRules().catch(() => {});
   };
@@ -69,7 +70,7 @@ export const useContactForm = (service: string) => {
   };
 
   const fail = (failure: Failure) => {
-    analytics().capture("contact_form_failed", { outcome: failure.status });
+    analytics().capture("contact_form_failed", { outcome: failure.status, locale });
     setState({ kind: "editing", failure });
   };
 
@@ -98,19 +99,23 @@ export const useContactForm = (service: string) => {
       website: draft.website,
       elapsedMs: Math.round(performance.now() - openedAt.current),
       submissionId: submissionId.current,
+      locale,
       ...(challenge === undefined ? {} : { challenge }),
     });
 
     switch (result.status) {
       case "accepted":
-        analytics().capture("contact_form_submitted", { service: draft.service || "none" });
+        analytics().capture("contact_form_submitted", {
+          service: draft.service || "none",
+          locale,
+        });
         setState({ kind: "done", demo: false });
         return {};
       case "demo":
         setState({ kind: "done", demo: true });
         return {};
       case "invalid":
-        analytics().capture("contact_form_failed", { outcome: "invalid" });
+        analytics().capture("contact_form_failed", { outcome: "invalid", locale });
         setErrors(result.fields);
         setState({ kind: "editing" });
         return result.fields;

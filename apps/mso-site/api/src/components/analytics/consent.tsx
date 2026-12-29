@@ -2,11 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
+import type { Locale } from "~/lib/i18n";
+import { localizedPath } from "~/lib/i18n";
 import { analytics, applyChoice, onChoiceChange, readChoice, saveChoice } from "~/lib/analytics";
 import styles from "./consent.module.css";
 
 /** Asks once, with both answers equally easy, and reports clicks on calls to action. */
-export function AnalyticsConsent() {
+export function AnalyticsConsent({
+  locale,
+  labels,
+}: {
+  locale: Locale;
+  labels: {
+    bannerLabel: string;
+    prompt: string;
+    granted: string;
+    denied: string;
+    privacy: string;
+  };
+}) {
   const choice = useSyncExternalStore(onChoiceChange, readChoice, () => "denied" as const);
 
   useEffect(() => {
@@ -26,17 +40,17 @@ export function AnalyticsConsent() {
 
   if (choice !== null) return null;
   return (
-    <section className={styles.banner} aria-label="Analytics">
+    <section className={styles.banner} aria-label={labels.bannerLabel}>
       <p>
-        May we count visits and clicks, to see which pages help? Nothing you type is recorded. See
-        the <Link href="/privacy">privacy policy</Link>.
+        {labels.prompt}{" "}
+        <Link href={localizedPath(locale, "/privacy")}>{labels.privacy}</Link>.
       </p>
       <div>
         <button type="button" onClick={() => saveChoice("granted")}>
-          Yes, count me
+          {labels.granted}
         </button>
         <button type="button" onClick={() => saveChoice("denied")}>
-          No thanks
+          {labels.denied}
         </button>
       </div>
     </section>
@@ -44,11 +58,11 @@ export function AnalyticsConsent() {
 }
 
 /** Footer entry that brings the question back. */
-export function AnalyticsSettings() {
+export function AnalyticsSettings({ label }: { label: string }) {
   return (
     <li>
       <button type="button" onClick={() => saveChoice(null)}>
-        Analytics choice
+        {label}
       </button>
     </li>
   );

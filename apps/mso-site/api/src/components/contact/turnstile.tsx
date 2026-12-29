@@ -7,6 +7,7 @@ interface TurnstileApi {
     element: HTMLElement,
     options: {
       sitekey: string;
+      language?: string;
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
@@ -43,10 +44,13 @@ const loadTurnstile = () =>
 /** Cloudflare's check. Remount it (with a new `key`) for a fresh token: each works once. */
 export function Turnstile({
   siteKey,
+  language,
   onToken,
   onUnavailable,
 }: {
   siteKey: string;
+  /** Turnstile language code (`en`, `fr`, `es`, `zh-CN`, …). */
+  language?: string;
   onToken: (token: string | undefined) => void;
   onUnavailable: () => void;
 }) {
@@ -64,6 +68,7 @@ export function Turnstile({
         if (unmounted || box.current === null) return;
         widget = turnstile.render(box.current, {
           sitekey: siteKey,
+          ...(language === undefined ? {} : { language }),
           callback: (token) => handlers.current.onToken(token),
           "expired-callback": () => handlers.current.onToken(undefined),
           "error-callback": () => handlers.current.onUnavailable(),
@@ -75,7 +80,7 @@ export function Turnstile({
       if (widget !== undefined) window.turnstile?.remove(widget);
       handlers.current.onToken(undefined);
     };
-  }, [siteKey]);
+  }, [siteKey, language]);
 
   return <div ref={box} />;
 }

@@ -1,16 +1,37 @@
-import { services } from "@mso-site/core/content";
+import { contentFor, Locales } from "@mso-site/core/content";
 import type { MetadataRoute } from "next";
-import { contactPath, navItems, servicePath } from "~/lib/routes";
+import { localeHtmlLang, localizedPath } from "~/lib/i18n";
 import { indexable, siteUrl } from "~/lib/site";
+
+const pathsFor = (locale: (typeof Locales)[number]) => {
+  const { services } = contentFor(locale);
+  return [
+    "/",
+    "/services",
+    ...services.map(({ slug }) => `/services/${slug}`),
+    "/work",
+    "/process",
+    "/about",
+    "/faq",
+    "/contact",
+    "/privacy",
+    "/legal",
+  ];
+};
 
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!indexable) return [];
-  return [
-    "/",
-    ...navItems.map(({ href }) => href),
-    ...services.map(({ slug }) => servicePath(slug)),
-    contactPath(),
-    "/privacy",
-    "/legal",
-  ].map((path) => ({ url: new URL(path, siteUrl).href }));
+  const paths = pathsFor("en");
+  return paths.map((path) => {
+    const languages: Record<string, string> = {
+      "x-default": new URL(localizedPath("en", path), siteUrl).href,
+    };
+    for (const locale of Locales) {
+      languages[localeHtmlLang[locale]] = new URL(localizedPath(locale, path), siteUrl).href;
+    }
+    return {
+      url: new URL(localizedPath("en", path), siteUrl).href,
+      alternates: { languages },
+    };
+  });
 }

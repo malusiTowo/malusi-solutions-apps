@@ -1,6 +1,5 @@
 import { Schema } from "effect";
-import { BudgetOptions } from "../content/budgets";
-import { ServiceSlugs } from "../content/services";
+import { BudgetOptions, ServiceSlugs } from "../content/types";
 import { fieldErrorMessageEn } from "./field-errors";
 import { MESSAGE_MAX_LENGTH } from "./limits";
 

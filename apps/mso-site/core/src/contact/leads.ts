@@ -2,7 +2,7 @@ import { and, count, eq, lt, sql } from "@repo/db/orm";
 import { Context, Effect, Layer } from "effect";
 import type { Locale } from "../content/locales";
 import { DEFAULT_LOCALE, normalizeSubmittedLocale } from "../content/locales";
-import { LEAD_RETENTION_MONTHS, PRIVACY_POLICY_VERSION } from "../content/legal";
+import { LEAD_RETENTION_MONTHS, PRIVACY_POLICY_VERSION } from "../content/en/legal";
 import { contactLeads, Database } from "../db";
 import type { ContactDetails } from "./fields";
 import { makeStorage, type StorageError } from "./storage";

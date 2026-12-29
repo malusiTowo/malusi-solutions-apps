@@ -1,9 +1,10 @@
-import { company } from "@mso-site/core/content";
+import { contentFor } from "@mso-site/core/content";
 import { Copy } from "~/components/copy";
+import type { Locale } from "~/lib/i18n";
 
 /** Every way to reach the company that isn't the form. */
-export function ContactDetails() {
-  const { email, phone, location } = company;
+export function ContactDetails({ locale }: { locale: Locale }) {
+  const { email, phone, location } = contentFor(locale).company;
   return (
     <ul>
       <li>

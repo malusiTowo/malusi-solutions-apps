@@ -1,7 +1,14 @@
-import { company, siteDescription } from "@mso-site/core/content";
+import { contentFor, Locales, uiFor } from "@mso-site/core/content";
 import { isIndexable, isPreviewMode, usesLiveServices } from "@mso-site/core/deployment";
 import type { Metadata } from "next";
 import { env } from "~/env";
+import {
+  DEFAULT_LOCALE,
+  type Locale,
+  localeHtmlLang,
+  localeOpenGraph,
+  localizedPath,
+} from "~/lib/i18n";
 
 const localUrl = "http://localhost:3010";
 
@@ -16,26 +23,53 @@ export const previewMode = isPreviewMode(env);
 export const analyticsAvailable =
   usesLiveServices(env) && env.NEXT_PUBLIC_POSTHOG_KEY !== undefined;
 
+const languageAlternates = (path: string): Record<string, string> => {
+  const languages: Record<string, string> = { "x-default": localizedPath(DEFAULT_LOCALE, path) };
+  for (const locale of Locales) {
+    languages[localeHtmlLang[locale]] = localizedPath(locale, path);
+  }
+  return languages;
+};
+
 /** Title, description, canonical address and share card for one page. */
 export const pageMetadata = (page: {
+  readonly locale: Locale;
   readonly path: string;
   readonly title?: string;
   readonly description?: string;
 }): Metadata => {
-  const title = page.title ?? `${company.name}: software that fits the way you work`;
-  const description = page.description ?? siteDescription;
+  const { locale } = page;
+  const content = contentFor(locale);
+  const ui = uiFor(locale);
+  const title = page.title ?? ui.metadata.defaultTitle(content.company.name);
+  const description = page.description ?? content.siteDescription;
+  const canonical = localizedPath(locale, page.path);
+  const alternateLocale = Locales.filter((code) => code !== locale).map(
+    (code) => localeOpenGraph[code],
+  );
   return {
     title: page.title === undefined ? { absolute: title } : title,
     description,
-    alternates: { canonical: page.path },
+    alternates: {
+      canonical,
+      languages: languageAlternates(page.path),
+    },
     openGraph: {
       type: "website",
-      siteName: company.name,
-      locale: "en",
-      url: page.path,
+      siteName: content.company.name,
+      locale: localeOpenGraph[locale],
+      alternateLocale,
+      url: canonical,
       title,
       description,
-      images: [{ url: "/share.png", width: 1200, height: 630, alt: `${company.name} toy blocks` }],
+      images: [
+        {
+          url: "/share.png",
+          width: 1200,
+          height: 630,
+          alt: ui.shell.shareImageAlt,
+        },
+      ],
     },
     twitter: { card: "summary_large_image" },
   };

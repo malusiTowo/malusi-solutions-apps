@@ -1,14 +1,18 @@
 "use client";
 
+import { uiFor } from "@mso-site/core/content";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { Suspense, useRef } from "react";
+import type { Locale } from "~/lib/i18n";
 import { contactPath } from "~/lib/routes";
+import { LanguageSwitcher } from "./language-switcher";
 import { NavLinks } from "./nav-links";
 import styles from "./shell.module.css";
 
 /** A native disclosure, so it works before hydration and needs no focus trap. */
-export function MobileMenu() {
+export function MobileMenu({ locale }: { locale: Locale }) {
+  const ui = uiFor(locale);
   const details = useRef<HTMLDetailsElement>(null);
   const close = () => {
     if (details.current !== null) details.current.open = false;
@@ -31,13 +35,20 @@ export function MobileMenu() {
       <summary>
         <Menu aria-hidden size={20} data-icon="open" />
         <X aria-hidden size={20} data-icon="close" />
-        Menu
+        {ui.shell.menu}
       </summary>
-      <nav aria-label="Main">
-        <NavLinks onNavigate={close} />
-        <Link href={contactPath()} onClick={close} data-cta="menu">
-          Start a project
+      <nav aria-label={ui.shell.mainNav}>
+        <NavLinks locale={locale} onNavigate={close} />
+        <Link href={contactPath(locale)} onClick={close} data-cta="menu">
+          {ui.cta.startProject}
         </Link>
+        <Suspense fallback={null}>
+          <LanguageSwitcher
+            locale={locale}
+            label={ui.languageSwitcher.label}
+            onNavigate={close}
+          />
+        </Suspense>
       </nav>
     </details>
   );
