@@ -1,0 +1,65 @@
+import type { TestDatabase } from "@repo/db/testing";
+import * as fc from "fast-check";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { MsoSiteSchema } from "../db";
+import { makeMsoSiteTestDatabase } from "../db/test-database";
+import { decodeReply } from "./reply";
+import { makeHarness, post, validRequest } from "./testing";
+
+fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
+
+let database: TestDatabase<MsoSiteSchema>;
+beforeAll(async () => {
+  database = await makeMsoSiteTestDatabase();
+});
+afterAll(() => database.close());
+
+const REPLIES = [200, 400, 403, 413, 415, 422, 429];
+
+describe("handleContactRequest", () => {
+  it("answers any body with a known reply, and never reports one as a fault", async () => {
+    const site = makeHarness(database);
+    await fc.assert(
+      fc.asyncProperty(fc.oneof(fc.string({ unit: "binary" }), fc.json()), async (body) => {
+        const reply = await site.submit(post(body));
+        expect(REPLIES).toContain(reply.status);
+        expect(decodeReply(reply.body)).toMatchObject({ _tag: "Right" });
+      }),
+    );
+    expect(site.alerts).toEqual([]);
+  });
+
+  it("stores any accepted text and gives it back unchanged", async () => {
+    const site = makeHarness(database);
+    let sender = 0;
+    const text = fc.string({ unit: "grapheme", minLength: 1, maxLength: 100 });
+    await fc.assert(
+      fc.asyncProperty(text, text, async (name, message) => {
+        sender += 1;
+        const request = validRequest({ name, message });
+        const reply = await site.submit(
+          post(request, { "x-forwarded-for": `2001:db8:${sender.toString(16)}::1` }),
+        );
+        expect([200, 422]).toContain(reply.status);
+        if (reply.status !== 200) return;
+        const { rows } = await database.pg.query<{ name: string; message: string }>(
+          "select name, message from contact_leads where submission_id = $1",
+          [request.submissionId],
+        );
+        expect(rows).toEqual([{ name: name.trim(), message: message.trim() }]);
+      }),
+    );
+    expect(site.alerts.filter((alert) => alert.kind !== "email_held")).toEqual([]);
+  }, 60_000);
+
+  it("accepts only its own origin", async () => {
+    const site = makeHarness(database, { mode: { kind: "preview" } });
+    await fc.assert(
+      fc.asyncProperty(fc.webUrl(), async (url) => {
+        const { origin, host } = new URL(url);
+        const reply = await site.submit(post(validRequest(), { origin }));
+        expect(reply.status).toBe(host === "malusi.example" ? 200 : 403);
+      }),
+    );
+  });
+});
