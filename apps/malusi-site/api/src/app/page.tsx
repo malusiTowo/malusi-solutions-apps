@@ -5,7 +5,6 @@ import { Picture } from "~/components/picture";
 import { Singles } from "~/components/singles";
 import { categoryPath } from "~/lib/routes";
 import { pageMetadata, site } from "~/lib/site";
-import { iconFor } from "~/theme/crate";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = pageMetadata({ path: "/", ...site.settings.defaultSeo });
@@ -29,11 +28,11 @@ export default function HomePage() {
         </header>
         <Carousel
           label="Categories"
-          entries={categories.map((category, index) => ({
-            title: category.title,
-            description: category.description,
-            href: categoryPath(category.slug),
-            icon: iconFor(category, index),
+          entries={categories.map(({ title, description, slug, icon }) => ({
+            title,
+            description,
+            href: categoryPath(slug),
+            icon,
           }))}
         />
         <Singles site={site} />

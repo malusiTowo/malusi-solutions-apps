@@ -2,7 +2,6 @@ import { findCategory } from "@malusi-site/core/content";
 import { notFound } from "next/navigation";
 import { shareImage, shareImageSize } from "~/lib/share-image";
 import { site } from "~/lib/site";
-import { iconFor } from "~/theme/crate";
 
 // Said again because this is a route of its own, and Next needs the literal here.
 export const dynamicParams = false;
@@ -19,5 +18,5 @@ export default async function OpengraphImage({
 }) {
   const category = findCategory(site, (await params).category);
   if (category === undefined) notFound();
-  return shareImage(category.title, iconFor(category, site.categories.indexOf(category)));
+  return shareImage(category.title, category.icon);
 }

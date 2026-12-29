@@ -1,11 +1,5 @@
 import type { Image as ContentImage } from "@malusi-site/core/content";
 import Image from "next/image";
-import type { CSSProperties } from "react";
-import { ratioOf } from "~/lib/ratio";
-
-/** Lets a stylesheet size a box from its picture, e.g. for justified rows. */
-export const ratioStyle = (image: ContentImage | undefined) =>
-  ({ "--ratio": ratioOf(image) }) as CSSProperties;
 
 /**
  * A picture, or the block standing in for one. `className` draws the block, which also

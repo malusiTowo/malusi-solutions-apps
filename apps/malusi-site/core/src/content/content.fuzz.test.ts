@@ -15,6 +15,9 @@ const isAssetPath = Schema.is(AssetPath);
 
 const { profile, categories, items } = siteContentSource;
 
+const replace = (fields: object) =>
+  fc.record({ field: fc.constantFrom(...Object.keys(fields)), value: fc.anything() });
+
 describe("content boundaries (fuzz)", () => {
   it("fails with a ContentError, never a crash, on arbitrary input", async () => {
     await fc.assert(
@@ -25,8 +28,6 @@ describe("content boundaries (fuzz)", () => {
   });
 
   it("fails with a ContentError when any one field is replaced by something else", async () => {
-    const replace = (fields: object) =>
-      fc.record({ field: fc.constantFrom(...Object.keys(fields)), value: fc.anything() });
     await fc.assert(
       fc.property(
         replace(categories[0] ?? {}),

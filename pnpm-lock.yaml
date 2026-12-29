@@ -372,9 +372,6 @@ importers:
 
   apps/malusi-site/core:
     dependencies:
-      '@repo/analytics':
-        specifier: workspace:*
-        version: link:../../../packages/analytics
       effect:
         specifier: 3.22.6
         version: 3.22.6

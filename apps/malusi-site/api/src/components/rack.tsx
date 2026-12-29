@@ -1,8 +1,10 @@
 import type { Item } from "@malusi-site/core/content";
+import type { CSSProperties } from "react";
+import { ratioOf } from "~/lib/ratio";
 import { toRows } from "~/lib/rows";
 import { Disc } from "./disc";
 import { ItemDetails, ItemTitle } from "./item-details";
-import { Picture, ratioStyle } from "./picture";
+import { Picture } from "./picture";
 import styles from "./rack.module.css";
 
 /** How many picture heights fit across a row, give or take. */
@@ -15,7 +17,7 @@ export function Rack({ items }: { items: ReadonlyArray<Item> }) {
       {toRows(items, ROW_WIDTH).map((row) => (
         <ul key={row[0]?.id}>
           {row.map((item) => (
-            <li key={item.id} id={item.id} style={ratioStyle(item.image)}>
+            <li key={item.id} id={item.id} style={{ "--ratio": ratioOf(item) } as CSSProperties}>
               <div className={styles.album}>
                 <Disc className={styles.slide} />
                 <Picture

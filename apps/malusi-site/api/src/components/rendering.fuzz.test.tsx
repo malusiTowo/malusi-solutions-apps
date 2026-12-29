@@ -20,24 +20,23 @@ const hostile = fc
 const tagsIn = (html: string) =>
   html.match(/<[a-z!/][^>]*>/gi)?.map((tag) => tag.split(/[\s>]/)[0]);
 
+const itemSaying = (text: string): Item => ({
+  id: "item",
+  categorySlug: "any",
+  title: text,
+  summary: text,
+  date: text,
+  tags: [text],
+  image: { kind: "placeholder", alt: text, aspect: "1:1" },
+  links: [{ label: text, url: "https://a.test" }],
+});
+
 describe("item text (fuzz)", () => {
   it.each([
     ["Rack", Rack],
     ["TrackList", TrackList],
   ])("never becomes markup in a %s", async (_name, Layout) => {
-    const render = (text: string) => {
-      const item: Item = {
-        id: "item",
-        categorySlug: "any",
-        title: text,
-        summary: text,
-        date: text,
-        tags: [text],
-        image: { kind: "placeholder", alt: text, aspect: "1:1" },
-        links: [{ label: text, url: "https://a.test" }],
-      };
-      return renderToStaticMarkup(<Layout items={[item]} />);
-    };
+    const render = (text: string) => renderToStaticMarkup(<Layout items={[itemSaying(text)]} />);
     const expected = tagsIn(render("plain"));
     await fc.assert(
       fc.property(hostile, (text) => {

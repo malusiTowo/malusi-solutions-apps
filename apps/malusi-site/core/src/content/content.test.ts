@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { siteContentSource } from "./data";
+import { CategoryIcons } from "./schema";
 import { buildSite, findCategory, imagesOf } from "./site";
 
 const source = siteContentSource;
@@ -98,6 +99,22 @@ describe("the site", () => {
     const site = buildSite({ ...source, categories: [third, second], items });
     expect(site.categories.map(({ slug }) => slug)).toEqual(["second", "third"]);
     expect(findCategory(site, "third")?.items.map(({ id }) => id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("gives every category artwork, chosen or not, however many there are", () => {
+    const { icon: _icon, ...plain } = category;
+    const categories = Array.from({ length: CategoryIcons.length + 1 }, (_, order) => ({
+      ...plain,
+      slug: `category-${order}`,
+      order,
+    }));
+    const chosen = { ...plain, slug: "chosen", order: 99, icon: "flower" };
+    const site = buildSite({ ...source, categories: [...categories, chosen], items: [] });
+    expect(site.categories.map(({ icon }) => icon)).toEqual([
+      ...CategoryIcons,
+      CategoryIcons[0],
+      "flower",
+    ]);
   });
 
   it("keeps a hidden category, its items and its pictures off the site", () => {

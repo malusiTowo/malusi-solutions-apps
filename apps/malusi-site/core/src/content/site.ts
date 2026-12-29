@@ -1,8 +1,17 @@
 import { Array, Order } from "effect";
 import { parseContent } from "./parse";
-import type { Category, Image, Item, Profile, SiteSettings } from "./schema";
+import {
+  type Category,
+  type CategoryIcon,
+  CategoryIcons,
+  type Image,
+  type Item,
+  type Profile,
+  type SiteSettings,
+} from "./schema";
 
 export interface CategoryWithItems extends Category {
+  readonly icon: CategoryIcon;
   readonly items: ReadonlyArray<Item>;
 }
 
@@ -22,6 +31,10 @@ const byOrder = Order.mapInput(
   ({ order }: { readonly order?: number | undefined }) => order ?? Number.POSITIVE_INFINITY,
 );
 
+/** Artwork by position, so that a category which names none still gets a sleeve. */
+const iconAt = (position: number): CategoryIcon =>
+  CategoryIcons[position % CategoryIcons.length] ?? CategoryIcons[0];
+
 /** Validate the content files and arrange them. Throws a `ContentError` if they are invalid. */
 export const buildSite = (source: unknown): Site => {
   const { settings, profile, categories, items } = parseContent(source);
@@ -29,8 +42,9 @@ export const buildSite = (source: unknown): Site => {
   const visible = Array.sort(
     categories.filter((category) => category.visible),
     byOrder,
-  ).map((category) => ({
+  ).map((category, position) => ({
     ...category,
+    icon: category.icon ?? iconAt(position),
     items: ordered.filter(({ categorySlug }) => categorySlug === category.slug),
   }));
   return {

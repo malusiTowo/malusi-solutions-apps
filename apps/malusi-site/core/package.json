@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
     "./analytics": "./src/analytics.ts",
     "./content": "./src/content/index.ts",
     "./content/data": "./src/content/data/index.ts",
@@ -15,7 +14,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/analytics": "workspace:*",
     "effect": "3.22.6"
   },
   "devDependencies": {

@@ -9,7 +9,7 @@ import { Spines } from "~/components/spines";
 import { TrackList } from "~/components/track-list";
 import { categoryPath } from "~/lib/routes";
 import { pageMetadata, site } from "~/lib/site";
-import { iconFor, sleeveStyle } from "~/theme/crate";
+import { sleeveStyle } from "~/theme/crate";
 import styles from "./page.module.css";
 
 type Props = { params: Promise<{ category: string }> };
@@ -36,12 +36,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CategoryPage({ params }: Props) {
   const category = findCategory(site, (await params).category);
   if (category === undefined) notFound();
-  const icon = iconFor(category, site.categories.indexOf(category));
   const Layout = layouts[category.layout];
   return (
     <>
-      <main id="main" tabIndex={-1} style={sleeveStyle(icon)}>
-        <Gatefold owner={site.profile.name} title={category.title} icon={icon}>
+      <main id="main" tabIndex={-1} style={sleeveStyle(category.icon)}>
+        <Gatefold owner={site.profile.name} title={category.title} icon={category.icon}>
           <p dir="auto">{category.description}</p>
         </Gatefold>
         {category.items.length > 0 ? (

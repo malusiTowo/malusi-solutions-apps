@@ -45,14 +45,6 @@ export const sleeves: Readonly<Record<CategoryIcon, Sleeve>> = {
   flower: { ground: "#b8c480", figure: "#0f4c4d", accent: palette.coral, label: palette.coral },
 };
 
-const artworks = Object.keys(sleeves) as Array<CategoryIcon>;
-
-/** A category's artwork: the one it names, or one by position so that none goes without. */
-export const iconFor = (
-  category: { readonly icon?: CategoryIcon | undefined },
-  position: number,
-): CategoryIcon => category.icon ?? artworks[position % artworks.length] ?? "arches";
-
 const customProperties = (prefix: string, values: object) =>
   Object.fromEntries(
     Object.entries(values).map(([name, value]) => [`--${prefix}${name}`, value]),

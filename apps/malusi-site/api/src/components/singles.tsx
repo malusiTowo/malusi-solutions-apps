@@ -1,14 +1,14 @@
 import type { Site } from "@malusi-site/core/content";
 import Link from "next/link";
 import { itemPath } from "~/lib/routes";
-import { iconFor, sleeveStyle } from "~/theme/crate";
+import { sleeveStyle } from "~/theme/crate";
 import { Disc } from "./disc";
 import styles from "./singles.module.css";
 
 /** Featured items, each a record with its category's label. */
 export function Singles({ site: { categories, featured } }: { site: Site }) {
   if (featured.length === 0) return null;
-  const icons = new Map(categories.map((entry, index) => [entry.slug, iconFor(entry, index)]));
+  const icons = new Map(categories.map(({ slug, icon }) => [slug, icon]));
   return (
     <section className={styles.singles} aria-labelledby="singles">
       <h2 id="singles">The singles</h2>
