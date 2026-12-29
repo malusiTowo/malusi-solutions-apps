@@ -1,5 +1,7 @@
 import { Either } from "effect";
 import { describe, expect, it } from "vitest";
+import { Locales } from "../content/locales";
+import { makeLead } from "./leads";
 import { decodeFields, decodeSubmission } from "./submission";
 import { validRequest } from "./testing";
 
@@ -113,6 +115,40 @@ describe("contact submission", () => {
     "refuses malformed form metadata: %j",
     (patch) => {
       expect(decodeSubmission({ ...validRequest(), ...patch })).toEqual(Either.left({}));
+    },
+  );
+
+  it("accepts a known locale, and omits it when the form doesn't send one", () => {
+    expect(Either.getOrThrow(decodeSubmission(validRequest({ locale: "fr" })))).toMatchObject({
+      locale: "fr",
+    });
+    expect(Either.getOrThrow(decodeSubmission(validRequest()))).not.toHaveProperty("locale");
+  });
+
+  it("refuses a locale code that isn't on the list", () => {
+    expect(decodeSubmission({ ...validRequest(), locale: "de" })).toEqual(Either.left({}));
+  });
+});
+
+describe("locale on stored leads", () => {
+  const details = {
+    name: "Thandi",
+    email: "thandi@example.com",
+    company: "",
+    service: "" as const,
+    budget: "" as const,
+    message: "Hello",
+    consent: true as const,
+  };
+
+  it.each(Locales)("stores %s when the submission names it", (locale) => {
+    expect(makeLead(details, crypto.randomUUID(), new Date(0), locale).locale).toBe(locale);
+  });
+
+  it.each([undefined, null, "de", "EN", "", 0, {}])(
+    "stores English when the value is missing or unknown: %j",
+    (locale) => {
+      expect(makeLead(details, crypto.randomUUID(), new Date(0), locale).locale).toBe("en");
     },
   );
 });

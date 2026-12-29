@@ -1,6 +1,8 @@
 import { Either } from "effect";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { Locales } from "../content/locales";
+import { makeLead } from "./leads";
 import { MESSAGE_MAX_LENGTH } from "./limits";
 import { decodeSubmission } from "./submission";
 import { validRequest } from "./testing";
@@ -65,17 +67,49 @@ describe("decodeSubmission", () => {
       "budget",
       "message",
       "consent",
+      "locale",
     );
     await fc.assert(
       fc.property(field, wrong, (key, value) => {
         const result = decodeSubmission({ ...validRequest(), [key]: value });
+        expect(Either.isLeft(result)).toBe(true);
+        if (key === "locale") return;
         expect(Either.getLeft(result)).toMatchObject({ value: { [key]: expect.any(String) } });
       }),
     );
   });
 
+  it("accepts only known locale codes when one is sent", async () => {
+    await fc.assert(
+      fc.property(fc.constantFrom(...Locales), (locale) => {
+        const result = decodeSubmission({ ...validRequest(), locale });
+        expect(Either.isRight(result)).toBe(true);
+        if (Either.isRight(result)) expect(result.right.locale).toBe(locale);
+      }),
+    );
+  });
+
+  it("never keeps a stored locale outside the known set", async () => {
+    const details = {
+      name: "a",
+      email: "a@b.co",
+      company: "",
+      service: "" as const,
+      budget: "" as const,
+      message: "ok",
+      consent: true as const,
+    };
+    await fc.assert(
+      fc.property(fc.anything(), (locale) => {
+        expect(Locales).toContain(
+          makeLead(details, "00000000-0000-4000-8000-000000000001", new Date(0), locale).locale,
+        );
+      }),
+    );
+  });
+
   it("refuses any extra field", async () => {
-    const known = new Set([...Object.keys(validRequest()), "challenge"]);
+    const known = new Set([...Object.keys(validRequest()), "challenge", "locale"]);
     await fc.assert(
       fc.property(
         fc.string().filter((key) => !known.has(key)),
