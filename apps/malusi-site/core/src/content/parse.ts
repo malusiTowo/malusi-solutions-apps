@@ -1,5 +1,5 @@
 import { Either, ParseResult, Schema } from "effect";
-import { SiteContent } from "./schema";
+import { ReservedCategorySlugs, SiteContent } from "./schema";
 
 /** Raised when the content files are invalid. Its message lists every problem at once. */
 export class ContentError extends Error {
@@ -14,11 +14,16 @@ const duplicates = (values: ReadonlyArray<string>): ReadonlyArray<string> => [
   ...new Set(values.filter((value, index) => values.indexOf(value) !== index)),
 ];
 
+const reserved = new Set<string>(ReservedCategorySlugs);
+
 /** Rules that span entries, which a per-entry schema cannot see. */
 const crossReferenceIssues = ({ categories, items }: SiteContent): ReadonlyArray<string> => {
   const slugs = categories.map(({ slug }) => slug);
   return [
     ...duplicates(slugs).map((slug) => `categories: duplicate slug "${slug}"`),
+    ...slugs
+      .filter((slug) => reserved.has(slug))
+      .map((slug) => `categories: "${slug}" is reserved for a Next.js route`),
     ...duplicates(items.map(({ id }) => id)).map((id) => `items: duplicate id "${id}"`),
     ...items
       .filter(({ categorySlug }) => !slugs.includes(categorySlug))

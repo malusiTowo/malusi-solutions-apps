@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { siteContentSource } from "./data";
-import { CategoryIcons } from "./schema";
+import { CategoryIcons, ReservedCategorySlugs } from "./schema";
 import { buildSite, findCategory, imagesOf } from "./site";
 
 const source = siteContentSource;
@@ -74,6 +74,12 @@ describe("content validation", () => {
   ])("stops on %s", (_name, value, message) => {
     expect(problemsWith(value)).toContain("Invalid site content");
     expect(problemsWith(value)).toContain(message);
+  });
+
+  it.each([...ReservedCategorySlugs])("stops on the reserved slug %s", (slug) => {
+    const problems = problemsWith(withCategory({ slug }));
+    expect(problems).toContain("Invalid site content");
+    expect(problems).toContain(`"${slug}" is reserved for a Next.js route`);
   });
 
   it("names every problem at once", () => {

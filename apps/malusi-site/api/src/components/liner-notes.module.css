@@ -9,12 +9,16 @@
 }
 
 .name {
+  /* Whole words only. The shared `p` rule uses `anywhere`, which would carve the name up. */
+  overflow-wrap: normal;
+  word-break: normal;
+  /* Don't let the grid track crush past the longest word. */
+  min-width: min-content;
   font-family: var(--font-display);
   font-size: 13vw;
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 0.85;
-  overflow-wrap: anywhere;
 }
 
 .liner ul {
@@ -31,12 +35,17 @@
 
 @media (min-width: 800px) {
   .liner {
-    grid-template-columns: 1fr auto;
+    /* Name column is at least the longest word, at most the full name; links wrap. */
+    grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr);
     align-items: end;
     padding-block: 4.375rem 3.125rem;
   }
 
   .name {
     font-size: 9vw;
+  }
+
+  .liner ul {
+    justify-content: flex-end;
   }
 }

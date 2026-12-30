@@ -32,6 +32,23 @@ const Title = text(120);
 const Summary = text(400);
 const Bio = text(4000);
 
+/**
+ * Path segments Next already uses next to `/[category]`, or as metadata routes. A category
+ * with one of these fails the build with an opaque InvariantError, so refuse them here.
+ */
+export const ReservedCategorySlugs = [
+  "opengraph-image",
+  "twitter-image",
+  "icon",
+  "apple-icon",
+  "favicon",
+  "sitemap",
+  "robots",
+  "manifest",
+] as const;
+
+export type ReservedCategorySlug = (typeof ReservedCategorySlugs)[number];
+
 /** Slugs become path segments and anchors, so nothing that could alter a URL is allowed. */
 export const Slug = Schema.String.pipe(
   Schema.maxLength(64),
