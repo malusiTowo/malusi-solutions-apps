@@ -22,7 +22,7 @@ export function LegalPage({
           <div key={heading}>
             <h2>{heading}</h2>
             {body.map((paragraph) => (
-              <p key={copyText(paragraph)}>
+              <p key={copyText(paragraph, locale)}>
                 <Copy value={paragraph} hint locale={locale} />
               </p>
             ))}

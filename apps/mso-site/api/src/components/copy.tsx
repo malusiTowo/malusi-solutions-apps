@@ -1,17 +1,16 @@
 import { type Copy as CopyValue, drafts, uiFor } from "@mso-site/core/content";
 import type { Locale } from "~/lib/i18n";
-import { DEFAULT_LOCALE } from "~/lib/i18n";
 import styles from "./copy.module.css";
 
 /** Finished copy as it is, or a marked gap that says what is missing. */
 export function Copy({
   value,
   hint = false,
-  locale = DEFAULT_LOCALE,
+  locale,
 }: {
   value: CopyValue;
   hint?: boolean;
-  locale?: Locale;
+  locale: Locale;
 }) {
   if (typeof value === "string") return value;
   const suffix = uiFor(locale).copy.placeholderSuffix;
@@ -29,11 +28,11 @@ export function Copy({
 export function CopyBlocks({
   values,
   hint = false,
-  locale = DEFAULT_LOCALE,
+  locale,
 }: {
   values: readonly CopyValue[];
   hint?: boolean;
-  locale?: Locale;
+  locale: Locale;
 }) {
   return values.map((value, index) => (
     <p key={typeof value === "string" ? value : `${value.label}-${index}`}>
@@ -43,19 +42,13 @@ export function CopyBlocks({
 }
 
 /** Labels text that is written but not approved. Gone once `drafts` says so. */
-export function DraftNote({
-  of,
-  locale = DEFAULT_LOCALE,
-}: {
-  of: keyof typeof drafts;
-  locale?: Locale;
-}) {
-  const label = drafts[of];
-  if (label === null) return null;
+export function DraftNote({ of, locale }: { of: keyof typeof drafts; locale: Locale }) {
+  const labels = drafts[of];
+  if (labels === null) return null;
   const suffix = uiFor(locale).copy.draftSuffix;
   return (
     <p className={styles.draft}>
-      [{label} — {suffix}]
+      [{labels[locale]} — {suffix}]
     </p>
   );
 }

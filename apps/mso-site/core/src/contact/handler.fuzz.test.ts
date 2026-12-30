@@ -1,12 +1,14 @@
+import { createHmac } from "node:crypto";
+import { eq } from "@repo/db/orm";
 import type { TestDatabase } from "@repo/db/testing";
 import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { MsoSiteSchema } from "../db";
+import { contactRateLimits, type MsoSiteSchema } from "../db";
 import { makeMsoSiteTestDatabase } from "../db/test-database";
 import { Locales } from "../content/locales";
 import { CONFIRMATION_SITE_LIMIT } from "./rate-limit";
 import { decodeReply } from "./reply";
-import { makeHarness, post, validRequest } from "./testing";
+import { makeHarness, post, testConfig, validRequest } from "./testing";
 
 fc.configureGlobal({ numRuns: Number(process.env.FUZZ_RUNS ?? 100) });
 
@@ -125,6 +127,24 @@ it("still accepts the enquiry when the site confirmation cap is hit", async () =
   const failures = site.alerts.filter((alert) => alert.kind === "confirmation_failed");
   expect(failures.some((alert) => alert.reason === "site_limit")).toBe(true);
   expect(JSON.stringify(failures)).not.toContain("fuzz-cap-overflow@example.com");
+
+  const siteKey = `confirmation_site:${createHmac("sha256", testConfig.hashSecret)
+    .update("everyone")
+    .digest("hex")}`;
+  await database.orm.delete(contactRateLimits).where(eq(contactRateLimits.key, siteKey));
+  const retry = await site.submit(
+    post(validRequest({ email: "fuzz-cap-overflow@example.com" }), {
+      "x-forwarded-for": "10.20.99.98",
+    }),
+  );
+  expect(retry.status).toBe(200);
+  expect(
+    site.attempts.some(
+      (message) =>
+        message.to === "fuzz-cap-overflow@example.com" &&
+        message.idempotencyKey?.startsWith("confirmation-"),
+    ),
+  ).toBe(true);
 }, 120_000);
 
 it("a widget report can't put anything in an alert, or raise a second one", async () => {

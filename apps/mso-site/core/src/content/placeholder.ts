@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE, type Locale } from "./locales";
+import { uiFor } from "./ui";
+
 /**
  * Content Malusi has not supplied yet.
  *
@@ -18,7 +21,8 @@ export type Copy = string | Placeholder;
 export const placeholder = (label: string, hint?: string): Placeholder =>
   hint === undefined ? { kind: "placeholder", label } : { kind: "placeholder", label, hint };
 
-export const placeholderText = (value: Placeholder): string => `[${value.label} — to be supplied]`;
+export const placeholderText = (value: Placeholder, locale: Locale = DEFAULT_LOCALE): string =>
+  `[${value.label} — ${uiFor(locale).copy.placeholderSuffix}]`;
 
-export const copyText = (value: Copy): string =>
-  typeof value === "string" ? value : placeholderText(value);
+export const copyText = (value: Copy, locale: Locale = DEFAULT_LOCALE): string =>
+  typeof value === "string" ? value : placeholderText(value, locale);

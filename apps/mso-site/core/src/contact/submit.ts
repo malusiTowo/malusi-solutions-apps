@@ -58,6 +58,15 @@ const notify = (lead: Lead) =>
 const confirm = (lead: Lead) =>
   Effect.gen(function* () {
     const limiter = yield* RateLimiter;
+    const siteOpen = yield* limiter.peek(CONFIRMATION_SITE_LIMIT, "everyone");
+    if (!siteOpen.allowed) {
+      yield* raise({
+        kind: "confirmation_failed",
+        reason: "site_limit",
+        reference: lead.submissionId,
+      });
+      return;
+    }
     const perAddress = yield* limiter.hit(CONFIRMATION_LIMIT, lead.email.toLowerCase());
     if (!perAddress.allowed) {
       yield* raise({

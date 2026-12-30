@@ -32,7 +32,11 @@ export {
   type Testimonial,
 } from "./types";
 export { LEAD_RETENTION_MONTHS, PRIVACY_POLICY_VERSION } from "./en/legal";
-export { logMissingTranslation, reportMissingTranslation } from "./missing-translation";
+export {
+  logMissingTranslation,
+  reportMissingTranslation,
+  setMissingTranslationReporter,
+} from "./missing-translation";
 export { uiFor, type UiDictionary } from "./ui";
 
 const contentByLocale: Readonly<Record<Locale, SiteContent>> = {

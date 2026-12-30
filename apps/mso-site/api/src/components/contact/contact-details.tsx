@@ -11,18 +11,18 @@ export function ContactDetails({ locale }: { locale: Locale }) {
         {typeof email === "string" ? (
           <a href={`mailto:${email}`}>{email}</a>
         ) : (
-          <Copy value={email} />
+          <Copy value={email} locale={locale} />
         )}
       </li>
       <li>
         {typeof phone === "string" ? (
           <a href={`tel:${phone.replaceAll(/[^+\d]/g, "")}`}>{phone}</a>
         ) : (
-          <Copy value={phone} />
+          <Copy value={phone} locale={locale} />
         )}
       </li>
       <li>
-        <Copy value={location} />
+        <Copy value={location} locale={locale} />
       </li>
     </ul>
   );

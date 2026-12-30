@@ -1,6 +1,12 @@
 "use client";
 
-import { type Locale, Locales, localeHtmlLang, localeNativeNames } from "@mso-site/core/content";
+import {
+  type Locale,
+  Locales,
+  localeHtmlLang,
+  localeNativeNames,
+  localeShortNames,
+} from "@mso-site/core/content";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { switchLocalePath } from "~/lib/i18n";
@@ -11,11 +17,14 @@ export function LanguageSwitcher({
   locale,
   label,
   onNavigate,
+  compact = false,
 }: {
   locale: Locale;
   /** Accessible name, already localised (Language / Langue / …). */
   label: string;
   onNavigate?: () => void;
+  /** Desktop header: short codes on screen, full native names for assistive tech. */
+  compact?: boolean;
 }) {
   const pathname = usePathname() || "/";
   const search = useSearchParams();
@@ -38,7 +47,14 @@ export function LanguageSwitcher({
                 prefetch={false}
                 onClick={onNavigate}
               >
-                {localeNativeNames[code]}
+                {compact ? (
+                  <>
+                    {localeShortNames[code]}
+                    <span className="sr-only"> {localeNativeNames[code]}</span>
+                  </>
+                ) : (
+                  localeNativeNames[code]
+                )}
               </Link>
             </li>
           );

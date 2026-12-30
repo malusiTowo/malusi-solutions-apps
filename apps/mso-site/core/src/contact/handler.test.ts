@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+import { eq } from "@repo/db/orm";
 import type { TestDatabase } from "@repo/db/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -192,6 +194,34 @@ describe("a valid enquiry", () => {
     ]);
     expectNoPersonalData(site.alerts);
     expect(JSON.stringify(site.alerts)).not.toContain(extra.email);
+  }, 120_000);
+
+  it("does not use the address allowance when the site confirmation cap is reached", async () => {
+    const site = makeHarness(database, { config: { sendConfirmation: true } });
+    for (let index = 0; index < CONFIRMATION_SITE_LIMIT.max; index += 1) {
+      await site.submit(
+        post(validRequest({ email: `keep-${index}@example.com` }), {
+          "x-forwarded-for": `203.0.115.${index}`,
+        }),
+      );
+    }
+    const email = "held-by-site-cap@example.com";
+    const blocked = validRequest({ email });
+    await site.submit(post(blocked, { "x-forwarded-for": "203.0.115.255" }));
+    expect(site.attempts.some((message) => message.to === email)).toBe(false);
+
+    const siteKey = `confirmation_site:${createHmac("sha256", testConfig.hashSecret)
+      .update("everyone")
+      .digest("hex")}`;
+    await database.orm.delete(contactRateLimits).where(eq(contactRateLimits.key, siteKey));
+
+    const retry = validRequest({ email });
+    await site.submit(post(retry, { "x-forwarded-for": "203.0.115.254" }));
+    expect(
+      site.attempts.filter(
+        (message) => message.to === email && message.idempotencyKey?.startsWith("confirmation-"),
+      ),
+    ).toHaveLength(1);
   }, 120_000);
 
   it("stores no network address, and only a one-way code for the limit", async () => {

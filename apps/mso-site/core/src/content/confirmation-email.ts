@@ -1,5 +1,5 @@
 import type { Locale } from "./locales";
-import { logMissingTranslation } from "./missing-translation";
+import { reportMissingTranslation } from "./missing-translation";
 
 /**
  * Fixed confirmation-email copy. Never includes anything the visitor typed, and never
@@ -60,7 +60,7 @@ const byLocale: Readonly<Record<Locale, ConfirmationEmailCopy>> = { en, fr, es, 
 export const confirmationEmailCopy = (locale: Locale): ConfirmationEmailCopy => {
   const copy = byLocale[locale];
   if (copy) return copy;
-  logMissingTranslation(String(locale), "confirmationEmail");
+  reportMissingTranslation(String(locale), "confirmationEmail");
   return en;
 };
 

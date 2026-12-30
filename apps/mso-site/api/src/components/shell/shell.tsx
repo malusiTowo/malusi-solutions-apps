@@ -35,7 +35,7 @@ export function Shell({ locale, children }: { locale: Locale; children: ReactNod
         </nav>
         <div className={styles.langsDesktop}>
           <Suspense fallback={null}>
-            <LanguageSwitcher locale={locale} label={ui.languageSwitcher.label} />
+            <LanguageSwitcher locale={locale} label={ui.languageSwitcher.label} compact />
           </Suspense>
         </div>
         <Link href={contactPath(locale)} className={styles.headerCta} data-cta="header">

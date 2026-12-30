@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIPv6 } from "node:net";
-import { lt, sql } from "@repo/db/orm";
+import { and, eq, lt, sql } from "@repo/db/orm";
 import { Context, Effect, Layer } from "effect";
 import { contactRateLimits, Database } from "../db";
 import { ContactAlerts, raise } from "./alerts";
@@ -38,6 +38,8 @@ type RateLimitResult =
 interface RateLimiterShape {
   /** Count one use of `limit` by `subject`, and say whether it is still within bounds. */
   readonly hit: (limit: RateLimit, subject: string) => Effect.Effect<RateLimitResult>;
+  /** Whether the next `hit` would still be allowed, without counting a use. */
+  readonly peek: (limit: RateLimit, subject: string) => Effect.Effect<RateLimitResult>;
 }
 
 export class RateLimiter extends Context.Tag("@mso-site/core/RateLimiter")<
@@ -73,17 +75,26 @@ const MAX_FALLBACK_KEYS = 5000;
 /** Counts within this one instance, for when the shared counters can't be reached. */
 const makeFallbackCounter = () => {
   const windows = new Map<string, { endsAt: number; hits: number }>();
-  return (limit: RateLimit, key: string): RateLimitResult => {
-    const now = Date.now();
+  const currentWindow = (limit: RateLimit, key: string, now: number) => {
     const open = windows.get(key);
-    const current =
-      open !== undefined && open.endsAt > now
-        ? open
-        : { endsAt: now + limit.windowSeconds * 1000, hits: 0 };
-    current.hits += 1;
-    if (windows.size >= MAX_FALLBACK_KEYS) windows.clear();
-    windows.set(key, current);
-    return toResult(limit, current.hits, (current.endsAt - now) / 1000);
+    return open !== undefined && open.endsAt > now
+      ? open
+      : { endsAt: now + limit.windowSeconds * 1000, hits: 0 };
+  };
+  return {
+    hit: (limit: RateLimit, key: string): RateLimitResult => {
+      const now = Date.now();
+      const current = currentWindow(limit, key, now);
+      current.hits += 1;
+      if (windows.size >= MAX_FALLBACK_KEYS) windows.clear();
+      windows.set(key, current);
+      return toResult(limit, current.hits, (current.endsAt - now) / 1000);
+    },
+    peek: (limit: RateLimit, key: string): RateLimitResult => {
+      const now = Date.now();
+      const current = currentWindow(limit, key, now);
+      return toResult(limit, current.hits + 1, (current.endsAt - now) / 1000);
+    },
   };
 };
 
@@ -104,10 +115,12 @@ export const rateLimiterLayer = (
       const run = makeStorage(yield* Database, UNSCOPED_BECAUSE);
       const report = yield* ContactAlerts;
       const countLocally = makeFallbackCounter();
+      const counterKey = (limit: RateLimit, subject: string) =>
+        `${limit.name}:${createHmac("sha256", hashSecret).update(subject).digest("hex")}`;
 
       return {
         hit: (limit, subject) => {
-          const key = `${limit.name}:${createHmac("sha256", hashSecret).update(subject).digest("hex")}`;
+          const key = counterKey(limit, subject);
           return run("rateLimit.hit", (db) =>
             db
               .insert(contactRateLimits)
@@ -126,7 +139,34 @@ export const rateLimiterLayer = (
             ),
             Effect.catchTag("StorageError", (error) =>
               raise({ kind: "rate_limiter_unavailable", reason: error.reason }).pipe(
-                Effect.zipRight(Effect.sync(() => countLocally(limit, key))),
+                Effect.zipRight(Effect.sync(() => countLocally.hit(limit, key))),
+              ),
+            ),
+            Effect.provideService(ContactAlerts, report),
+          );
+        },
+        peek: (limit, subject) => {
+          const key = counterKey(limit, subject);
+          return run("rateLimit.peek", (db) =>
+            db
+              .select({
+                hits: contactRateLimits.hits,
+                endsIn: sql<string>`extract(epoch from ${contactRateLimits.windowEndsAt} - now())`,
+              })
+              .from(contactRateLimits)
+              .where(
+                and(
+                  eq(contactRateLimits.key, key),
+                  eq(contactRateLimits.windowEndsAt, windowEndsAt(limit.windowSeconds)),
+                ),
+              ),
+          ).pipe(
+            Effect.map(([row]) =>
+              toResult(limit, (row?.hits ?? 0) + 1, Number(row?.endsIn ?? limit.windowSeconds)),
+            ),
+            Effect.catchTag("StorageError", (error) =>
+              raise({ kind: "rate_limiter_unavailable", reason: error.reason }).pipe(
+                Effect.zipRight(Effect.sync(() => countLocally.peek(limit, key))),
               ),
             ),
             Effect.provideService(ContactAlerts, report),

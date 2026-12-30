@@ -47,6 +47,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav,
@@ -245,23 +246,26 @@
 
 @media (min-width: 900px) {
   .header {
-    height: auto;
-    min-height: var(--header);
-    padding-block: 8px;
+    height: var(--header);
+    gap: 12px;
+    padding: 0 8px 0 18px;
+    flex-wrap: nowrap;
   }
 
   .nav {
     display: flex;
-    gap: 6px;
+    flex-wrap: nowrap;
+    gap: 4px;
     margin-right: auto;
     min-width: 0;
-    flex-shrink: 1;
   }
 
   .nav a {
-    padding: 10px 16px;
+    padding: 8px 10px;
     border-radius: 24px;
     text-decoration: none;
+    white-space: nowrap;
+    font-size: 0.9375rem;
   }
 
   .nav a:is(:hover, [aria-current="page"]) {
@@ -271,13 +275,15 @@
   .headerCta {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     height: 48px;
-    padding: 0 26px;
+    padding: 0 18px;
     border-radius: 24px;
     background: var(--yellow);
     color: var(--ink);
     font-weight: 700;
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .headerCta:hover {
@@ -286,10 +292,19 @@
 
   .langsDesktop {
     display: block;
+    flex-shrink: 0;
+  }
+
+  .langsDesktop .langs ul {
+    flex-wrap: nowrap;
+    gap: 4px;
   }
 
   .langsDesktop a {
     color: var(--white);
+    white-space: nowrap;
+    padding: 6px 8px;
+    font-size: 0.875rem;
   }
 
   .langsDesktop a:hover {
@@ -306,17 +321,15 @@
   }
 }
 
-/* Longer nav labels (fr/es) must not wrap under the fixed pill height around laptop widths. */
-@media (min-width: 900px) and (max-width: 1319px) {
+/* Spanish and French labels are longest; keep one row from the desktop breakpoint. */
+@media (min-width: 900px) and (max-width: 1179px) {
   .header {
-    gap: 10px;
-    padding: 8px 8px 8px 18px;
+    gap: 8px;
+    padding: 0 6px 0 14px;
   }
 
   .wordmark {
     font-size: 1.125rem;
-    flex-shrink: 1;
-    min-width: 0;
   }
 
   .nav {
@@ -324,28 +337,18 @@
   }
 
   .nav a {
-    padding: 6px 8px;
+    padding: 6px 7px;
     font-size: 0.8125rem;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-
-  .langsDesktop .langs ul {
-    gap: 4px 6px;
-    flex-wrap: nowrap;
-  }
-
-  .langsDesktop .langs a {
-    padding: 4px 7px;
-    font-size: 0.8125rem;
-    white-space: nowrap;
   }
 
   .headerCta {
     height: 44px;
-    padding: 0 14px;
+    padding: 0 12px;
     font-size: 0.875rem;
-    flex-shrink: 0;
-    white-space: nowrap;
+  }
+
+  .langsDesktop a {
+    padding: 4px 6px;
+    font-size: 0.8125rem;
   }
 }

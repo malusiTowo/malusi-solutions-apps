@@ -143,6 +143,97 @@ for (const locale of ["fr", "es", "zh"] as const) {
   });
 }
 
+const headerWidths = [900, 1024, 1180, 1280] as const;
+
+const lineCount = async (locator: import("@playwright/test").Locator) =>
+  locator.evaluate((node) => {
+    const tops = new Set<number>();
+    const visit = (current: Node) => {
+      if (current instanceof Element && current.classList.contains("sr-only")) return;
+      if (current.nodeType === Node.TEXT_NODE) {
+        const range = document.createRange();
+        range.selectNodeContents(current);
+        for (const rect of range.getClientRects()) {
+          if (rect.width > 0 && rect.height > 0) tops.add(Math.round(rect.top));
+        }
+        return;
+      }
+      for (const child of current.childNodes) visit(child);
+    };
+    visit(node);
+    return tops.size;
+  });
+
+for (const locale of ["en", "fr", "es", "zh"] as const) {
+  test(`${locale}: desktop header stays on one row from 900px to 1280px`, async ({ page }) => {
+    test.skip(isMobile(page), "desktop header");
+    test.setTimeout(60_000);
+    const ui = uiFor(locale);
+    for (const width of headerWidths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(prefix(locale, "/"));
+      const header = page.locator("header");
+      await expect(header).toBeVisible();
+      const wordmark = header.locator("a").first();
+      const nav = header.getByRole("navigation", { name: ui.shell.mainNav });
+      const switcher = header.getByRole("navigation", { name: ui.languageSwitcher.label });
+      const cta = header.locator("[data-cta='header']");
+
+      expect(await lineCount(wordmark), `${locale} ${width} wordmark`).toBe(1);
+      for (const link of await nav.getByRole("link").all()) {
+        expect(await lineCount(link), `${locale} ${width} nav ${await link.innerText()}`).toBe(1);
+      }
+      expect(await lineCount(cta), `${locale} ${width} cta`).toBe(1);
+      expect(await lineCount(switcher), `${locale} ${width} switcher`).toBe(1);
+      await expect(switcher.locator("[aria-current='true']")).toHaveCount(1);
+
+      const overflow = await page.evaluate(() => {
+        const bar = document.querySelector("header");
+        if (bar === null) return { header: 99, page: 99, height: 99 };
+        const box = bar.getBoundingClientRect();
+        const spilled = [...bar.children].some((child) => {
+          const style = getComputedStyle(child);
+          if (style.display === "none" || style.visibility === "hidden") return false;
+          const rect = child.getBoundingClientRect();
+          if (rect.width === 0 && rect.height === 0) return false;
+          return (
+            rect.bottom > box.bottom + 1 ||
+            rect.top < box.top - 1 ||
+            rect.right > box.right + 1 ||
+            rect.left < box.left - 1
+          );
+        });
+        return {
+          header: spilled ? 1 : 0,
+          page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          height: box.height,
+        };
+      });
+      expect(overflow.header, `${locale} ${width} header spill`).toBe(0);
+      expect(overflow.page, `${locale} ${width} page overflow`).toBeLessThanOrEqual(1);
+      expect(overflow.height, `${locale} ${width} header height`).toBeLessThanOrEqual(65);
+    }
+  });
+}
+
+for (const locale of ["fr", "es", "zh"] as const) {
+  test(`${locale}: no hard-coded English placeholder or draft labels`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const leftovers = ["to be supplied", "Draft text, not legal advice"];
+    for (const { path } of pages) {
+      const url = prefix(locale, path);
+      const response = await page.goto(url);
+      expect(response?.status(), url).toBe(200);
+      const body = await page.locator("body").innerText();
+      const footer = await page.locator("footer").innerText();
+      for (const leftover of leftovers) {
+        expect(body, `${url} body`).not.toContain(leftover);
+        expect(footer, `${url} footer`).not.toContain(leftover);
+      }
+    }
+  });
+}
+
 test("placeholders stay bracketed on work and FAQ in each locale", async ({ page }) => {
   for (const locale of ["en", "fr", "es", "zh"] as const) {
     await page.goto(prefix(locale, "/legal"));

@@ -53,3 +53,11 @@ export const localeNativeNames: Readonly<Record<Locale, string>> = {
   es: "Español",
   zh: "简体中文",
 };
+
+/** Compact desktop switcher labels. Full native names stay the accessible names. */
+export const localeShortNames: Readonly<Record<Locale, string>> = {
+  en: "EN",
+  fr: "FR",
+  es: "ES",
+  zh: "中文",
+};

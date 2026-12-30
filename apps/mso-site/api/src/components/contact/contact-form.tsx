@@ -233,7 +233,7 @@ export function ContactForm({
           <option value="">{ui.contact.fields.budgetDefault}</option>
           {BudgetOptions.map((option) => (
             <option key={option} value={option}>
-              {copyText(budgetLabels[option])}
+              {copyText(budgetLabels[option], locale)}
             </option>
           ))}
         </select>

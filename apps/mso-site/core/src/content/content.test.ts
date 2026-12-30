@@ -136,7 +136,10 @@ describe("approved English content", () => {
   it("marks services and process as approved while legal stays draft", () => {
     expect(drafts.services).toBeNull();
     expect(drafts.process).toBeNull();
-    expect(drafts.legal).toBe("Draft text, not legal advice");
+    expect(drafts.legal?.en).toBe("Draft text, not legal advice");
+    expect(drafts.legal?.fr).toBe("Texte provisoire, pas un avis juridique");
+    expect(drafts.legal?.es).toBe("Texto provisional, no es asesoramiento jurídico");
+    expect(drafts.legal?.zh).toBe("草稿文本，不构成法律意见");
   });
 
   it("mixes answered and placeholder FAQ parts", () => {
