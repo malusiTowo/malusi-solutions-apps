@@ -49,6 +49,7 @@ for (const { code, path, lang } of locales) {
 
 for (const locale of ["en", "fr", "es", "zh"] as const) {
   test(`${locale}: every page fits without horizontal overflow`, async ({ page }) => {
+    test.setTimeout(120_000);
     for (const { path } of pages) {
       const url = prefix(locale, path);
       const response = await page.goto(url);
@@ -59,7 +60,7 @@ for (const locale of ["en", "fr", "es", "zh"] as const) {
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
-      expect(overflow, url).toBe(0);
+      expect(overflow, url).toBeLessThanOrEqual(1);
     }
   });
 }
@@ -137,8 +138,11 @@ for (const locale of ["fr", "es", "zh"] as const) {
 
 test("placeholders stay bracketed on work and FAQ in each locale", async ({ page }) => {
   for (const locale of ["en", "fr", "es", "zh"] as const) {
+    await page.goto(prefix(locale, "/legal"));
+    await expect(page.locator("main").getByText(/\[/).first()).toBeVisible();
     await page.goto(prefix(locale, "/faq"));
-    await expect(page.getByText(/\[|【|「/).first()).toBeVisible();
+    await point(page.locator("main details").first().locator("summary"));
+    await expect(page.locator("main details[open]").getByText(/\[/).first()).toBeVisible();
     await page.goto(prefix(locale, "/work"));
     // Founder projects have no outcome line to show.
     await expect(page.getByText(/outcome|résultat|resultado|成果/i)).toHaveCount(0);

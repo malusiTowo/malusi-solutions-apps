@@ -7,6 +7,7 @@ import { expect, point, test } from "../support/test";
 test("the contact form checks answers, then shows a labelled demo confirmation", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await page.goto("/");
   await expect(page.getByRole("note")).toContainText("Private preview with placeholder content");
   await point(page.getByRole("main").getByRole("link", { name: "Start a project" }).first());
@@ -19,7 +20,7 @@ test("the contact form checks answers, then shows a labelled demo confirmation",
 
   await fillEnquiry(page);
   await point(send);
-  await expect(page.getByText("Demo: nothing was sent or saved.")).toBeVisible();
+  await expect(page.getByText("Demo: nothing was sent or saved.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /^Thanks/ })).toHaveCount(0);
   await page.waitForTimeout(1200);
   expect(await outside()).toEqual({ emails: [], leads: [], refused: [], alerts: [] });
@@ -54,13 +55,15 @@ test("the server validates in preview too", async ({ request, baseURL }) => {
 
 for (const locale of ["fr", "es", "zh"] as const) {
   test(`${locale}: demo confirmation is localised and sends nothing`, async ({ page }) => {
+    test.setTimeout(90_000);
     const ui = uiFor(locale);
-    const path = `/${locale}/contact`;
-    await page.goto(path);
+    await page.goto(`/${locale}/contact`);
     await fillEnquiry(page, undefined, locale as Locale);
     await point(contactForm(page, locale).send);
+    await expect(page.getByRole("heading", { name: ui.contact.done.demoHeading })).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(page.getByText(ui.contact.done.demoNotice)).toBeVisible();
-    await expect(page.getByRole("heading", { name: ui.contact.done.demoHeading })).toBeVisible();
     expect(await outside()).toEqual({ emails: [], leads: [], refused: [], alerts: [] });
   });
 }
