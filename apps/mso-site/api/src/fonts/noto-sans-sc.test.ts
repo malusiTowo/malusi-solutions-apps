@@ -66,8 +66,7 @@ describe("Noto Sans SC subset", () => {
     const cmap = cmapFromFont();
     const missing = [...used]
       .filter((ch) => ch.trim() !== "" && (ch.codePointAt(0) ?? 0) > 127)
-      .filter((ch) => !cmap.has(ch.codePointAt(0) ?? 0))
-      .sort();
+      .filter((ch) => !cmap.has(ch.codePointAt(0) ?? 0));
 
     expect(cmap.has(0x5c51), "U+5C51 屑").toBe(true);
     expect(missing, missing.join("")).toEqual([]);
