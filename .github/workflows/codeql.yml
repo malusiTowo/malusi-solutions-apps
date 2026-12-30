@@ -4,8 +4,7 @@ on:
   push:
     branches: [main, develop, staging]
   pull_request:
-    # Include stacked cursor/* bases so intermediate PRs still run CI.
-    branches: [main, develop, staging, "cursor/**"]
+    branches: [main, develop, staging]
   schedule:
     # Weekly, so new queries run against code that has not changed.
     - cron: "23 4 * * 1"

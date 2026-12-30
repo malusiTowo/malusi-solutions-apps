@@ -11,8 +11,7 @@ name: Schema compatibility
 # no label events are needed.
 on:
   pull_request:
-    # Include stacked cursor/* bases so intermediate PRs still run CI.
-    branches: [main, develop, staging, "cursor/**"]
+    branches: [main, develop, staging]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
