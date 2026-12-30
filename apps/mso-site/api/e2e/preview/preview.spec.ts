@@ -55,7 +55,7 @@ test("the server validates in preview too", async ({ request, baseURL }) => {
 for (const locale of ["fr", "es", "zh"] as const) {
   test(`${locale}: demo confirmation is localised and sends nothing`, async ({ page }) => {
     const ui = uiFor(locale);
-    const path = locale === "en" ? "/contact" : `/${locale}/contact`;
+    const path = `/${locale}/contact`;
     await page.goto(path);
     await fillEnquiry(page, undefined, locale as Locale);
     await point(contactForm(page, locale).send);
