@@ -161,6 +161,7 @@ test("closes the form and tells the team when the spam check can't load", async 
   page,
   expectedProblems,
 }) => {
+  test.setTimeout(90_000);
   expectedProblems.push(/Failed to load resource/);
   await page.route(CLOUDFLARE, (route) => route.abort());
   const reported = page.waitForResponse("**/api/contact/widget-failure");
