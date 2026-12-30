@@ -116,7 +116,8 @@ export const resolveContactMode = (env: DeploymentEnv): ContactMode => {
         recipient: live.CONTACT_RECIPIENT_EMAIL,
         sender: live.CONTACT_FROM_EMAIL,
         hashSecret: live.CONTACT_HASH_SECRET,
-        sendConfirmation: live.CONTACT_SEND_CONFIRMATION === "1",
+        // Confirmations are on by default. Set CONTACT_SEND_CONFIRMATION=0 to switch them off.
+        sendConfirmation: live.CONTACT_SEND_CONFIRMATION !== "0",
         turnstile:
           live.TURNSTILE_SECRET_KEY !== undefined &&
           live.NEXT_PUBLIC_TURNSTILE_SITE_KEY !== undefined

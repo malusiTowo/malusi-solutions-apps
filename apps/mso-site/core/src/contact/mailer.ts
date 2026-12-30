@@ -1,9 +1,9 @@
 import type { EmailClient, SendEmailInput } from "@repo/email";
 import { Context, Data, Effect, Layer, Schedule } from "effect";
 import { createElement } from "react";
-import { company } from "../content/company";
+import { confirmationEmailCopy } from "../content/confirmation-email";
 import type { ContactConfig } from "../deployment";
-import { LeadConfirmation, LeadNotification } from "./emails";
+import { LeadConfirmation, leadConfirmationPlainText, LeadNotification } from "./emails";
 import type { Lead } from "./leads";
 
 export class MailError extends Data.TaggedError("MailError")<{
@@ -64,12 +64,15 @@ export const leadMailerLayer = (
         // Makes the retries safe, and any repeat that reaches here while the database is down.
         idempotencyKey: `lead-${lead.submissionId}`,
       }).pipe(Effect.retry({ schedule: retryPolicy, while: (error) => error.retryable })),
-    confirm: (lead) =>
-      attempt(client, {
+    confirm: (lead) => {
+      const copy = confirmationEmailCopy(lead.locale);
+      return attempt(client, {
         from: config.sender,
         to: lead.email,
-        subject: `${company.name} has your enquiry`,
-        react: createElement(LeadConfirmation),
+        subject: copy.subject,
+        react: createElement(LeadConfirmation, { locale: lead.locale }),
+        text: leadConfirmationPlainText(lead.locale),
         idempotencyKey: `confirmation-${lead.submissionId}`,
-      }),
+      });
+    },
   });

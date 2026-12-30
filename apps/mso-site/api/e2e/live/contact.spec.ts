@@ -21,12 +21,46 @@ test("sends an enquiry and confirms it", async ({ page }) => {
 
   const { emails, leads } = await enquiriesFrom(email);
   expect(leads).toMatchObject([
-    { name: "Thandi Nkosi", service: "mobile-apps", status: "notified" },
+    { name: "Thandi Nkosi", service: "mobile-apps", status: "notified", locale: "en" },
   ]);
   expect(emails).toMatchObject([
     { to: "leads@malusi.test", subject: "New enquiry from Thandi Nkosi" },
   ]);
+  const visitorMail = (await outside()).emails.filter((sent) => [sent.to].flat().includes(email));
+  expect(visitorMail).toMatchObject([{ subject: "Malusi Solutions has your enquiry" }]);
+  expect(visitorMail[0]?.html ?? "").toContain("Got it.");
+  expect(visitorMail[0]?.html ?? "").not.toContain("Thandi");
+  expect(visitorMail[0]?.html ?? "").not.toContain("We count stock");
   expect((await outside()).refused).toEqual([]);
+});
+
+test("French contact stores locale and sends a French confirmation", async ({ page }) => {
+  await page.goto("/fr/contact");
+  const email = await fillEnquiry(page, undefined, "fr");
+  await point(contactForm(page, "fr").send);
+  await expect(page.getByRole("heading", { name: /^Merci,/ })).toBeVisible();
+  await page.waitForTimeout(800);
+
+  const { leads } = await enquiriesFrom(email);
+  expect(leads).toMatchObject([{ locale: "fr", status: "notified" }]);
+  const visitorMail = (await outside()).emails.filter((sent) => [sent.to].flat().includes(email));
+  expect(visitorMail).toMatchObject([{ subject: "Malusi Solutions a bien reçu votre demande" }]);
+  expect(visitorMail[0]?.html ?? "").toMatch(/C.est noté/);
+});
+
+test("Chinese contact stores locale zh and sends a Chinese confirmation", async ({ page }) => {
+  await page.goto("/zh/contact");
+  const email = await fillEnquiry(page, undefined, "zh");
+  await point(contactForm(page, "zh").send);
+  await expect(page.getByRole("heading", { name: /^谢谢，/ })).toBeVisible();
+  await page.waitForTimeout(800);
+
+  const { leads } = await enquiriesFrom(email);
+  expect(leads).toMatchObject([{ locale: "zh", status: "notified" }]);
+  const visitorMail = (await outside()).emails.filter((sent) => [sent.to].flat().includes(email));
+  expect(visitorMail).toMatchObject([{ subject: "Malusi Solutions 已收到你的咨询" }]);
+  expect(visitorMail[0]?.html ?? "").toContain("收到了。");
+  expect(visitorMail[0]?.html ?? "").not.toContain("Got it.");
 });
 
 test("points out what needs fixing, then lets it through", async ({ page }) => {

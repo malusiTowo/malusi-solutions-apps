@@ -13,6 +13,7 @@ const ALLOWED = [
   "contact/leads.ts: lead.save",
   "contact/rate-limit.ts: rateLimit.deleteExpired",
   "contact/rate-limit.ts: rateLimit.hit",
+  "contact/rate-limit.ts: rateLimit.peek",
 ];
 
 const root = fileURLToPath(new URL("..", import.meta.url));

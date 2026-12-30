@@ -1,49 +1,53 @@
 "use client";
 
-import type { ContactField } from "@mso-site/core/contact";
+import { type ContactField, type FieldErrorCode, localizeFieldError } from "@mso-site/core/contact";
 import { MESSAGE_MAX_LENGTH } from "@mso-site/core/contact/limits";
-import { BudgetOptions, budgetLabels, company, copyText, services } from "@mso-site/core/content";
+import { BudgetOptions, contentFor, copyText, type Locale, uiFor } from "@mso-site/core/content";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import button from "~/components/cta-link.module.css";
-import { Copy } from "~/components/copy";
+import { localizedPath } from "~/lib/i18n";
+import { reportMissingTranslation } from "~/lib/missing-translation";
 import styles from "./contact-form.module.css";
 import { reportWidgetFailure } from "./send-enquiry";
 import { Turnstile } from "./turnstile";
 import { type Failure, useContactForm } from "./use-contact-form";
 
-const failureText = (failure: Failure): string => {
-  switch (failure.status) {
-    case "rate_limited": {
-      const minutes = Math.ceil(failure.retryAfterSeconds / 60);
-      return `That’s several enquiries in a short time. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
-    }
-    case "challenge_failed":
-      return "The spam check didn’t go through. Please complete it again, then send.";
-    case "rejected":
-      return "This page is out of date. Copy your message, reload the page and try again.";
-    case "unavailable":
-      return "Your enquiry didn’t get through, and that’s our fault. Your answers are still here, so you can try again or reach us directly:";
-    case "network":
-      return "We couldn’t tell whether your enquiry arrived. Check your connection and send it again. We’ll only count it once. Or reach us directly:";
-  }
-};
+const turnstileLanguage = (locale: Locale): string => (locale === "zh" ? "zh-CN" : locale);
 
 const offersDirectContact = (failure: Failure) =>
   failure.status === "unavailable" || failure.status === "network";
 
 export function ContactForm({
+  locale,
   service,
   turnstileSiteKey,
   details,
 }: {
+  locale: Locale;
   /** Chosen on the way here, or empty. */
   service: string;
   turnstileSiteKey?: string | undefined;
   /** Other ways to get in touch, for when the form can't help. */
   details: ReactNode;
 }) {
-  const { draft, errors, state, ready, start, change, submit, reset } = useContactForm(service);
+  const ui = uiFor(locale);
+  const { company, services, budgetLabels } = contentFor(locale);
+  const { message_too_long, ...errorRest } = ui.contact.errors;
+  const errorDictionary: Record<FieldErrorCode, string> = {
+    ...errorRest,
+    message_too_long: message_too_long(MESSAGE_MAX_LENGTH),
+  };
+
+  const localize = (codeOrMessage: string) =>
+    localizeFieldError(codeOrMessage, errorDictionary, (key) =>
+      reportMissingTranslation(locale, `contact.errors.${key}`),
+    );
+
+  const { draft, errors, state, ready, start, change, submit, reset } = useContactForm(
+    service,
+    locale,
+  );
   const [token, setToken] = useState<string | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [checkUnavailable, setCheckUnavailable] = useState(false);
@@ -51,14 +55,31 @@ export function ContactForm({
   const doneHeading = useRef<HTMLHeadingElement>(null);
   const failureBox = useRef<HTMLDivElement>(null);
   const id = useId();
-  // Every failure message suggests sending again, which can't work without the check.
   const failure = state.kind === "editing" && !checkUnavailable ? state.failure : undefined;
   const sending = state.kind === "sending";
 
+  const failureText = (value: Failure): string => {
+    switch (value.status) {
+      case "rate_limited": {
+        const minutes = Math.ceil(value.retryAfterSeconds / 60);
+        return ui.contact.failures.rateLimited(minutes);
+      }
+      case "challenge_failed":
+        return ui.contact.failures.challengeFailed;
+      case "rejected":
+        return ui.contact.failures.rejected;
+      case "unavailable":
+        return ui.contact.failures.unavailable;
+      case "network":
+        return ui.contact.failures.network;
+      default:
+        reportMissingTranslation(locale, `contact.failures.${String((value as Failure).status)}`);
+        return ui.contact.failures.unavailable;
+    }
+  };
+
   useEffect(() => {
     if (state.kind !== "done") return;
-    // The confirmation is much shorter than the form, so the page jumps as it swaps
-    // in. A smooth focus scroll gets lost in that jump.
     doneHeading.current?.focus({ preventScroll: true });
     doneHeading.current?.parentElement?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [state.kind]);
@@ -70,35 +91,40 @@ export function ContactForm({
   if (state.kind === "done") {
     return (
       <div className={styles.done} data-demo={state.demo}>
-        {state.demo && <p className={styles.notice}>Demo: nothing was sent or saved.</p>}
+        {state.demo && <p className={styles.notice}>{ui.contact.done.demoNotice}</p>}
         <h2 ref={doneHeading} tabIndex={-1}>
-          {state.demo
-            ? "This is where your confirmation would be."
-            : `Thanks, ${draft.name.trim()}. We have your enquiry.`}
+          {state.demo ? ui.contact.done.demoHeading : ui.contact.done.thanks(draft.name)}
         </h2>
         <p>
-          {state.demo ? "Your answers passed every check. On the live site, a" : "A"} person reads
-          it and replies to {draft.email.trim()}. We reply within:{" "}
-          <Copy value={company.responseTime} />.
+          {state.demo ? ui.contact.done.demoLead : ui.contact.done.liveLead}{" "}
+          {ui.contact.done.personReads(draft.email)}
         </p>
         <button type="button" className={button.button} onClick={reset}>
-          Send another
+          {ui.contact.sendAnother}
         </button>
       </div>
     );
   }
 
   const errorCount = Object.keys(errors).length;
+  const localizedErrors = Object.fromEntries(
+    Object.entries(errors).map(([field, message]) => [field, localize(message ?? "")]),
+  ) as Partial<Record<ContactField, string>>;
+
   const control = (name: ContactField, hinted = false) => ({
     id: `${id}-${name}`,
     name,
-    "aria-invalid": errors[name] !== undefined,
+    "aria-invalid": localizedErrors[name] !== undefined,
     "aria-describedby":
-      [hinted && `${id}-${name}-hint`, errors[name] !== undefined && `${id}-${name}-error`]
+      [hinted && `${id}-${name}-hint`, localizedErrors[name] !== undefined && `${id}-${name}-error`]
         .filter(Boolean)
         .join(" ") || undefined,
   });
-  const field = (name: ContactField) => ({ name, id: `${id}-${name}`, error: errors[name] });
+  const field = (name: ContactField) => ({
+    name,
+    id: `${id}-${name}`,
+    error: localizedErrors[name],
+  });
 
   return (
     <form
@@ -120,21 +146,25 @@ export function ContactForm({
       }}
     >
       <h2 id={`${id}-title`} className="sr-only">
-        Project enquiry
+        {ui.contact.formTitle}
       </h2>
       <noscript>
         <div className={styles.failure}>
-          <p>The form needs JavaScript. You can reach us directly instead:</p>
+          <p>{ui.contact.noscript}</p>
           {details}
         </div>
       </noscript>
       <div role="alert" className={styles.summary}>
         {errorCount > 0 &&
           !sending &&
-          `${errorCount} ${errorCount === 1 ? "answer needs" : "answers need"} another look.`}
+          (errorCount === 1 ? ui.contact.summaryOne : ui.contact.summaryMany(errorCount))}
       </div>
 
-      <Field {...field("name")} label="Name">
+      <Field
+        {...field("name")}
+        label={ui.contact.fields.name}
+        optionalLabel={ui.contact.fields.optional}
+      >
         <input
           {...control("name")}
           autoComplete="name"
@@ -143,7 +173,11 @@ export function ContactForm({
           onChange={(event) => change({ name: event.target.value })}
         />
       </Field>
-      <Field {...field("email")} label="Email">
+      <Field
+        {...field("email")}
+        label={ui.contact.fields.email}
+        optionalLabel={ui.contact.fields.optional}
+      >
         <input
           {...control("email")}
           type="email"
@@ -153,7 +187,12 @@ export function ContactForm({
           onChange={(event) => change({ email: event.target.value })}
         />
       </Field>
-      <Field {...field("company")} label="Company" optional>
+      <Field
+        {...field("company")}
+        label={ui.contact.fields.company}
+        optional
+        optionalLabel={ui.contact.fields.optional}
+      >
         <input
           {...control("company")}
           autoComplete="organization"
@@ -161,13 +200,18 @@ export function ContactForm({
           onChange={(event) => change({ company: event.target.value })}
         />
       </Field>
-      <Field {...field("service")} label="What do you need?" optional>
+      <Field
+        {...field("service")}
+        label={ui.contact.fields.service}
+        optional
+        optionalLabel={ui.contact.fields.optional}
+      >
         <select
           {...control("service")}
           value={draft.service}
           onChange={(event) => change({ service: event.target.value })}
         >
-          <option value="">Not sure yet</option>
+          <option value="">{ui.contact.fields.serviceDefault}</option>
           {services.map((item) => (
             <option key={item.slug} value={item.slug}>
               {item.name}
@@ -175,24 +219,30 @@ export function ContactForm({
           ))}
         </select>
       </Field>
-      <Field {...field("budget")} label="Budget" optional>
+      <Field
+        {...field("budget")}
+        label={ui.contact.fields.budget}
+        optional
+        optionalLabel={ui.contact.fields.optional}
+      >
         <select
           {...control("budget")}
           value={draft.budget}
           onChange={(event) => change({ budget: event.target.value })}
         >
-          <option value="">Choose a range</option>
+          <option value="">{ui.contact.fields.budgetDefault}</option>
           {BudgetOptions.map((option) => (
             <option key={option} value={option}>
-              {copyText(budgetLabels[option])}
+              {copyText(budgetLabels[option], locale)}
             </option>
           ))}
         </select>
       </Field>
       <Field
         {...field("message")}
-        label="Your project"
-        hint={`What’s slowing you down, and who it affects. Up to ${MESSAGE_MAX_LENGTH.toLocaleString("en")} characters.`}
+        label={ui.contact.fields.message}
+        optionalLabel={ui.contact.fields.optional}
+        hint={ui.contact.fields.messageHint(MESSAGE_MAX_LENGTH)}
       >
         <textarea
           {...control("message", true)}
@@ -204,7 +254,7 @@ export function ContactForm({
       </Field>
 
       <div className={styles.trap} aria-hidden>
-        <label htmlFor={`${id}-website`}>Leave this empty</label>
+        <label htmlFor={`${id}-website`}>{ui.contact.fields.honeypot}</label>
         <input
           id={`${id}-website`}
           name="website"
@@ -224,13 +274,14 @@ export function ContactForm({
           onChange={(event) => change({ consent: event.target.checked })}
         />
         <label htmlFor={`${id}-consent`}>
-          {company.name} may use these details to reply to this enquiry, as described in the{" "}
-          <Link href="/privacy" target="_blank">
-            privacy policy<span className="sr-only"> (opens in a new tab)</span>
+          {ui.contact.fields.consent(company.name)}{" "}
+          <Link href={localizedPath(locale, "/privacy")} target="_blank">
+            {ui.shell.privacyPolicy}
+            <span className="sr-only"> {ui.contact.fields.privacyOpensNewTab}</span>
           </Link>
           .
         </label>
-        <FieldError id={`${id}-consent`} error={errors.consent} />
+        <FieldError id={`${id}-consent`} error={localizedErrors.consent} />
       </div>
 
       {turnstileSiteKey !== undefined && ready && (
@@ -238,9 +289,9 @@ export function ContactForm({
           <Turnstile
             key={attempt}
             siteKey={turnstileSiteKey}
+            language={turnstileLanguage(locale)}
             onToken={(next) => {
               setToken(next);
-              // Turnstile retries by itself, so a failed check can still come good.
               if (next !== undefined) setCheckUnavailable(false);
             }}
             onUnavailable={() => {
@@ -250,10 +301,7 @@ export function ContactForm({
           />
           {checkUnavailable && (
             <div className={styles.failure} role="alert">
-              <p>
-                The spam check isn’t working, so the form can’t be sent. Copy your message, reload
-                the page and try again, or reach us directly:
-              </p>
+              <p>{ui.contact.failures.turnstileUnavailable}</p>
               {details}
             </div>
           )}
@@ -276,10 +324,10 @@ export function ContactForm({
           aria-disabled={sending}
           aria-describedby={`${id}-progress`}
         >
-          {sending ? "Sending…" : "Send enquiry"}
+          {sending ? ui.contact.sending : ui.contact.send}
         </button>
         <p id={`${id}-progress`} role="status" className="sr-only">
-          {sending && "Sending your enquiry"}
+          {sending && ui.contact.sendingStatus}
         </p>
       </div>
     </form>
@@ -300,6 +348,7 @@ function Field({
   name,
   label,
   optional = false,
+  optionalLabel,
   hint,
   error,
   children,
@@ -308,6 +357,7 @@ function Field({
   name: ContactField;
   label: string;
   optional?: boolean;
+  optionalLabel: string;
   hint?: string;
   error: string | undefined;
   children: ReactNode;
@@ -315,7 +365,7 @@ function Field({
   return (
     <div className={styles.field} data-field={name}>
       <label htmlFor={id}>
-        {label} {optional && <span>(optional)</span>}
+        {label} {optional && <span>{optionalLabel}</span>}
       </label>
       {hint !== undefined && (
         <p id={`${id}-hint`} className={styles.hint}>

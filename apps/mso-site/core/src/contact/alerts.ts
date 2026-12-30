@@ -22,6 +22,11 @@ export interface ContactAlert {
   readonly reason?: string;
   /** The submission id, to find the lead in the database. */
   readonly reference?: string;
+  /**
+   * Page locale when relevant (e.g. storage_failed). Never visitor free text —
+   * only a known locale code.
+   */
+  readonly locale?: string;
   /** Where an unexpected error came from: stack frames without its message. */
   readonly frames?: string;
 }

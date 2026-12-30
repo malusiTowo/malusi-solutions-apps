@@ -6,6 +6,7 @@ import { MIN_FILL_MS } from "./limits";
 import { LeadMailer, MailError } from "./mailer";
 import {
   CONFIRMATION_LIMIT,
+  CONFIRMATION_SITE_LIMIT,
   INBOX_LIMIT,
   RateLimiter,
   SENDER_LIMIT,
@@ -50,11 +51,41 @@ const notify = (lead: Lead) =>
       );
   });
 
-/** A courtesy: a failure is reported and changes nothing for the visitor. */
+/**
+ * A courtesy: a failure or a hit rate limit is reported and changes nothing for the
+ * visitor. The lead stays stored; only this email is skipped.
+ */
 const confirm = (lead: Lead) =>
   Effect.gen(function* () {
-    const limit = yield* (yield* RateLimiter).hit(CONFIRMATION_LIMIT, lead.email.toLowerCase());
-    if (limit.allowed) yield* (yield* LeadMailer).confirm(lead);
+    const limiter = yield* RateLimiter;
+    const siteOpen = yield* limiter.peek(CONFIRMATION_SITE_LIMIT, "everyone");
+    if (!siteOpen.allowed) {
+      yield* raise({
+        kind: "confirmation_failed",
+        reason: "site_limit",
+        reference: lead.submissionId,
+      });
+      return;
+    }
+    const perAddress = yield* limiter.hit(CONFIRMATION_LIMIT, lead.email.toLowerCase());
+    if (!perAddress.allowed) {
+      yield* raise({
+        kind: "confirmation_failed",
+        reason: "address_limit",
+        reference: lead.submissionId,
+      });
+      return;
+    }
+    const site = yield* limiter.hit(CONFIRMATION_SITE_LIMIT, "everyone");
+    if (!site.allowed) {
+      yield* raise({
+        kind: "confirmation_failed",
+        reason: "site_limit",
+        reference: lead.submissionId,
+      });
+      return;
+    }
+    yield* (yield* LeadMailer).confirm(lead);
   }).pipe(
     Effect.catchTag("MailError", (error) =>
       raise({ kind: "confirmation_failed", reason: error.reason, reference: lead.submissionId }),
@@ -84,11 +115,23 @@ export const submitEnquiry = (
     const challenge = yield* Effect.either((yield* Challenge).verify(submission.challenge));
     if (Either.isLeft(challenge)) return yield* onChallengeError(challenge.left);
 
-    const { website: _w, elapsedMs: _e, challenge: _c, submissionId, ...details } = submission;
-    const lead = makeLead(details, submissionId, new Date(yield* Clock.currentTimeMillis));
+    const {
+      website: _w,
+      elapsedMs: _e,
+      challenge: _c,
+      locale,
+      submissionId,
+      ...details
+    } = submission;
+    const lead = makeLead(details, submissionId, new Date(yield* Clock.currentTimeMillis), locale);
     const store = yield* LeadStore;
     const reportStorageFailure = ({ reason }: StorageError) =>
-      raise({ kind: "storage_failed", reason, reference: submissionId });
+      raise({
+        kind: "storage_failed",
+        reason,
+        reference: submissionId,
+        locale: lead.locale,
+      });
 
     const saved = yield* Effect.either(store.save(lead));
     if (Either.isLeft(saved)) {

@@ -1,4 +1,5 @@
 import { Either, ParseResult, Schema } from "effect";
+import { Locales } from "../content/locales";
 import { ContactFields, type FieldErrors, isContactField } from "./fields";
 
 export const ContactSubmission = Schema.Struct({
@@ -11,6 +12,11 @@ export const ContactSubmission = Schema.Struct({
   submissionId: Schema.UUID,
   /** Turnstile's token, when the check is switched on. */
   challenge: Schema.optional(Schema.String.pipe(Schema.maxLength(2048))),
+  /**
+   * Page language the visitor was reading. Optional on the wire: missing or unknown
+   * values are stored as English after `normalizeSubmittedLocale`.
+   */
+  locale: Schema.optional(Schema.Literal(...Locales)),
 });
 
 export type ContactSubmission = typeof ContactSubmission.Type;

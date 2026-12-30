@@ -1,11 +1,15 @@
+import { createHmac } from "node:crypto";
+import { eq } from "@repo/db/orm";
 import type { TestDatabase } from "@repo/db/testing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { contactLeads, contactRateLimits, type MsoSiteSchema } from "../db";
 import { makeMsoSiteTestDatabase } from "../db/test-database";
+import { confirmationEmailCopy } from "../content/confirmation-email";
 import type { ContactAlert } from "./alerts";
+import { leadConfirmationPlainText } from "./emails";
 import { handleContactRequest, MAX_BODY_BYTES } from "./handler";
-import { INBOX_LIMIT, SENDER_LIMIT } from "./rate-limit";
+import { CONFIRMATION_SITE_LIMIT, INBOX_LIMIT, SENDER_LIMIT } from "./rate-limit";
 import { brokenDatabase, makeHarness, post, SITE, testConfig, validRequest } from "./testing";
 
 let database: TestDatabase<MsoSiteSchema>;
@@ -95,6 +99,130 @@ describe("a valid enquiry", () => {
     ]);
     expectNoPersonalData(renderToStaticMarkup(site.attempts[1]?.react));
   });
+
+  it("sends no confirmation when that is switched off", async () => {
+    const site = makeHarness(database, { config: { sendConfirmation: false } });
+    await site.submit(post(validRequest()));
+    expect(site.attempts).toHaveLength(1);
+    expect(site.attempts[0]?.to).toBe(testConfig.recipient);
+    expect(site.alerts).toEqual([]);
+  });
+
+  it("stores English by default, and the page language when it is sent", async () => {
+    await makeHarness(database).submit(post(validRequest()));
+    expect(await storedLeads()).toMatchObject([{ locale: "en" }]);
+
+    await database.orm.delete(contactLeads);
+    await makeHarness(database).submit(post(validRequest({ locale: "fr" })));
+    expect(await storedLeads()).toMatchObject([{ locale: "fr" }]);
+  });
+
+  it("refuses an unknown locale before anything is stored", async () => {
+    const site = makeHarness(database);
+    expect(await site.submit(post({ ...validRequest(), locale: "de" }))).toMatchObject({
+      status: 400,
+      body: { status: "rejected" },
+    });
+    expect(await storedLeads()).toEqual([]);
+    expect(site.attempts).toEqual([]);
+  });
+
+  it("confirms in the visitor's language, with plain text, and never echoes what they wrote", async () => {
+    const site = makeHarness(database, { config: { sendConfirmation: true } });
+    const request = validRequest({
+      locale: "es",
+      name: "NombreSecreto",
+      message: "Mensaje secreto del visitante",
+    });
+    await site.submit(post(request));
+    const confirmation = site.attempts.find((message) => message.to === request.email);
+    const copy = confirmationEmailCopy("es");
+    expect(confirmation).toMatchObject({
+      subject: copy.subject,
+      text: leadConfirmationPlainText("es"),
+    });
+    expect(confirmation?.text?.trim()).not.toBe("");
+    const html = renderToStaticMarkup(confirmation?.react);
+    for (const secret of ["NombreSecreto", "Mensaje secreto", "stock app", "Thandi"]) {
+      expect(html).not.toContain(secret);
+      expect(confirmation?.text).not.toContain(secret);
+    }
+    expectNoPersonalData(html);
+  });
+
+  it("still stores the lead when the per-address confirmation cap is reached", async () => {
+    const site = makeHarness(database, { config: { sendConfirmation: true } });
+    const email = "repeat@example.com";
+    const first = validRequest({ email });
+    const second = validRequest({ email });
+    await site.submit(post(first, { "x-forwarded-for": "198.51.100.1" }));
+    await site.submit(post(second, { "x-forwarded-for": "198.51.100.2" }));
+    expect(await storedLeads()).toHaveLength(2);
+    expect(
+      site.attempts.filter((message) => message.idempotencyKey?.startsWith("confirmation-")),
+    ).toHaveLength(1);
+    expect(site.alerts).toEqual([
+      {
+        kind: "confirmation_failed",
+        reason: "address_limit",
+        reference: second.submissionId,
+      },
+    ]);
+    expectNoPersonalData(site.alerts);
+    expect(JSON.stringify(site.alerts)).not.toContain(email);
+  });
+
+  it("still stores the lead when the site confirmation cap is reached", async () => {
+    const site = makeHarness(database, { config: { sendConfirmation: true } });
+    for (let index = 0; index < CONFIRMATION_SITE_LIMIT.max; index += 1) {
+      await site.submit(
+        post(validRequest({ email: `cap-${index}@example.com` }), {
+          "x-forwarded-for": `203.0.114.${index}`,
+        }),
+      );
+    }
+    const extra = validRequest({ email: "after-cap@example.com" });
+    await site.submit(post(extra, { "x-forwarded-for": "203.0.114.255" }));
+    expect(await storedLeads()).toHaveLength(CONFIRMATION_SITE_LIMIT.max + 1);
+    expect(site.attempts.some((message) => message.to === extra.email)).toBe(false);
+    expect(site.alerts.filter((alert) => alert.reason === "site_limit")).toEqual([
+      {
+        kind: "confirmation_failed",
+        reason: "site_limit",
+        reference: extra.submissionId,
+      },
+    ]);
+    expectNoPersonalData(site.alerts);
+    expect(JSON.stringify(site.alerts)).not.toContain(extra.email);
+  }, 120_000);
+
+  it("does not use the address allowance when the site confirmation cap is reached", async () => {
+    const site = makeHarness(database, { config: { sendConfirmation: true } });
+    for (let index = 0; index < CONFIRMATION_SITE_LIMIT.max; index += 1) {
+      await site.submit(
+        post(validRequest({ email: `keep-${index}@example.com` }), {
+          "x-forwarded-for": `203.0.115.${index}`,
+        }),
+      );
+    }
+    const email = "held-by-site-cap@example.com";
+    const blocked = validRequest({ email });
+    await site.submit(post(blocked, { "x-forwarded-for": "203.0.115.255" }));
+    expect(site.attempts.some((message) => message.to === email)).toBe(false);
+
+    const siteKey = `confirmation_site:${createHmac("sha256", testConfig.hashSecret)
+      .update("everyone")
+      .digest("hex")}`;
+    await database.orm.delete(contactRateLimits).where(eq(contactRateLimits.key, siteKey));
+
+    const retry = validRequest({ email });
+    await site.submit(post(retry, { "x-forwarded-for": "203.0.115.254" }));
+    expect(
+      site.attempts.filter(
+        (message) => message.to === email && message.idempotencyKey?.startsWith("confirmation-"),
+      ),
+    ).toHaveLength(1);
+  }, 120_000);
 
   it("stores no network address, and only a one-way code for the limit", async () => {
     await makeHarness(database).submit(post(validRequest()));
@@ -263,7 +391,15 @@ describe("failures", () => {
     const site = makeHarness(brokenDatabase(database));
     expect(await site.submit(post(validRequest()))).toMatchObject({ body: { status: "accepted" } });
     expect(site.attempts).toHaveLength(1);
-    expect(site.alerts.map((alert) => alert.kind)).toContain("storage_failed");
+    expect(site.alerts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "storage_failed",
+          locale: "en",
+          reference: expect.any(String),
+        }),
+      ]),
+    );
     expectNoPersonalData(site.alerts);
   });
 
@@ -294,7 +430,10 @@ describe("failures", () => {
     });
     expect(await site.submit(post(validRequest()))).toMatchObject({ body: { status: "accepted" } });
     expect(await storedLeads()).toMatchObject([{ status: "notified" }]);
-    expect(site.alerts).toMatchObject([{ kind: "confirmation_failed", reason: "http_422" }]);
+    expect(site.alerts).toMatchObject([
+      { kind: "confirmation_failed", reason: "http_422", reference: expect.any(String) },
+    ]);
+    expectNoPersonalData(site.alerts);
   });
 
   it("masks an unexpected error, and reports it without its message", async () => {

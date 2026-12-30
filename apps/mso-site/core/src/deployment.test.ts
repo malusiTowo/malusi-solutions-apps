@@ -89,7 +89,7 @@ describe("the production guard", () => {
         recipient: "leads@malusi.example",
         sender: "Malusi Solutions <website@malusi.example>",
         hashSecret: "x".repeat(32),
-        sendConfirmation: false,
+        sendConfirmation: true,
         turnstile: undefined,
       },
     });

@@ -1,5 +1,7 @@
 import { Either } from "effect";
 import { describe, expect, it } from "vitest";
+import { Locales } from "../content/locales";
+import { makeLead } from "./leads";
 import { decodeFields, decodeSubmission } from "./submission";
 import { validRequest } from "./testing";
 
@@ -25,17 +27,17 @@ describe("contact fields", () => {
     });
   });
 
-  it("gives one message per field that needs attention", () => {
+  it("gives one stable code per field that needs attention", () => {
     expect(
       Either.getLeft(
         decodeFields({ ...valid, name: "", email: "", message: "  ", consent: false }),
       ),
     ).toMatchObject({
       value: {
-        name: "Enter your name.",
-        email: "Enter your email address.",
-        message: "Tell us what you need, even in one sentence.",
-        consent: "Tick the box so we can use these details to reply.",
+        name: "name_required",
+        email: "email_required",
+        message: "message_required",
+        consent: "consent_required",
       },
     });
   });
@@ -90,15 +92,15 @@ describe("contact fields", () => {
   it("counts a message up to 5,000 characters", () => {
     expect(Either.isRight(decodeFields({ ...valid, message: "a".repeat(5000) }))).toBe(true);
     expect(errorsFor({ message: "a".repeat(5001) })).toMatchObject({
-      value: { message: "Use 5,000 characters or fewer." },
+      value: { message: "message_too_long" },
     });
   });
 
   it("refuses choices that aren't on the list", () => {
     expect(errorsFor({ service: "blockchain", budget: "a million" })).toMatchObject({
       value: {
-        service: "Choose one of the listed services.",
-        budget: "Choose one of the listed ranges.",
+        service: "service_invalid",
+        budget: "budget_invalid",
       },
     });
   });
@@ -113,6 +115,40 @@ describe("contact submission", () => {
     "refuses malformed form metadata: %j",
     (patch) => {
       expect(decodeSubmission({ ...validRequest(), ...patch })).toEqual(Either.left({}));
+    },
+  );
+
+  it("accepts a known locale, and omits it when the form doesn't send one", () => {
+    expect(Either.getOrThrow(decodeSubmission(validRequest({ locale: "fr" })))).toMatchObject({
+      locale: "fr",
+    });
+    expect(Either.getOrThrow(decodeSubmission(validRequest()))).not.toHaveProperty("locale");
+  });
+
+  it("refuses a locale code that isn't on the list", () => {
+    expect(decodeSubmission({ ...validRequest(), locale: "de" })).toEqual(Either.left({}));
+  });
+});
+
+describe("locale on stored leads", () => {
+  const details = {
+    name: "Thandi",
+    email: "thandi@example.com",
+    company: "",
+    service: "" as const,
+    budget: "" as const,
+    message: "Hello",
+    consent: true as const,
+  };
+
+  it.each(Locales)("stores %s when the submission names it", (locale) => {
+    expect(makeLead(details, crypto.randomUUID(), new Date(0), locale).locale).toBe(locale);
+  });
+
+  it.each([undefined, null, "de", "EN", "", 0, {}])(
+    "stores English when the value is missing or unknown: %j",
+    (locale) => {
+      expect(makeLead(details, crypto.randomUUID(), new Date(0), locale).locale).toBe("en");
     },
   );
 });

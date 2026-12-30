@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { Locale } from "~/lib/i18n";
 import { contactPath } from "~/lib/routes";
 import styles from "./shell.module.css";
 
@@ -11,7 +12,7 @@ import styles from "./shell.module.css";
  * marked `data-cta-zone` is on screen, so it never doubles up on, or sits over,
  * the page's own buttons. Pages without one, such as contact, never show it.
  */
-export function StickyCta() {
+export function StickyCta({ locale, label }: { locale: Locale; label: string }) {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
@@ -38,8 +39,8 @@ export function StickyCta() {
 
   return (
     <div className={styles.sticky} data-visible={visible} inert={!visible}>
-      <Link href={contactPath()} data-cta="sticky">
-        Start a project
+      <Link href={contactPath(locale)} data-cta="sticky">
+        {label}
       </Link>
     </div>
   );

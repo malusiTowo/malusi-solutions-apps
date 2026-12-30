@@ -18,6 +18,11 @@ export async function register() {
   if (contactMode.kind === "misconfigured") {
     reportAlert({ kind: "misconfigured", reason: contactMode.problems.join(", ") });
   }
+  const [{ setMissingTranslationReporter }, { reportMissingTranslation }] = await Promise.all([
+    import("@mso-site/core/content"),
+    import("~/lib/missing-translation"),
+  ]);
+  setMissingTranslationReporter(reportMissingTranslation);
 }
 
 export const onRequestError = Sentry.captureRequestError;

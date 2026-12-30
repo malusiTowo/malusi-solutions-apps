@@ -22,3 +22,27 @@ it("logs an alert and sends it to Sentry, grouped by what went wrong", () => {
     }),
   );
 });
+
+it("includes the locale code on storage_failed without visitor text", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  reportAlert({
+    kind: "storage_failed",
+    reason: "undefined_column",
+    reference: "lead-2",
+    locale: "fr",
+  });
+
+  expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual({
+    event: "contact_alert",
+    kind: "storage_failed",
+    reason: "undefined_column",
+    reference: "lead-2",
+    locale: "fr",
+  });
+  expect(Sentry.captureEvent).toHaveBeenCalledWith(
+    expect.objectContaining({
+      tags: expect.objectContaining({ alert: "storage_failed", locale: "fr" }),
+      extra: expect.objectContaining({ locale: "fr", reference: "lead-2" }),
+    }),
+  );
+});

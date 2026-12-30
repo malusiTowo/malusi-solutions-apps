@@ -1,6 +1,5 @@
 import { index, integer, pgTable, primaryKey, text, timestamp, uuid } from "@repo/db/pg";
-import { BudgetOptions } from "../content/budgets";
-import { ServiceSlugs } from "../content/services";
+import { BudgetOptions, ServiceSlugs } from "../content/types";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -24,6 +23,11 @@ export const contactLeads = pgTable(
     service: text("service", { enum: ServiceSlugs }),
     budget: text("budget", { enum: BudgetOptions }),
     message: text("message").notNull(),
+    /**
+     * Page language when the visitor sent the enquiry (`en` | `fr` | `es` | `zh`).
+     * Null on rows stored before the column existed; treat those as English.
+     */
+    locale: text("locale"),
     consentAt: instant("consent_at").notNull(),
     policyVersion: text("policy_version").notNull(),
     status: text("status", { enum: LeadStatuses }).notNull().default("received"),
