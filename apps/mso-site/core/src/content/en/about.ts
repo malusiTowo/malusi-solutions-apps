@@ -6,7 +6,7 @@ export const about: About = {
     "Malusi Solutions builds mobile apps, web apps, AI automation and bespoke systems for businesses that have outgrown the tools they started with.",
     placeholder(
       "Who you work with",
-      "Who the company works with, and what it will and won't take on.",
+      "Who the company works with, and what it will and won’t take on.",
     ),
   ],
   founder: {

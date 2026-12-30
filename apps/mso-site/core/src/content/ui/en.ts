@@ -128,7 +128,7 @@ export const uiEn = {
     },
     failures: {
       rateLimited: (minutes: number) =>
-        `That's several enquiries in a short time. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+        `That’s several enquiries in a short time. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
       challengeFailed: "The spam check didn’t go through. Please complete it again, then send.",
       rejected: "This page is out of date. Copy your message, reload the page and try again.",
       unavailable:

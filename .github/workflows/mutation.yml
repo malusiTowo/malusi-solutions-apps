@@ -6,7 +6,8 @@ name: Mutation
 # a Stryker crash or configuration error does. See "Mutation testing" in README.md.
 on:
   pull_request:
-    branches: [main, develop, staging]
+    # Include stacked cursor/* bases so intermediate PRs still run CI.
+    branches: [main, develop, staging, "cursor/**"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

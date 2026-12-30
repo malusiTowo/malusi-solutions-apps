@@ -5,7 +5,8 @@ name: Company site E2E
 # no secrets. See "End-to-end tests" in apps/mso-site/api/README.md.
 on:
   pull_request:
-    branches: [main, develop, staging]
+    # Include stacked cursor/* bases so intermediate PRs still run CI.
+    branches: [main, develop, staging, "cursor/**"]
     paths:
       - "apps/mso-site/**"
       - "packages/{analytics,db,email}/**"

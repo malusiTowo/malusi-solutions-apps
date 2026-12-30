@@ -47,7 +47,7 @@ test("the server validates in preview too", async ({ request, baseURL }) => {
   expect(response.status()).toBe(422);
   expect(await response.json()).toMatchObject({
     status: "invalid",
-    fields: { name: "Enter your name." },
+    fields: { name: "name_required" },
   });
 });
 

@@ -23,7 +23,7 @@ export const privacyPolicy: LegalDocument = {
     {
       heading: "What the contact form collects",
       body: [
-        "Your name, email address and message, and your company, the service you're interested in and your budget if you choose to give them.",
+        "Your name, email address and message, and your company, the service you’re interested in and your budget if you choose to give them.",
         "The form also records when you gave consent and which version of this policy applied.",
       ],
     },
@@ -37,7 +37,7 @@ export const privacyPolicy: LegalDocument = {
     {
       heading: "How long it is kept",
       body: [
-        `Enquiries are deleted from the website's database after ${LEAD_RETENTION_MONTHS} months.`,
+        `Enquiries are deleted from the website’s database after ${LEAD_RETENTION_MONTHS} months.`,
       ],
     },
     {

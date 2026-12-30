@@ -14,7 +14,7 @@ export const faqs: readonly Faq[] = [
     id: "time",
     question: "How long does it take?",
     answer: [
-      "It depends on the scope. After the discovery step you'll get a plan with milestones, and you'll be able to try working pieces along the way.",
+      "It depends on the scope. After the discovery step you’ll get a plan with milestones, and you’ll be able to try working pieces along the way.",
       placeholder("Typical timelines", "What decides the timeline in more detail."),
     ],
   },
@@ -27,7 +27,7 @@ export const faqs: readonly Faq[] = [
   },
   {
     id: "ownership",
-    question: "Who owns the code when it's finished?",
+    question: "Who owns the code when it’s finished?",
     answer: [
       placeholder(
         "Ownership and licences",
