@@ -3,6 +3,7 @@
  * /opt/cursor/artifacts/mso-site-*.mp4 after the run.
  */
 import { uiFor, type Locale } from "@mso-site/core/content";
+import type { Page } from "@playwright/test";
 import { contactForm, fillEnquiry } from "../support/contact-form";
 import { declineAnalytics, expect, isMobile, point, test } from "../support/test";
 
@@ -10,12 +11,31 @@ test.beforeEach(({ page }) => declineAnalytics(page));
 
 const homePath = (locale: Locale) => (locale === "en" ? "/" : `/${locale}`);
 
+/** Wait until the hero pit has dropped its toys (not an empty pink panel). */
+const waitForHeroToys = async (page: Page) => {
+  // Hero is the first section; toys start `visibility: hidden` until the drop loads.
+  const toys = page.locator("main section").first().locator("[data-toy]");
+  await expect(toys.first()).toHaveCSS("visibility", "visible", { timeout: 8_000 });
+  // Several toys should be on screen once the drop recording starts — not just one.
+  await expect
+    .poll(
+      async () =>
+        toys.evaluateAll(
+          (nodes) => nodes.filter((node) => getComputedStyle(node).visibility === "visible").length,
+        ),
+      { timeout: 8_000 },
+    )
+    .toBeGreaterThanOrEqual(4);
+  // Let the fall settle so the recording shows a filled panel, not mid-drop blanks.
+  await page.waitForTimeout(1_200);
+};
+
 for (const locale of ["en", "fr", "es", "zh"] as const) {
   test(`home walkthrough ${locale}`, async ({ page }) => {
     const ui = uiFor(locale);
-    await page.goto(homePath(locale));
+    await page.goto(homePath(locale), { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(ui.hero.headline);
-    await page.waitForTimeout(400);
+    await waitForHeroToys(page);
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 280) {
         window.scrollTo(0, y);

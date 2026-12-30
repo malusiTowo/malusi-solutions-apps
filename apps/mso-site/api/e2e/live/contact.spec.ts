@@ -48,6 +48,21 @@ test("French contact stores locale and sends a French confirmation", async ({ pa
   expect(visitorMail[0]?.html ?? "").toMatch(/C.est noté/);
 });
 
+test("Chinese contact stores locale zh and sends a Chinese confirmation", async ({ page }) => {
+  await page.goto("/zh/contact");
+  const email = await fillEnquiry(page, undefined, "zh");
+  await point(contactForm(page, "zh").send);
+  await expect(page.getByRole("heading", { name: /^谢谢，/ })).toBeVisible();
+  await page.waitForTimeout(800);
+
+  const { leads } = await enquiriesFrom(email);
+  expect(leads).toMatchObject([{ locale: "zh", status: "notified" }]);
+  const visitorMail = (await outside()).emails.filter((sent) => [sent.to].flat().includes(email));
+  expect(visitorMail).toMatchObject([{ subject: "Malusi Solutions 已收到你的咨询" }]);
+  expect(visitorMail[0]?.html ?? "").toContain("收到了。");
+  expect(visitorMail[0]?.html ?? "").not.toContain("Got it.");
+});
+
 test("points out what needs fixing, then lets it through", async ({ page }) => {
   let posts = 0;
   page.on("request", (request) => {
