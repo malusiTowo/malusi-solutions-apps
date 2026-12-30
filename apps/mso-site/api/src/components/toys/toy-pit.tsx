@@ -54,15 +54,9 @@ export function ToyPit({
     const fill = async () => {
       clear();
       const wanted = version;
-      const nextWidth = element.clientWidth;
-      const size = { width: nextWidth, height: element.clientHeight };
-      // Layout may not have a width yet (fonts / grid). Retry via ResizeObserver
-      // rather than marking the load finished and never trying again.
-      if (nextWidth === 0) {
-        cancelLoad = undefined;
-        return;
-      }
-      width = nextWidth;
+      width = element.clientWidth;
+      const size = { width, height: element.clientHeight };
+      if (width === 0) return;
       const drop = await requestDrop({ count, ...size });
       if (wanted !== version) return;
       const next = createScene(nodes, allToys.slice(0, count), drop, size);
@@ -88,13 +82,8 @@ export function ToyPit({
     );
     seen.observe(element);
     // Height alone changes when a phone's address bar hides, so only width starts it over.
-    // A zero-width first attempt leaves `width` at 0 so the next non-zero size can load.
     const resized = new ResizeObserver(() => {
-      if (reduced.matches) return;
-      const nextWidth = element.clientWidth;
-      if (nextWidth === 0) return;
-      if (width === 0) load();
-      else if (nextWidth !== width) void fill();
+      if (width !== 0 && element.clientWidth !== width && !reduced.matches) void fill();
     });
     resized.observe(element);
     const onPreference = () => {

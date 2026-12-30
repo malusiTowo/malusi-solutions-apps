@@ -1,6 +1,7 @@
 import { contentFor, findServiceFor, uiFor, type Locale } from "@mso-site/core/content";
-import { pages } from "../support/pages";
 import { contactForm } from "../support/contact-form";
+import { waitForHeroToys } from "../support/hero-toys";
+import { pages } from "../support/pages";
 import { declineAnalytics, expect, isMobile, point, test } from "../support/test";
 
 test.beforeEach(({ page }) => declineAnalytics(page));
@@ -39,18 +40,7 @@ for (const { code, path, lang } of locales) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(ui.hero.headline);
     await expect(page.getByRole("main")).toContainText(ui.hero.lead);
     await expect(page.getByRole("link", { name: ui.cta.startProject }).first()).toBeVisible();
-    const heroToys = page.locator("main section").first().locator("[data-toy]");
-    await expect(heroToys.first()).toHaveCSS("visibility", "visible", { timeout: 8_000 });
-    await expect
-      .poll(
-        async () =>
-          heroToys.evaluateAll(
-            (nodes) =>
-              nodes.filter((node) => getComputedStyle(node).visibility === "visible").length,
-          ),
-        { timeout: 8_000 },
-      )
-      .toBeGreaterThanOrEqual(4);
+    await waitForHeroToys(page);
     if (isMobile(page)) {
       await point(page.locator("summary", { hasText: ui.shell.menu }));
     }
@@ -61,17 +51,7 @@ for (const { code, path, lang } of locales) {
 
 test("English home fills the hero toy pit", async ({ page }) => {
   await page.goto("/");
-  const heroToys = page.locator("main section").first().locator("[data-toy]");
-  await expect(heroToys.first()).toHaveCSS("visibility", "visible", { timeout: 8_000 });
-  await expect
-    .poll(
-      async () =>
-        heroToys.evaluateAll(
-          (nodes) => nodes.filter((node) => getComputedStyle(node).visibility === "visible").length,
-        ),
-      { timeout: 8_000 },
-    )
-    .toBeGreaterThanOrEqual(4);
+  await waitForHeroToys(page);
 });
 
 for (const locale of ["en", "fr", "es", "zh"] as const) {
