@@ -35,17 +35,16 @@
 
 @media (min-width: 800px) {
   .liner {
-    /* Name column is at least the longest word, at most the full name; links wrap. */
-    grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr);
+    /*
+      Name column is exactly the longest word (Crate stacks "Malusi" / "Towo");
+      links sit beside it, left-aligned, and wrap into rows.
+    */
+    grid-template-columns: min-content minmax(0, 1fr);
     align-items: end;
     padding-block: 4.375rem 3.125rem;
   }
 
   .name {
     font-size: 9vw;
-  }
-
-  .liner ul {
-    justify-content: flex-end;
   }
 }
