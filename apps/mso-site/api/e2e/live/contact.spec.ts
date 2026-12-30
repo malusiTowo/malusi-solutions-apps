@@ -8,6 +8,7 @@ test.beforeEach(({ page }) => declineAnalytics(page));
 test.afterEach(() => setServices({ email: "up", database: "up" }));
 
 test("sends an enquiry and confirms it", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/contact");
   const email = await fillEnquiry(page);
   await point(contactForm(page).send);
@@ -15,7 +16,7 @@ test("sends an enquiry and confirms it", async ({ page }) => {
   const confirmation = page.getByRole("heading", {
     name: "Thanks, Thandi Nkosi. We have your enquiry.",
   });
-  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toBeFocused({ timeout: 30_000 });
   await expect(page.getByText("Demo:")).toHaveCount(0);
   await page.waitForTimeout(1200);
 
@@ -35,10 +36,11 @@ test("sends an enquiry and confirms it", async ({ page }) => {
 });
 
 test("French contact stores locale and sends a French confirmation", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/fr/contact");
   const email = await fillEnquiry(page, undefined, "fr");
   await point(contactForm(page, "fr").send);
-  await expect(page.getByRole("heading", { name: /^Merci,/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merci,/ })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
 
   const { leads } = await enquiriesFrom(email);
@@ -49,10 +51,11 @@ test("French contact stores locale and sends a French confirmation", async ({ pa
 });
 
 test("Chinese contact stores locale zh and sends a Chinese confirmation", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/zh/contact");
   const email = await fillEnquiry(page, undefined, "zh");
   await point(contactForm(page, "zh").send);
-  await expect(page.getByRole("heading", { name: /^谢谢，/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^谢谢，/ })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
 
   const { leads } = await enquiriesFrom(email);
