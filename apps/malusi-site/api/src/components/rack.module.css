@@ -1,0 +1,91 @@
+.rack {
+  display: grid;
+  gap: 2.5rem;
+  padding: 3.75rem var(--gutter) 4.375rem;
+  overflow-x: clip;
+}
+
+.rack ul {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.rack li {
+  position: relative;
+}
+
+.rack li:hover {
+  z-index: 2;
+}
+
+.album {
+  position: relative;
+  aspect-ratio: var(--ratio);
+  margin-right: 9%;
+}
+
+.print {
+  --centre: 12vw;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      var(--sleeve-figure) 0 var(--centre),
+      transparent calc(var(--centre) + 1px)
+    ),
+    var(--sleeve-ground);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.38);
+}
+
+/* Coloured vinyl, as tall as its sleeve whatever the picture's shape. */
+.slide {
+  --vinyl: var(--sleeve-label);
+  position: absolute;
+  top: 4%;
+  right: 0;
+  height: 92%;
+  transform: translateX(13%);
+  transition:
+    transform 520ms var(--ease),
+    rotate 900ms var(--ease);
+}
+
+.rack li:hover .slide {
+  transform: translateX(34%);
+  rotate: 120deg;
+}
+
+.rack h2 {
+  padding-block: 1rem 0.25rem;
+  font-size: 1.4375rem;
+  letter-spacing: normal;
+  line-height: 1.15;
+}
+
+@media (min-width: 800px) {
+  .rack {
+    gap: 4rem;
+    padding-block: 5.25rem 6.25rem;
+  }
+
+  .rack ul {
+    display: flex;
+    gap: 4.4vw;
+  }
+
+  .rack li {
+    flex: var(--ratio) 1 0;
+    min-width: 0;
+  }
+
+  .album {
+    margin-right: 0;
+  }
+
+  .print {
+    --centre: 5vw;
+  }
+}

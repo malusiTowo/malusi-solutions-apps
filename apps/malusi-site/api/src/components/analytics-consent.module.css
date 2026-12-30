@@ -1,0 +1,28 @@
+.question {
+  position: fixed;
+  inset: auto 0.75rem 0.75rem;
+  z-index: 40;
+  display: grid;
+  gap: 0.875rem;
+  max-width: 30rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border: 2px solid var(--gold);
+  border-radius: 3px;
+  background: var(--ground);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 0.42);
+}
+
+.question div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.question button {
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 999px;
+  background: var(--orange);
+  color: var(--ground);
+  font-weight: 700;
+}

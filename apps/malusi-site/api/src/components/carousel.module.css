@@ -1,0 +1,167 @@
+.carousel {
+  --size: min(62vw, 40svh);
+  --step: 0.3;
+  --clearance: 0.46;
+  position: relative;
+  padding-block: 1.25rem 1.625rem;
+  /* Clipped rather than hidden, so focusing a sleeve cannot scroll the shelf sideways. */
+  overflow: clip;
+  touch-action: pan-y;
+}
+
+/* The shelf's painted stripes, running behind the sleeves. */
+.carousel::before {
+  content: "";
+  position: absolute;
+  inset: calc(1.25rem + var(--size) * 0.42) 0 auto;
+  height: calc(var(--size) * 0.44);
+  background: linear-gradient(
+    var(--gold) 0 25%,
+    var(--orange) 0 50%,
+    var(--coral) 0 75%,
+    var(--red) 0
+  );
+}
+
+.sleeves {
+  position: relative;
+  height: var(--size);
+  perspective: 1300px;
+}
+
+.sleeves li {
+  position: absolute;
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  z-index: calc(20 - var(--away));
+  transform: translateX(
+      calc((var(--offset) * var(--step) + var(--side) * var(--clearance)) * var(--size))
+    )
+    translateZ(calc(var(--away) * -60px)) rotateY(calc(var(--side) * -56deg));
+  transition: transform 620ms var(--ease);
+}
+
+.sleeves a {
+  position: relative;
+  display: block;
+}
+
+.sleeve {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 18px 34px rgb(0 0 0 / 0.42);
+}
+
+.cover {
+  width: 100%;
+  height: auto;
+}
+
+.title {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 0.4375rem 0.875rem 0.5625rem;
+  background: var(--sleeve-figure);
+  color: var(--sleeve-ground);
+  font-family: var(--font-display);
+  font-size: max(1.1875rem, var(--size) * 0.085);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+/* The front sleeve shows a bit of its record, which turns while it is pointed at. */
+.peek {
+  position: absolute;
+  top: 3%;
+  right: 3%;
+  width: 94%;
+  transition: transform 620ms 120ms var(--ease);
+}
+
+[data-front] .peek {
+  transform: translateX(34%);
+  animation: spin 5s linear infinite paused;
+}
+
+[data-front] a:hover .peek,
+[data-front] a:focus-visible .peek {
+  transform: translateX(46%);
+  animation-play-state: running;
+}
+
+.controls {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 1.875rem var(--gutter) 0;
+  text-align: center;
+}
+
+.controls a {
+  display: block;
+  font-family: var(--font-display);
+  /* The space between the buttons, over the width of an eleven-letter title. */
+  font-size: clamp(1.5rem, (100vw - 10.25rem) / 6.5, 2.125rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.controls a:hover {
+  color: var(--gold);
+}
+
+.controls button {
+  display: grid;
+  place-content: center;
+  width: 3.625rem;
+  height: 3.625rem;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--ground);
+  transition: scale 260ms var(--ease);
+}
+
+.controls button:hover {
+  scale: 1.1;
+}
+
+.controls button:first-child svg {
+  rotate: 180deg;
+}
+
+.controls svg {
+  width: 1.875rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 5;
+}
+
+@media (min-width: 800px) {
+  .carousel {
+    --size: min(30vw, 46svh);
+    --step: 0.42;
+    --clearance: 0.62;
+    padding-bottom: 2.125rem;
+  }
+
+  .controls {
+    grid-template-columns: 1fr auto minmax(25rem, auto) auto 1fr;
+    gap: 2.5rem;
+    padding-top: 1.625rem;
+  }
+
+  .controls a {
+    font-size: clamp(2.125rem, 4.6vw, 4.25rem);
+  }
+
+  .controls button:first-child {
+    grid-column: 2;
+  }
+}

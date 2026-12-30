@@ -1,0 +1,50 @@
+.liner {
+  --focus: var(--ground);
+  display: grid;
+  gap: 1.125rem;
+  padding: 2.75rem var(--gutter);
+  background: var(--gold);
+  color: var(--ground);
+  font-weight: 700;
+}
+
+.name {
+  /* Whole words only. The shared `p` rule uses `anywhere`, which would carve the name up. */
+  overflow-wrap: normal;
+  word-break: normal;
+  /* Don't let the grid track crush past the longest word. */
+  min-width: min-content;
+  font-family: var(--font-display);
+  font-size: 13vw;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 0.85;
+}
+
+.liner ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.875rem;
+}
+
+.liner button {
+  font-weight: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+@media (min-width: 800px) {
+  .liner {
+    /*
+      Name column is exactly the longest word (Crate stacks "Malusi" / "Towo");
+      links sit beside it, left-aligned, and wrap into rows.
+    */
+    grid-template-columns: min-content minmax(0, 1fr);
+    align-items: end;
+    padding-block: 4.375rem 3.125rem;
+  }
+
+  .name {
+    font-size: 9vw;
+  }
+}

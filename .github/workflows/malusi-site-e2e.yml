@@ -1,0 +1,99 @@
+name: Personal site E2E
+
+# Runs the personal site's production build in a browser, at desktop and phone sizes:
+# once as production and once as a preview. See "Tests" in apps/malusi-site/api/README.md.
+on:
+  pull_request:
+    branches: [main, develop, staging]
+    paths:
+      - "apps/malusi-site/**"
+      - "packages/analytics/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/malusi-site-e2e.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: malusi-site e2e (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [live, preview]
+    defaults:
+      run:
+        working-directory: apps/malusi-site/api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The job runs the PR's code; it needs no token after checkout.
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.17.0
+        with:
+          node-version: 22
+          cache: true
+
+      - name: Install
+        run: vp install --frozen-lockfile
+
+      - name: Install Chromium
+        run: vp exec playwright install --with-deps chromium
+
+      - name: Test
+        run: vp exec playwright test
+        env:
+          E2E_MODE: ${{ matrix.mode }}
+
+      # The home page of the build just tested. Three runs each as desktop and as a phone, because
+      # one can be unlucky. The middle score of each category has to reach 90.
+      - name: Lighthouse
+        if: matrix.mode == 'live'
+        run: |
+          vp exec next start --port 3101 > /dev/null &
+          timeout 60 bash -c 'until curl -fso /dev/null http://localhost:3101; do sleep 1; done'
+          median() {
+            jq -s '[.[].categories | to_entries[]] | group_by(.key)
+              | map({ (.[0].key): (map(.value.score * 100 | round) | sort | .[1]) }) | add' "$@"
+          }
+          for form in desktop mobile; do
+            for run in 1 2 3; do
+              extra=()
+              if [ "$form" = desktop ]; then
+                extra=(--form-factor=desktop --screenEmulation.disabled --throttling-method=provided)
+              fi
+              npx --yes lighthouse@13.9.1 http://localhost:3101 --quiet \
+                --only-categories=performance,accessibility,best-practices,seo \
+                "${extra[@]}" --chrome-flags="--headless=new" \
+                --output=json --output-path="/tmp/lighthouse-$form-$run.json"
+            done
+            median /tmp/lighthouse-$form-*.json | tee /tmp/lighthouse-$form.json
+          done
+          {
+            echo "### Lighthouse, home page"
+            echo "Desktop (median of 3):"
+            echo '```json'; cat /tmp/lighthouse-desktop.json; echo '```'
+            echo "Mobile (median of 3):"
+            echo '```json'; cat /tmp/lighthouse-mobile.json; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -e 'all(.[]; . >= 90)' /tmp/lighthouse-desktop.json
+          jq -e 'all(.[]; . >= 90)' /tmp/lighthouse-mobile.json
+
+      # Recordings of every flow, plus traces of any that failed. The services are fake.
+      - name: Upload recordings and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: malusi-site-e2e-${{ matrix.mode }}
+          path: |
+            apps/malusi-site/api/playwright-report/
+            apps/malusi-site/api/test-results/**/*.webm
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,18 @@
+.spines a {
+  --focus: var(--sleeve-figure);
+  display: block;
+  padding: 0.8125rem var(--gutter) 0.9375rem;
+  background: var(--sleeve-ground);
+  color: var(--sleeve-figure);
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 3.6vw, 3.375rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+  outline-offset: -6px;
+  transition: padding 420ms var(--ease);
+}
+
+.spines a:hover,
+.spines a:focus-visible {
+  padding-left: calc(var(--gutter) + 2.625rem);
+}
