@@ -158,15 +158,6 @@ export const uiEs = {
       consent_required: "Marca la casilla para que podamos usar estos datos para responder.",
     },
   },
-  emails: {
-    confirmation: {
-      subject: "Hemos recibido tu consulta",
-      preview: "Hemos recibido tu consulta",
-      thankYou: (company: string) => `Gracias por escribir. ${company} tiene tu consulta.`,
-      willReply: "Una persona la leerá y responderá a esta dirección.",
-      ignoreIfNotYou: "Si no enviaste una consulta, ignora este correo.",
-    },
-  },
   notFound: {
     title: "Página no encontrada",
     heading: "Esa pieza no está en la caja.",

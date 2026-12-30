@@ -1,11 +1,10 @@
-import { contentFor, findServiceFor, type Project } from "@mso-site/core/content";
+import { contentFor, findServiceFor, type Project, uiFor } from "@mso-site/core/content";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Copy } from "~/components/copy";
 import { Quilt } from "~/components/toys/quilt";
 import type { Locale } from "~/lib/i18n";
 import { localizedPath } from "~/lib/i18n";
-import { uiFor } from "@mso-site/core/content";
 import styles from "./work.module.css";
 
 function ProjectCard({

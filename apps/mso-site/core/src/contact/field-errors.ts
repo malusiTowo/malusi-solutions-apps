@@ -60,9 +60,7 @@ export const localizeFieldError = (
   dictionary: Readonly<Partial<Record<FieldErrorCode, string>>>,
   onFallback?: (key: string) => void,
 ): string => {
-  const code = isFieldErrorCode(codeOrMessage)
-    ? codeOrMessage
-    : byEnglish.get(codeOrMessage);
+  const code = isFieldErrorCode(codeOrMessage) ? codeOrMessage : byEnglish.get(codeOrMessage);
   if (code !== undefined) {
     const local = dictionary[code];
     if (local !== undefined) return local;

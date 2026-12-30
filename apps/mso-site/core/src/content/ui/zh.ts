@@ -149,15 +149,6 @@ export const uiZh = {
       consent_required: "请勾选，以便我们使用这些信息回复你。",
     },
   },
-  emails: {
-    confirmation: {
-      subject: "我们已收到你的咨询",
-      preview: "我们已收到你的咨询",
-      thankYou: (company: string) => `感谢联系。${company} 已收到你的咨询。`,
-      willReply: "会有人阅读并通过本地址回复。",
-      ignoreIfNotYou: "如非你本人发送，可忽略此邮件。",
-    },
-  },
   notFound: {
     title: "页面未找到",
     heading: "盒子里没有这一块。",

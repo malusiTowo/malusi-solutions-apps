@@ -1,10 +1,6 @@
 import type { ServiceSlug } from "@mso-site/core/content";
 import type { Locale } from "~/lib/i18n";
-import { DEFAULT_LOCALE, localizedPath } from "~/lib/i18n";
-
-export const navHrefs = ["/services", "/work", "/process", "/about", "/faq"] as const;
-
-export type NavHref = (typeof navHrefs)[number];
+import { localizedPath } from "~/lib/i18n";
 
 export const navItemsFor = (
   locale: Locale,
@@ -32,12 +28,3 @@ export const contactPath = (locale: Locale, service?: ServiceSlug) => {
   const path = localizedPath(locale, "/contact");
   return service === undefined ? path : `${path}?service=${service}`;
 };
-
-/** @deprecated Prefer locale-aware helpers. English-only paths for older call sites. */
-export const navItems = navItemsFor(DEFAULT_LOCALE, {
-  services: "Services",
-  work: "Work",
-  process: "Process",
-  about: "About",
-  faq: "FAQ",
-});

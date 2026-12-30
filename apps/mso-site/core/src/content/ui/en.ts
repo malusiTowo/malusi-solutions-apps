@@ -155,15 +155,6 @@ export const uiEn = {
       consent_required: "Tick the box so we can use these details to reply.",
     },
   },
-  emails: {
-    confirmation: {
-      subject: "We have your enquiry",
-      preview: "We have your enquiry",
-      thankYou: (company: string) => `Thanks for getting in touch. ${company} has your enquiry.`,
-      willReply: "A person will read it and reply to this address.",
-      ignoreIfNotYou: "If you didn’t send an enquiry, you can ignore this email.",
-    },
-  },
   notFound: {
     title: "Page not found",
     heading: "That piece isn’t in the box.",

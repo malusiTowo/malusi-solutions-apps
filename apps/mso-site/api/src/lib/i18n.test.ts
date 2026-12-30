@@ -15,9 +15,7 @@ describe("switchLocalePath", () => {
     expect(switchLocalePath("fr", "//evil.example", "")).toBe("/fr");
     expect(switchLocalePath("fr", "/\\evil.example", "")).toBe("/fr");
     expect(switchLocalePath("es", "https://evil.example/phish", "")).toBe("/es");
-    expect(switchLocalePath("zh", "/fr/services/mobile-apps", "")).toBe(
-      "/zh/services/mobile-apps",
-    );
+    expect(switchLocalePath("zh", "/fr/services/mobile-apps", "")).toBe("/zh/services/mobile-apps");
   });
 
   it("normalises trailing slashes and empty segments without leaving the site", () => {

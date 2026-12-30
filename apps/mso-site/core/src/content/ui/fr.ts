@@ -160,16 +160,6 @@ export const uiFr = {
         "Cochez la case pour que nous puissions utiliser ces informations pour répondre.",
     },
   },
-  emails: {
-    confirmation: {
-      subject: "Nous avons reçu votre demande",
-      preview: "Nous avons reçu votre demande",
-      thankYou: (company: string) =>
-        `Merci de nous avoir contactés. ${company} a bien reçu votre demande.`,
-      willReply: "Une personne la lira et répondra à cette adresse.",
-      ignoreIfNotYou: "Si vous n'avez pas envoyé de demande, ignorez cet e-mail.",
-    },
-  },
   notFound: {
     title: "Page introuvable",
     heading: "Cette pièce n'est pas dans la boîte.",

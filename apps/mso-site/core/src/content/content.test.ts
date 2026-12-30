@@ -172,22 +172,25 @@ describe("approved English content", () => {
   });
 });
 
+const assertNoEmptyStrings = (value: unknown, path: string): void => {
+  if (typeof value === "function") return;
+  if (typeof value === "string") {
+    expect(value.trim().length, path).toBeGreaterThan(0);
+    return;
+  }
+  if (value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((entry, i) => assertNoEmptyStrings(entry, `${path}[${i}]`));
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    assertNoEmptyStrings(child, `${path}.${key}`);
+  }
+};
+
 describe("dictionary values", () => {
   it.each(Locales)("uiFor(%s) has no empty string leaves", (locale) => {
-    const walk = (value: unknown, path: string): void => {
-      if (typeof value === "function") return;
-      if (typeof value === "string") {
-        expect(value.trim().length, path).toBeGreaterThan(0);
-        return;
-      }
-      if (value === null || typeof value !== "object") return;
-      if (Array.isArray(value)) {
-        value.forEach((entry, i) => walk(entry, `${path}[${i}]`));
-        return;
-      }
-      for (const [key, child] of Object.entries(value)) walk(child, `${path}.${key}`);
-    };
-    walk(uiFor(locale), locale);
+    assertNoEmptyStrings(uiFor(locale), locale);
   });
 });
 

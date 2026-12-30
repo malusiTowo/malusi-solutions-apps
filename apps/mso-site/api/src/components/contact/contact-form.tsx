@@ -4,7 +4,7 @@ import { type ContactField, type FieldErrorCode, localizeFieldError } from "@mso
 import { MESSAGE_MAX_LENGTH } from "@mso-site/core/contact/limits";
 import { BudgetOptions, contentFor, copyText, type Locale, uiFor } from "@mso-site/core/content";
 import Link from "next/link";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import button from "~/components/cta-link.module.css";
 import { localizedPath } from "~/lib/i18n";
 import { reportMissingTranslation } from "~/lib/missing-translation";
@@ -33,26 +33,11 @@ export function ContactForm({
 }) {
   const ui = uiFor(locale);
   const { company, services, budgetLabels } = contentFor(locale);
-  const errorDictionary = useMemo(() => {
-    const errors = ui.contact.errors;
-    const dict: Partial<Record<FieldErrorCode, string>> = {
-      name_required: errors.name_required,
-      name_too_long: errors.name_too_long,
-      name_plain: errors.name_plain,
-      email_required: errors.email_required,
-      email_invalid: errors.email_invalid,
-      email_too_long: errors.email_too_long,
-      company_too_long: errors.company_too_long,
-      company_plain: errors.company_plain,
-      service_invalid: errors.service_invalid,
-      budget_invalid: errors.budget_invalid,
-      message_required: errors.message_required,
-      message_too_long: errors.message_too_long(MESSAGE_MAX_LENGTH),
-      message_plain: errors.message_plain,
-      consent_required: errors.consent_required,
-    };
-    return dict;
-  }, [ui]);
+  const { message_too_long, ...errorRest } = ui.contact.errors;
+  const errorDictionary: Record<FieldErrorCode, string> = {
+    ...errorRest,
+    message_too_long: message_too_long(MESSAGE_MAX_LENGTH),
+  };
 
   const localize = (codeOrMessage: string) =>
     localizeFieldError(codeOrMessage, errorDictionary, (key) =>

@@ -32,7 +32,7 @@ export {
   type Testimonial,
 } from "./types";
 export { LEAD_RETENTION_MONTHS, PRIVACY_POLICY_VERSION } from "./en/legal";
-export { reportMissingTranslation } from "./missing-translation";
+export { logMissingTranslation, reportMissingTranslation } from "./missing-translation";
 export { uiFor, type UiDictionary } from "./ui";
 
 const contentByLocale: Readonly<Record<Locale, SiteContent>> = {
@@ -56,20 +56,7 @@ export const findServiceFor = (locale: Locale, slug: string | undefined) =>
 /** English-only lookup, for callers not yet locale-aware. */
 export const findService = (slug: string | undefined) => findServiceFor("en", slug);
 
-// --- Backward compatibility: default English exports ---
-
-const en = enContent;
-
-export const company = en.company;
-export const siteDescription = en.siteDescription;
-export const services = en.services;
-export const projects = en.projects;
-export const processSteps = en.processSteps;
-export const about = en.about;
-export const faqs = en.faqs;
-export const testimonials = en.testimonials;
-export const budgetLabels = en.budgetLabels;
-export const privacyPolicy = en.privacyPolicy;
-export const legalNotice = en.legalNotice;
-
-export { Locales };
+/** English company block — still used by the root layout brand mark. */
+export const company = enContent.company;
+export const siteDescription = enContent.siteDescription;
+export const budgetLabels = enContent.budgetLabels;

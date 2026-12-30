@@ -1,4 +1,4 @@
-import { type Copy as CopyValue, drafts, placeholderText, uiFor } from "@mso-site/core/content";
+import { type Copy as CopyValue, drafts, uiFor } from "@mso-site/core/content";
 import type { Locale } from "~/lib/i18n";
 import { DEFAULT_LOCALE } from "~/lib/i18n";
 import styles from "./copy.module.css";
@@ -59,5 +59,3 @@ export function DraftNote({
     </p>
   );
 }
-
-export { placeholderText };

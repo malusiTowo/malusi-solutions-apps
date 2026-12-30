@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 import { BudgetOptions, ServiceSlugs } from "../content/types";
-import { fieldErrorMessageEn } from "./field-errors";
 import { MESSAGE_MAX_LENGTH } from "./limits";
 
 /**
@@ -74,9 +73,6 @@ export const ContactFields = Schema.Struct({
     message: () => ({ message: "consent_required", override: true }),
   }),
 });
-
-/** @deprecated Prefer codes + `localizeFieldError`. Kept so older tests can name English text. */
-export const englishFieldErrors = fieldErrorMessageEn;
 
 export type ContactDetails = typeof ContactFields.Type;
 export type ContactField = keyof ContactDetails;

@@ -1,11 +1,11 @@
-import { reportMissingTranslation as report } from "@mso-site/core/content";
+import { logMissingTranslation } from "@mso-site/core/content";
 
 /**
  * Runtime fallback: if a string is still missing, use English and warn. Never show
  * a raw key. Fingerprinted by locale and key so Sentry groups duplicates.
  */
 export const reportMissingTranslation = (locale: string, key: string): void => {
-  report(locale, key);
+  logMissingTranslation(locale, key);
   void import("@sentry/nextjs")
     .then((Sentry) => {
       Sentry.captureMessage(`Missing translation: ${locale}.${key}`, {

@@ -1,6 +1,6 @@
 "use client";
 
-import { type Locale, Locales, localeNativeNames } from "@mso-site/core/content";
+import { type Locale, Locales, localeHtmlLang, localeNativeNames } from "@mso-site/core/content";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { switchLocalePath } from "~/lib/i18n";
@@ -32,8 +32,8 @@ export function LanguageSwitcher({
             <li key={code}>
               <Link
                 href={href}
-                hrefLang={code === "zh" ? "zh-Hans" : code}
-                lang={code === "zh" ? "zh-Hans" : code}
+                hrefLang={localeHtmlLang[code]}
+                lang={localeHtmlLang[code]}
                 aria-current={current ? "true" : undefined}
                 prefetch={false}
                 onClick={onNavigate}

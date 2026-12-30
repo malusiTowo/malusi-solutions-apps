@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_LOCALE,
-  localeFromStored,
-  normalizeSubmittedLocale,
-  parseLocale,
-} from "./locales";
+import { DEFAULT_LOCALE, localeFromStored, normalizeSubmittedLocale, parseLocale } from "./locales";
 
 describe("localeFromStored", () => {
   it("reads pre-migration null leads as English", () => {

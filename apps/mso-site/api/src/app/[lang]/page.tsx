@@ -1,4 +1,4 @@
-import { contentFor } from "@mso-site/core/content";
+import { contentFor, localeHtmlLang } from "@mso-site/core/content";
 import { Closing } from "~/components/sections/closing";
 import { FaqPreview } from "~/components/sections/faq-list";
 import { Hero } from "~/components/sections/hero";
@@ -26,7 +26,7 @@ export default async function HomePage({ params }: Props) {
     "@type": "Organization",
     name: company.name,
     url: siteUrl.href,
-    inLanguage: locale === "zh" ? "zh-Hans" : locale,
+    inLanguage: localeHtmlLang[locale],
   };
   return (
     <>

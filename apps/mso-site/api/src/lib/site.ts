@@ -23,10 +23,15 @@ export const previewMode = isPreviewMode(env);
 export const analyticsAvailable =
   usesLiveServices(env) && env.NEXT_PUBLIC_POSTHOG_KEY !== undefined;
 
-const languageAlternates = (path: string): Record<string, string> => {
-  const languages: Record<string, string> = { "x-default": localizedPath(DEFAULT_LOCALE, path) };
+/** Hreflang map for one path. Pass `origin` to get absolute URLs (sitemap). */
+export const languageAlternates = (path: string, origin?: URL): Record<string, string> => {
+  const href = (locale: Locale) => {
+    const relative = localizedPath(locale, path);
+    return origin ? new URL(relative, origin).href : relative;
+  };
+  const languages: Record<string, string> = { "x-default": href(DEFAULT_LOCALE) };
   for (const locale of Locales) {
-    languages[localeHtmlLang[locale]] = localizedPath(locale, path);
+    languages[localeHtmlLang[locale]] = href(locale);
   }
   return languages;
 };
