@@ -361,7 +361,15 @@ describe("failures", () => {
     const site = makeHarness(brokenDatabase(database));
     expect(await site.submit(post(validRequest()))).toMatchObject({ body: { status: "accepted" } });
     expect(site.attempts).toHaveLength(1);
-    expect(site.alerts.map((alert) => alert.kind)).toContain("storage_failed");
+    expect(site.alerts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "storage_failed",
+          locale: "en",
+          reference: expect.any(String),
+        }),
+      ]),
+    );
     expectNoPersonalData(site.alerts);
   });
 

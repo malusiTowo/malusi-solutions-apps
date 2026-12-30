@@ -7,6 +7,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import button from "~/components/cta-link.module.css";
 import { localizedPath } from "~/lib/i18n";
+import { reportMissingTranslation } from "~/lib/missing-translation";
 import styles from "./contact-form.module.css";
 import { reportWidgetFailure } from "./send-enquiry";
 import { Turnstile } from "./turnstile";
@@ -53,7 +54,10 @@ export function ContactForm({
     return dict;
   }, [ui]);
 
-  const localize = (codeOrMessage: string) => localizeFieldError(codeOrMessage, errorDictionary);
+  const localize = (codeOrMessage: string) =>
+    localizeFieldError(codeOrMessage, errorDictionary, (key) =>
+      reportMissingTranslation(locale, `contact.errors.${key}`),
+    );
 
   const { draft, errors, state, ready, start, change, submit, reset } = useContactForm(
     service,
@@ -83,6 +87,9 @@ export function ContactForm({
         return ui.contact.failures.unavailable;
       case "network":
         return ui.contact.failures.network;
+      default:
+        reportMissingTranslation(locale, `contact.failures.${String((value as Failure).status)}`);
+        return ui.contact.failures.unavailable;
     }
   };
 

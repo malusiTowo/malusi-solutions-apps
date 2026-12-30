@@ -23,6 +23,13 @@ export const parseLocale = (value: unknown): Locale | undefined =>
 export const normalizeSubmittedLocale = (value: unknown): Locale =>
   parseLocale(value) ?? DEFAULT_LOCALE;
 
+/**
+ * Rows stored before the locale column exist as `null`. Treat those as English.
+ * Also normalises any unexpected stored string the same way as a submission.
+ */
+export const localeFromStored = (value: string | null | undefined): Locale =>
+  value == null ? DEFAULT_LOCALE : normalizeSubmittedLocale(value);
+
 /** `<html lang>` and hreflang values. Chinese is Simplified (`zh-Hans`). */
 export const localeHtmlLang: Readonly<Record<Locale, string>> = {
   en: "en",

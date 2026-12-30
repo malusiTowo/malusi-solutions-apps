@@ -5,7 +5,7 @@ import type { ContactReply } from "./contact";
  * so that an event missing from this list is a type error rather than an extra key.
  */
 export type MsoSiteEvents = {
-  cta_clicked: { placement: string };
+  cta_clicked: { placement: string; locale: string };
   contact_form_started: { locale: string };
   contact_form_submitted: { service: string; locale: string };
   contact_form_failed: {

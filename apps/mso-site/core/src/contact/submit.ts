@@ -117,7 +117,12 @@ export const submitEnquiry = (
     const lead = makeLead(details, submissionId, new Date(yield* Clock.currentTimeMillis), locale);
     const store = yield* LeadStore;
     const reportStorageFailure = ({ reason }: StorageError) =>
-      raise({ kind: "storage_failed", reason, reference: submissionId });
+      raise({
+        kind: "storage_failed",
+        reason,
+        reference: submissionId,
+        locale: lead.locale,
+      });
 
     const saved = yield* Effect.either(store.save(lead));
     if (Either.isLeft(saved)) {

@@ -153,6 +153,42 @@ describe("approved English content", () => {
   it("matches the hero lead for SEO description", () => {
     expect(siteDescription).toBe(uiEn.hero.lead);
   });
+
+  it("keeps contact details and response time as placeholders", () => {
+    expect(isPlaceholder(en.company.email)).toBe(true);
+    expect(isPlaceholder(en.company.phone)).toBe(true);
+    expect(isPlaceholder(en.company.location)).toBe(true);
+    expect(isPlaceholder(en.company.responseTime)).toBe(true);
+  });
+
+  it("does not mention a day rate or response-time promise in FAQ or UI", () => {
+    const blob = [
+      ...en.faqs.flatMap((faq) => [faq.question, ...faq.answer.map(String)]),
+      uiEn.hero.lead,
+      uiEn.contact.pageLead,
+      uiEn.closing.text,
+    ].join("\n");
+    expect(blob.toLowerCase()).not.toMatch(/day rate|réponse sous|within \d+ (hour|day)/i);
+  });
+});
+
+describe("dictionary values", () => {
+  it.each(Locales)("uiFor(%s) has no empty string leaves", (locale) => {
+    const walk = (value: unknown, path: string): void => {
+      if (typeof value === "function") return;
+      if (typeof value === "string") {
+        expect(value.trim().length, path).toBeGreaterThan(0);
+        return;
+      }
+      if (value === null || typeof value !== "object") return;
+      if (Array.isArray(value)) {
+        value.forEach((entry, i) => walk(entry, `${path}[${i}]`));
+        return;
+      }
+      for (const [key, child] of Object.entries(value)) walk(child, `${path}.${key}`);
+    };
+    walk(uiFor(locale), locale);
+  });
 });
 
 describe("services", () => {

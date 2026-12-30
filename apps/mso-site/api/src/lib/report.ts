@@ -6,14 +6,16 @@ import * as Sentry from "@sentry/nextjs";
  * kind and reason. An alert holds codes and a reference by design, so both are safe
  * to keep. The original error isn't sent, because it can quote what a visitor typed.
  */
-export const reportAlert: ReportAlert = ({ kind, reason, reference, frames }) => {
-  console.error(JSON.stringify({ event: "contact_alert", kind, reason, reference, frames }));
+export const reportAlert: ReportAlert = ({ kind, reason, reference, locale, frames }) => {
+  console.error(
+    JSON.stringify({ event: "contact_alert", kind, reason, reference, locale, frames }),
+  );
   Sentry.captureEvent({
     level: "error",
     message: `Contact form: ${kind}`,
     fingerprint: ["contact-form", kind, reason ?? ""],
-    tags: { alert: kind, reason },
-    extra: { reference, frames },
+    tags: { alert: kind, reason, ...(locale ? { locale } : {}) },
+    extra: { reference, frames, locale },
   });
 };
 

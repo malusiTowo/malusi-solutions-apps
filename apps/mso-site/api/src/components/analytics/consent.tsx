@@ -32,11 +32,11 @@ export function AnalyticsConsent({
     const onClick = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target.closest("[data-cta]") : null;
       const placement = target?.getAttribute("data-cta");
-      if (placement) analytics().capture("cta_clicked", { placement });
+      if (placement) analytics().capture("cta_clicked", { placement, locale });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, []);
+  }, [locale]);
 
   if (choice !== null) return null;
   return (

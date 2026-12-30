@@ -47,18 +47,28 @@ const byEnglish = new Map(
 /** Map a known English schema message to its code; unknown text is left alone. */
 export const codeForEnglishMessage = (message: string): string => byEnglish.get(message) ?? message;
 
-/** Translate a code (or a legacy English message) with a locale dictionary. */
+const isFieldErrorCode = (value: string): value is FieldErrorCode =>
+  Object.hasOwn(fieldErrorMessageEn, value);
+
+/**
+ * Translate a code (or a legacy English message) with a locale dictionary.
+ * Missing dictionary entries fall back to English and may report via `onFallback`.
+ * Unknown codes pass through unchanged so rendering never crashes.
+ */
 export const localizeFieldError = (
   codeOrMessage: string,
   dictionary: Readonly<Partial<Record<FieldErrorCode, string>>>,
+  onFallback?: (key: string) => void,
 ): string => {
-  if (Object.hasOwn(dictionary, codeOrMessage)) {
-    return (
-      dictionary[codeOrMessage as FieldErrorCode] ??
-      fieldErrorMessageEn[codeOrMessage as FieldErrorCode]
-    );
+  const code = isFieldErrorCode(codeOrMessage)
+    ? codeOrMessage
+    : byEnglish.get(codeOrMessage);
+  if (code !== undefined) {
+    const local = dictionary[code];
+    if (local !== undefined) return local;
+    onFallback?.(code);
+    return fieldErrorMessageEn[code];
   }
-  const code = byEnglish.get(codeOrMessage);
-  if (code !== undefined) return dictionary[code] ?? fieldErrorMessageEn[code];
+  onFallback?.(codeOrMessage);
   return codeOrMessage;
 };

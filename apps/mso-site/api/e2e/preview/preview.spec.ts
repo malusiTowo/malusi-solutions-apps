@@ -1,3 +1,4 @@
+import { uiFor, type Locale } from "@mso-site/core/content";
 import { contactForm, fillEnquiry } from "../support/contact-form";
 import { outside } from "../support/deployment";
 import { pages } from "../support/pages";
@@ -50,6 +51,19 @@ test("the server validates in preview too", async ({ request, baseURL }) => {
     fields: { name: "name_required" },
   });
 });
+
+for (const locale of ["fr", "es", "zh"] as const) {
+  test(`${locale}: demo confirmation is localised and sends nothing`, async ({ page }) => {
+    const ui = uiFor(locale);
+    const path = locale === "en" ? "/contact" : `/${locale}/contact`;
+    await page.goto(path);
+    await fillEnquiry(page, undefined, locale as Locale);
+    await point(contactForm(page, locale).send);
+    await expect(page.getByText(ui.contact.done.demoNotice)).toBeVisible();
+    await expect(page.getByRole("heading", { name: ui.contact.done.demoHeading })).toBeVisible();
+    expect(await outside()).toEqual({ emails: [], leads: [], refused: [], alerts: [] });
+  });
+}
 
 test("every page asks to be left out of search results", async ({ page, request }) => {
   for (const { path, heading } of pages) {
